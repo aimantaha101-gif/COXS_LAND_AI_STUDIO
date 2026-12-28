@@ -1538,7 +1538,7 @@ export function createIslandScene(
   // 4 Distinct weathered multi-octave eroded boulder geometries with normal/roughness PBR maps
   // + dynamic intertidal wetness band synchronized with shorelineInteraction!
   const rockTexSet = track(createCoastalRockPBRTextures(maxAnisotropy, 2));
-  const wetRockMat = track(createWetCoastalRockMaterial(shoreline, rockTexSet));
+  const wetRockMat = track(createWetCoastalRockMaterial(shoreline, rockTexSet, weatherSurface));
   const dryRockMat = track(
     new THREE.MeshStandardMaterial({
       color: 0xffffff,
