@@ -40,3 +40,17 @@ It applies to:
 ## Current development rule
 
 Treat audit findings and known limitations as real work items. Distinguish implemented, partially implemented, placeholder/proxy, missing, and unverified features. Do not hide missing functionality behind comments, labels or mock UI.
+
+## COX'S LAND vegetation and wildlife requirements
+
+- Preserve the currently approved coconut palm appearance unless the owner explicitly requests a redesign.
+- Jhau/Casuarina must have a recognizable natural coastal silhouette, fine detailed needle-like foliage, layered branching and subtle wind response; avoid oversized flat billboard cards and crude cone-shaped crowns.
+- Mango and jackfruit must be distinct species, not one generic broadleaf canopy. Give each believable trunk, branching, species-appropriate leaves, crown shape and visible hanging fruit.
+- Fruit must ultimately be a real gameplay interaction: players should be able to harvest or knock fruit down, collect it, and use/throw it where the interaction and inventory systems support it. Decorative fruit alone is not a completed harvest feature.
+- Other tree species must use believable species-specific leaf shapes, branches, trunk bark, roots and crown silhouettes.
+- Bushes and shrubs must use multiple natural silhouettes and detailed leaves, varied height and density; do not use a few generic ellipsoid blobs as finished foliage.
+- Birds and wildlife must be visually recognizable, appropriately scaled and animated with believable flight, wing motion and, where practical, perching/landing behavior. A few tiny generic low-poly silhouettes do not satisfy the requirement.
+- Preserve biome placement: beach, coastal Jhau belt, roadside, riverbank and inland jungle should not all use the same vegetation mix.
+- Optimize with shared geometry/materials, instancing, LOD, culling and bounded counts. Do not trade mobile performance for uncontrolled polygon or draw-call growth.
+- Before claiming vegetation complete, inspect the in-game result at close, medium and distance views; report any unimplemented interaction such as fruit harvesting separately.
+
