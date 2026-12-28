@@ -138,13 +138,11 @@ export function App() {
 
   const handleQualityChange = useCallback((quality: QualityName): void => {
     app.current?.setQuality(quality);
-    setSavedSettings((prev) => {
-      const next = { ...prev, display: { ...prev.display, quality } };
-      saveGameSettings(next);
-      setDraftSettings(next);
-      return next;
-    });
-  }, []);
+    const next = { ...savedSettings, display: { ...savedSettings.display, quality } };
+    setSavedSettings(next);
+    setDraftSettings(next);
+    saveGameSettings(next);
+  }, [savedSettings]);
 
   const handleDraftChange = useCallback((next: GameSettings): void => {
     setDraftSettings(next);
