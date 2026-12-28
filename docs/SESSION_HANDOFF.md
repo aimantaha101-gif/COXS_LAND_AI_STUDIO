@@ -143,3 +143,14 @@ Next: check CI for the latest commit; fix any failures. Then connect loot spawne
 - GitHub Actions run #200 for source/test commit `fdc37fc379eeca75b2aa85864e36110b6e230245` completed successfully: Type-check, Unit tests, and Production build all passed.
 - Later commits after that are documentation-only updates. Their own CI runs were still in progress at the last check.
 - No Google AI Studio Preview or physical mobile visual/functional verification has been performed.
+
+
+## Wildlife animation + horse expansion — 2026-12-29
+
+New code foundations committed:
+- `src/systems/gameplay/animalAnimationProfiles.ts`: 16 species-specific rig/gait profiles for the full requested wildlife roster plus horses. Covers skeleton joints, walk/run/trot/gallop/hop/perch/glide/fly/climb cycles, limb phase offsets, body/spine/head/tail motion, neck/head/eye gaze, blink and fur/feather detail notes.
+- `src/systems/gameplay/horseProfiles.ts`: deterministic 10–15 horses per match; 12 coat color families; per-horse size/leg/mane/tail/marking/temperament variation; horse anatomy/coat/rig/animation/mobile LOD art direction; bonding progression and ride-ready gate.
+- `tests/animal-animation-horses.test.ts`: regression tests for species coverage, horse gait distinctions, seeded population bounds, trust/mount gating and detail requirements.
+- Existing wildlife roster and hyena corpse/burial mechanic remain in `docs/WILDLIFE_ANIMAL_AI_MASTER_PLAN.md`.
+
+**Important:** The new files are specifications and gameplay data foundations, not a live animal runtime. No Three.js wildlife entity/rig/mesh/animation clips, horse 3D asset, hoof IK, mounting/rider control, bird flight implementation or animal AI is yet integrated or visually tested. Next step is source audit of the actual scene/world loop, then implement a shared runtime animator and horse hero entity. Keep all previously saved species counts/habitats and hyena corpse/burial rules.
