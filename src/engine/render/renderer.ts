@@ -17,6 +17,7 @@ import { SEA_LEVEL, type IslandWorld } from '../../systems/world/islandWorld.ts'
 import { createHumanoidRig } from './humanoidMesh.ts';
 import { createIslandScene, type GuardVisualState } from './islandScene.ts';
 import { sampleOceanWaveHeight } from './waterSurface.ts';
+import { getMinimumHdRenderSize } from './displayResolution.ts';
 
 export const modelLoader: AssetLoader = {
   load: async (url) => (await new GLTFLoader().loadAsync(url)).scene,
@@ -148,7 +149,8 @@ export function createRenderer(
     const width = canvas.clientWidth || 1;
     const height = canvas.clientHeight || 1;
     const maxPr = isSoftwareGl ? Math.min(profile.maxPixelRatio, 1.0) : profile.maxPixelRatio;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPr));
+    const hdSize = getMinimumHdRenderSize(width, height, window.devicePixelRatio || 1, maxPr);
+    renderer.setPixelRatio(hdSize.pixelRatio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
