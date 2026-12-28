@@ -5,5 +5,5 @@ export function getMinimumHdRenderSize(cssWidth: number, cssHeight: number, devi
  const width=Math.max(1,Math.floor(cssWidth)), height=Math.max(1,Math.floor(cssHeight));
  const nativeRatio=Math.max(0.5,Math.min(devicePixelRatio||1,maxPixelRatio||1));
  const pixelRatio=minimumLongEdge > 0 ? Math.max(nativeRatio,minimumLongEdge/Math.max(width,height)) : nativeRatio;
- return {width:Math.max(MIN_HD_LONG_EDGE,Math.round(width*pixelRatio)),height:Math.max(1,Math.round(height*pixelRatio)),pixelRatio};
+ return {width:Math.max(minimumLongEdge > 0 ? MIN_HD_LONG_EDGE : 1,Math.round(width*pixelRatio)),height:Math.max(1,Math.round(height*pixelRatio)),pixelRatio};
 }
