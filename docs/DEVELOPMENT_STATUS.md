@@ -50,3 +50,10 @@ Not yet verified:
 - No physical device FPS benchmark is available. Preset FPS values are targets, not guarantees.
 - Continue mobile HUD preview checks, control overlap, safe areas, touch input, and saved control-layout reload.
 - Crouch/prone remain UI toggles only; scope is generic camera zoom; reticle is visual only.
+
+
+### CI correction note
+- The first LOW-resolution regression test exposed a remaining unconditional 1920px minimum width clamp even after the pixel-ratio bypass.
+- Fixed `getMinimumHdRenderSize()` so LOW bypasses both the minimum pixel-ratio upscale and the minimum output-width clamp; other presets retain the HD minimum.
+- The failing CI test was on older commits before this final correction. Latest fix commit: `7d5397e000f3baa9b97fdb660f605d0d7642d5dc`.
+- CI run for that fix was queued when this note was written. Do not mark it passed until the run finishes.
