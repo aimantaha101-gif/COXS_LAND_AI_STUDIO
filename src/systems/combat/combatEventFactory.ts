@@ -18,7 +18,7 @@ function assertAllowed(value: string, allowed: readonly string[], label: string)
   if (!allowed.includes(value)) throw new Error(`Combat event has unsupported ${label}: ${value}`);
 }
 
-function normalizeVector(vector: CombatVector3, label: string): Vec3 {
+function normalizeVector(vector: CombatVector3, label: string): CombatVector3 {
   if (![vector.x, vector.y, vector.z].every(Number.isFinite)) {
     throw new Error(`Combat event has a non-finite ${label} vector`);
   }
