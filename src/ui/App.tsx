@@ -225,6 +225,7 @@ export function App() {
           HP {state.health}% · EP {state.ep}% · Food {state.hunger}% · Water {state.thirst}% · Stamina {state.stamina}%
           <br />
           {state.moveState} · {state.weaponLabel}
+          {state.vehicleLootSummary && <><br />Vehicle loot · {state.vehicleLootSummary}</>}
         </div>
         {QUALITIES.map((q) => (
           <button key={q} aria-pressed={state.quality === q} onClick={() => app.current?.setQuality(q)}>
