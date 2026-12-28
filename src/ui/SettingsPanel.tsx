@@ -11,7 +11,7 @@ import {
   type GameSettings,
 } from '../systems/settings/gameSettings.ts';
 
-export type SettingsTab = 'graphics' | 'camera' | 'controls' | 'audio' | 'display' | 'character';
+export type SettingsTab = 'graphics' | 'camera' | 'controls' | 'audio' | 'character';
 
 type SettingsPanelProps = {
   draft: GameSettings;
@@ -145,7 +145,7 @@ export function SettingsPanel({
         <div className="settings-header">
           <h2>Settings</h2>
           <div className="settings-tabs">
-            {(['graphics', 'camera', 'controls', 'audio', 'display', 'character'] as SettingsTab[]).map((tab) => (
+            {(['graphics', 'camera', 'controls', 'audio', 'character'] as SettingsTab[]).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -432,20 +432,6 @@ export function SettingsPanel({
             </div>
           )}
 
-          {activeTab === 'display' && (
-            <div className="settings-group">
-              <div className="audio-row">
-                <div className="grow">
-                  <strong>FPS / Performance Overlay</strong>
-                  <p className="settings-note">Show or hide live FPS, draw calls and triangle count.</p>
-                </div>
-                <button type="button" aria-pressed={draft.display.showFps} onClick={() => onChange({ ...draft, display: { ...draft.display, showFps: !draft.display.showFps } })}>
-                  {draft.display.showFps ? 'ON' : 'OFF'}
-                </button>
-              </div>
-              <p className="settings-note">Online ping and packet-loss values will appear only after a real multiplayer server is connected. Local bot matches do not display a fake ping.</p>
-            </div>
-          )}
 
           {activeTab === 'character' && (
             <div className="settings-group">
