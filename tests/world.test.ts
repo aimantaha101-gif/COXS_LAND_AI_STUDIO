@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
-import { PLAYER_CONFIG, PlayerSystem } from '../src/systems/player/playerSystem.ts';
+import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
 import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, riverCenterX } from '../src/systems/world/islandWorld.ts';
 
 const noopReport = () => {};
@@ -178,4 +178,18 @@ test('terrain relief is deterministic and exposes distinct elevation bands acros
   for (const [x, z] of samples) {
     assert.ok(Number.isFinite(worldA.slopeAt(x, z)), 'terrain slope samples must remain finite');
   }
+});
+
+test('foot contact sampling uses the highest nearby ground point to prevent ridge penetration', () => {
+  const heights = new Map<string, number>([
+    ['0,0', 2.0], ['0.288,0', 2.15], ['-0.288,0', 1.9],
+    ['0,0.288', 2.08], ['0,-0.288', 2.02],
+  ]);
+  const world = {
+    heightAt: (x: number, z: number) => heights.get(`${Number(x.toFixed(3))},${Number(z.toFixed(3))}`) ?? 0,
+    isWater: () => false,
+    nearby: () => [],
+    hasLineOfSight: () => true,
+  };
+  assert.equal(sampleFootContactHeight(world, 0, 0), 2.15);
 });
