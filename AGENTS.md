@@ -128,3 +128,20 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Wet foliage should darken subtly, leaves should carry restrained highlights and occasional droplets, and forest floor litter/moss should become damp without changing species colors unnaturally.
 - Do not represent mud by making all terrain uniformly brown or all surfaces glossy. Use height, slope, drainage/depression masks, surface type and irregular noise to localize effects.
 - Verify dry, active-rain, post-rain, forest, road, beach, night and mobile-performance cases in the running game before declaring the feature complete.
+
+
+## EP survival system — implemented rules
+
+- GameplayManager owns the authoritative local survival vitals, including EP (0–100); starting EP is 0 and starting inventory contains exactly one EP Injection.
+- EP Injection restores up to 60 EP, is consumed exactly once per successful use, cannot be used when EP is full, the player is down, or inventory is empty, and never raises EP above 100.
+- While HP is below 100 and EP is available, consume exactly 1 EP to restore exactly 1 HP every 2 seconds. Carry frame time in one accumulator; stop at full HP or zero EP.
+- HUD displays EP and the remaining EP Injection count and disables the use control when it cannot be used.
+- Future hunting/crafting may provide additional injections, but ordinary loot must not create unlimited injections. Do not implement wildlife/hunting as part of this EP feature unless separately requested.
+
+## Aircraft, airport and vehicle work — pending implementation
+
+- Existing match aircraft and airport aircraft must be treated as separate systems. The airport requires correctly scaled, grounded, realistic commercial aircraft placed in verified airport/runway/parking geometry; do not claim airport aircraft exist until integrated and tested.
+- Match aircraft must support realistic transport-aircraft visuals and the existing intended jump/freefall/parachute deployment flow.
+- Bangladesh bus liveries requested: HANIF, SAUDIA, BIPUL and BRTC. Do not use generic buses with only a name decal; model believable operator-specific body proportions, window layout, colors and graphics. Use references and avoid claiming exact replicas without verified reference assets/rights.
+- Vehicle interiors, doors, destructible windows, entry collision and searchable loot containers are pending until implemented as working gameplay, not just exterior meshes.
+- Preserve the Global Ultra-Detail Standard above and keep all future work mobile-optimized.
