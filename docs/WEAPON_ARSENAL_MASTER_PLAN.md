@@ -155,3 +155,19 @@ Implement 30 distinct catalog weapons exactly as listed in Section 2, including 
 Create or update the asset manifest and use only original or properly licensed models, textures and sounds. Do not use ripped game assets or assume a procedural placeholder is a final high-detail model. Make each weapon silhouette and materials recognizably distinct. Integrate weapon models with the existing player rig and hand attachment points; integrate weapon sounds into the existing audio engine. Keep Three.js rendering separate from authoritative gameplay state. Optimize for mobile through shared resources, LOD, pooling, texture atlases and capped effects.
 
 Work in coherent milestones. Add tests for catalog integrity, seeded match selection, pool size, unique weapon count, category coverage, inventory, ammo, reload, firing and hit resolution. Run typecheck, tests and production build once the package is integrated, fix failures, and report exact results. Do not claim Preview, physical-device or visual testing unless performed. Update handoff/status/architecture/file-map/asset-manifest docs and preserve the project's GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md for the whole game, not just weapons. Finish with a concise file-by-file change report and an honest list of any missing licensed assets or unverified checks.
+
+
+## 2026-12-29 implementation addendum — 35 firearm foundations
+
+The initial 30-weapon proposal has been expanded to a 35-firearm battle-royale roster. The source foundation is now committed:
+- `src/systems/gameplay/weaponCatalog.ts`: the existing 24-entry catalog was expanded with 15 additional named firearms and existing firearm display names were upgraded to recognizable weapon identities. Four legacy utility entries (three melee tools and one crossbow) remain for compatibility but are excluded from firearm match pools.
+- `src/systems/gameplay/matchWeaponPool.ts`: explicit 35-ID firearm catalog and deterministic seed-based 15–20 selection. The selector enforces coverage of pistol, rifle, sniper, shotgun, SMG/close-range and support classes.
+- `src/systems/gameplay/weaponPresentation.ts`: 35 individual silhouette/receiver/furniture/sight/material/micro-detail art specifications and shared premium PBR/mobile art direction.
+- `src/systems/gameplay/gameplayManager.ts`: every new match instance creates a seeded pool; starter pistol and rifle are selected from that pool; `isWeaponAvailableInMatch()` exposes the availability check for loot integration.
+- `tests/weapon-arsenal.test.ts`: tests for roster count/uniqueness, visual specification coverage, 100 match seeds, class coverage, deterministic seeds, seed variation and invalid bounds.
+- `docs/WEAPON_ASSET_MANIFEST.md`: per-firearm model/material/animation/audio status checklist.
+
+### Verified versus pending
+Implemented in source: 35 firearm identities and match-pool foundation; per-match 15–20 subset selection; six-class coverage; seeded determinism; distinct high-detail visual design briefs; manager-level pool and starter loadout integration.
+Not yet implemented/verified: final licensed 3D models, actual PBR texture files, animated moving weapon parts, weapon-specific equip/fire/reload/ADS animation, individualized audio assets, complete projectile/hit/damage resolution, and loot-spawn system integration. The existing firing path still must be audited and completed. Visual briefs are not final meshes.
+CI for the initial implementation commit was queued at the time of the latest check; do not claim it passed until a completed successful workflow run is observed. Google AI Studio Preview and physical mobile testing have not been performed.
