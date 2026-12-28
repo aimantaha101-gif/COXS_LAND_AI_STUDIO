@@ -198,13 +198,15 @@ export function mountainForestDensityAt(x: number, z: number): number {
   const sitakunda = 1 - smoothstep(0.48, 1.34, sitakundaDist);
   const northwest = 1 - smoothstep(0.46, 1.3, northwestDist);
   const connectingValley =
-    (1 - smoothstep(18, 96, Math.abs(x + 1))) *
-    (1 - smoothstep(92, 218, Math.abs(z + 202))) * 0.56;
+    (1 - smoothstep(12, 112, Math.abs(x + 1))) *
+    (1 - smoothstep(76, 236, Math.abs(z + 202))) * 0.82;
   const base = clamp(Math.max(sitakunda, northwest, connectingValley), 0, 1);
   // Low-frequency modulation makes irregular clearings and dense pockets without a tiled look.
-  const patchNoise = 0.88 + fbm(x * 0.012, z * 0.012, 1847, 3) * 0.22;
-  const microVariation = 0.94 + fbm(x * 0.038, z * 0.038, 1913, 2) * 0.12;
-  let density = clamp(base * patchNoise * microVariation, 0, 1);
+  const patchNoise = 0.94 + fbm(x * 0.012, z * 0.012, 1847, 3) * 0.18;
+  const microVariation = 0.96 + fbm(x * 0.038, z * 0.038, 1913, 2) * 0.08;
+  // Dense double-canopy target: overlapping crowns in the mountain valley, while retaining
+  // irregular gaps for traversal, visibility and natural forest-floor light.
+  let density = clamp(base * patchNoise * microVariation * 1.18, 0, 1);
 
   // Keep the upper river / waterfall approach lightly wooded and open enough to reveal the cascade.
   const upperRiverX = riverCenterX(z);
@@ -660,7 +662,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       if (!clearOfZones(x, z)) continue;
       const h = this.terrainHeightAt(x, z);
       if (h < 1.4 || h > 8.5 || this.slopeAt(x, z) > 0.38) continue;
-      if (!hasSpacing(x, z, 7.2)) continue;
+      if (!hasSpacing(x, z, 5.4)) continue;
       const prop = makeProp(x, h - 0.16, z, rand, 0.92, 1.42, 0.06);
       casuarinas.push(prop);
       trees.push(prop);
@@ -684,7 +686,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 4. Broadleaf tropical trees (Mango, Jackfruit, Rain Tree, Koroi, Arjun).
-    for (let i = 0; i < 7200 && broadleaf.length < 360; i++) {
+    for (let i = 0; i < 16800 && broadleaf.length < 720; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -692,7 +694,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       if (h < 2.6 || h > 25.5 || this.slopeAt(x, z) > 0.52) continue;
       const forestDensity = mountainForestDensityAt(x, z);
       if (forestDensity < 0.2 && rand() > 0.12) continue;
-      if (!hasSpacing(x, z, forestDensity > 0.72 ? 4.9 : forestDensity > 0.42 ? 6.0 : 7.2)) continue;
+      if (!hasSpacing(x, z, forestDensity > 0.72 ? 3.65 : forestDensity > 0.42 ? 4.7 : 6.2)) continue;
       const prop = makeProp(x, h - 0.2, z, rand, 0.82, 1.44, 0.05);
       broadleaf.push(prop);
       trees.push(prop);
@@ -700,7 +702,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 5. Lush riverbank jungle grove lining BOTH sides of the central river (keeping bridge visible!).
-    for (let z = -148; z <= 220; z += 13) {
+    for (let z = -148; z <= 220; z += 7.5) {
       if (Math.abs(z - BRIDGE_DEF.centerZ) < 15) continue;
       const cx = riverCenterX(z);
       for (const side of [-1, 1]) {
@@ -709,7 +711,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
         if (!clearOfZones(bx, bz)) continue;
         const bh = this.terrainHeightAt(bx, bz);
         if (bh < 1.2 || bh > 9.0) continue;
-        if (!hasSpacing(bx, bz, 6.2)) continue;
+        if (!hasSpacing(bx, bz, 4.65)) continue;
         const prop = makeProp(bx, bh - 0.16, bz, rand, 0.88, 1.3, 0.08);
         if (rand() < 0.35) casuarinas.push(prop);
         else if (rand() < 0.55) bamboo.push(prop);
@@ -733,7 +735,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       obstacles.push({ x, z, radius: 1.05 * prop.scale });
     }
 
-    for (let i = 0; i < 760 && bamboo.length < 48; i++) {
+    for (let i = 0; i < 1400 && bamboo.length < 84; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -779,7 +781,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 8. Shrubs / bushes (dense natural jungle understory & riverbank edges).
-    for (let i = 0; i < 12500 && bushes.length < 900; i++) {
+    for (let i = 0; i < 22000 && bushes.length < 1500; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -792,8 +794,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 9. Biome-accurate Bangladesh 54-species ground vegetation (denser grass blades, runners, sedges, ferns).
-    const targetVeg = 7600;
-    for (let i = 0; i < 52000 && vegetation.length < targetVeg; i++) {
+    const targetVeg = 10800;
+    for (let i = 0; i < 72000 && vegetation.length < targetVeg; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (this.isRoad(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) continue;
