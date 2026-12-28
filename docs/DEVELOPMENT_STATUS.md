@@ -135,3 +135,21 @@ These are code-level data/specification foundations only. Live Three.js animal m
 
 ### CI verification — animal/horse data foundation
 GitHub Actions run #209 for code/test commit `ccafe0f0a66b582d043ea7cb237ab9501d236c73` completed successfully: Type-check, Unit tests and Production build passed. This verifies the TypeScript data/profile/test package only; it does not verify in-game animal meshes, skeletal animation, AI, horse riding or mobile visuals.
+
+
+## Combat VFX Phase 4 — Body-Part Hit Reaction foundation (2026-12-29)
+
+Branch: `feature/body-hit-reaction`
+Backup: `backup/pre-hit-reaction-2026-12-29`
+
+Added:
+- `src/systems/combat/hitReactionProfiles.ts`: head/neck, chest, abdomen, arm/hand, leg/foot, pelvis and generic profiles; range/weapon intensity scaling; smooth attack/recovery; zero-damage suppression.
+- `tests/hit-reaction.test.ts`: body-zone, sniper-vs-close-SMG, zero-damage and envelope tests.
+- `src/engine/render/humanoidMesh.ts`: independent head/neck pivot and additive pose API for head, arms, legs and torso.
+
+Important: profile and rig-pose foundation only. The live authoritative hit event producer is not yet connected to actual player/enemy/bot rig instances. Authored animation clips and in-game visual validation remain pending. Do not call Phase 4 fully runtime-integrated.
+
+Latest known code commit: `4ec12e2c5e2314c67bddda3d54d091498cdc4c3e`.
+CI run `52401017831` for the preceding rig commit was still in progress when last checked; verify latest Actions after the subsequent intensity fix.
+
+Next: complete Phase 4 runtime integration, then phases 5–10 in order. Only after Phase 10, implement the saved audio/menu/TESLA AIR BANGLADESH aircraft/rear-ramp/jump/altitude/manual Bangladesh-flag parachute/no-auto-deploy hard-landing specification in SESSION_HANDOFF.md.
