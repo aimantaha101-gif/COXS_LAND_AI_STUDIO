@@ -133,6 +133,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
   game.add(gameplay);
 
   const initialSettings = loadGameSettings();
+  hud.set({ quality: initialSettings.display.quality });
   const audio = new AudioManager(
     (id) => ASSET_MANIFEST.find((a) => a.id === id && a.type === 'sound')?.url ?? getPresentAudioUrl(id),
     reportError,
