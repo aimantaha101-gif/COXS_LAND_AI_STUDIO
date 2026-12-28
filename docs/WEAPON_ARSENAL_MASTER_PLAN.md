@@ -1,0 +1,157 @@
+# COX'S LAND — Weapon Arsenal & Match Loadout Master Plan
+
+Status: requirements and source audit prepared; full weapon implementation is NOT complete.
+Branch: `feature/detailed-humanoid-hands-feet`
+
+## 1. User-approved design
+- The complete game arsenal should contain approximately 30 distinct firearms.
+- Desert Eagle must be included.
+- Each match should select a variable subset of approximately 15–20 firearm types from the 30-weapon master catalog.
+- Every match must contain more than 10 distinct firearm types; do not spawn all 30 in every match.
+- Match-to-match selection and loot placement should vary, while remaining balanced and reproducible from the match seed.
+- Weapon visuals and behavior must be extremely detailed and carefully finished, with a premium modern battle-royale presentation.
+- Keep all weapon data and systems modular, typed, data-driven and mobile optimized.
+- These are fictional gameplay representations. Keep all tuning as abstract game balance values; do not turn the documentation into real-world weapon construction or operational guidance.
+
+## 2. Proposed 30-weapon roster
+Names are recognizable in-game weapon identities. Confirm asset licensing and model availability before using external models.
+
+### Pistols (4)
+1. Desert Eagle
+2. Glock 17
+3. P92
+4. P1911
+
+### Assault rifles (8)
+5. M416
+6. AKM
+7. SCAR-L
+8. AUG
+9. QBZ-95
+10. G36C
+11. M16A4
+12. HK416
+
+### SMGs / PDWs (5)
+13. UMP45
+14. Vector
+15. MP5
+16. Uzi
+17. P90
+
+### Sniper rifles / DMRs (6)
+18. AWM
+19. Kar98k
+20. M24
+21. Mini-14
+22. SLR
+23. SKS
+
+### Shotguns (4)
+24. S12K
+25. S1897
+26. DBS
+27. M1014
+
+### LMGs / support firearms (3)
+28. DP-28
+29. M249
+30. MG3
+
+Total: 30 distinct firearm types.
+
+## 3. Per-match weapon selection
+- Build a match-specific weapon pool of 15–20 distinct types from the master catalog.
+- Enforce a hard minimum of 11 distinct weapon types per match.
+- Use seeded deterministic selection so a match replay/debug session can reproduce its weapon pool.
+- Apply class coverage rules so a random pool is not accidentally dominated by one category. Ensure at least one pistol, several rifles/SMGs, at least one long-range option, at least one shotgun and at least one support weapon where balance permits.
+- Desert Eagle should be a rare/high-impact sidearm option, not guaranteed in every match unless the game designer later requests that.
+- Match loot must reference the selected pool only; never spawn a weapon that was excluded from that match.
+- Different matches should rotate the selected subset and weapon spawn positions.
+- Separate the global catalog, match pool, loot spawn table, player inventory and weapon instance state. Do not mix them into one large file.
+- Add tests for exact 30-entry catalog size, unique IDs, match pool bounds (15–20), minimum 11 unique types, deterministic seed behavior, category coverage and exclusion of non-selected weapons.
+
+## 4. Required functional weapon system
+Audit the existing weapon code and extend it instead of duplicating it.
+
+- Weapon catalog: 30 named definitions with abstract game-balance fields, class, rarity, magazine capacity, reserve ammo, reload duration, fire mode, handling profile, ADS profile, audio/visual asset IDs and loot weight.
+- Weapon inventory: pickup, drop, equip, swap slots, ammo stacks, reserve ammo, reload validation, empty-magazine feedback and persistence only if supported by current architecture.
+- Firing: input gating, cooldown, ammo consumption, authoritative hit resolution, range checks, collision/obstruction checks, damage events and clear hit/miss feedback. Never claim actual projectile/hit support if fire only consumes ammo.
+- Aiming: weapon-specific ADS camera/FOV, aim offset, sensitivity, optic/iron-sight presentation, reticle selection and return-to-hip-fire transition.
+- Handling: animation state contracts for equip, lower/raise, fire, reload, sprint interruption and weapon switching. Avoid snapping and hand/grip misalignment.
+- Recoil: game-only camera/weapon animation response, recovery and per-weapon feel. Keep abstract balance values.
+- Feedback: muzzle flash, brief light, smoke where appropriate, shell casing ejection where appropriate, impact effects, hit indicator and surface-aware impact sound.
+- Attachments: define compatible slots only where supported by the game design; attachment effects must be real and testable, not cosmetic claims.
+- Weapon inspection: optional inspect animation and high-detail close-up presentation.
+- Audio: unique/appropriate shot, tail, reload, dry-fire, equip, shell/impact layers; support distance attenuation, indoor/outdoor variation and occlusion where feasible.
+- Rendering: unique readable silhouettes, correct relative scale, detailed receiver/stock/grip/barrel/sights/magazine/controls, physically plausible materials, roughness/metalness, decals/markings, wear variation and correct hand attachment points. Do not use one generic rifle mesh with only a different name.
+- Use original or properly licensed GLB/GLTF assets where possible. Procedural placeholder meshes must be labeled placeholders until replaced with final assets.
+- Mobile optimization: shared materials, instancing where useful, texture atlases, mipmaps, LOD, pooled effects, capped shell particles, limited dynamic lights and no unnecessary per-frame allocations.
+
+## 5. Asset collection and licensing
+Create or update a weapon asset manifest with one row per weapon:
+- weapon ID and display name;
+- model asset path and license/source;
+- texture/material paths;
+- first-person/third-person or shared rig compatibility;
+- animation IDs;
+- audio IDs;
+- icon path;
+- status: missing / placeholder / integrated / verified.
+Do not download or include copyrighted game rips or unlicensed models/audio. Prefer original commissioned assets, CC0, or assets whose license explicitly permits the intended commercial use. Preserve license files and attribution.
+
+## 6. Source audit — current implementation (2026-12-29)
+Verified from current branch source:
+- `src/systems/gameplay/weaponCatalog.ts` currently contains 24 fictional weapon archetypes across six classes. It does not yet contain the requested 30 recognizable weapon identities.
+- `src/systems/gameplay/gameplayManager.ts` supports a starter loadout, weapon cycling, magazine decrement, fire cooldown, reload timer and reserve-ammo transfer.
+- The inspected `fireActiveWeapon()` path consumes ammunition and emits feedback; a complete projectile/authoritative hit-resolution pipeline was not established by this audit. Inspect all callers and collision/damage systems before implementing one.
+- `src/engine/render/renderer.ts` creates the player rig with a generic rifle. This does not establish 30 distinct high-detail weapon models.
+- The current HUD/controls have scope/zoom controls, but scope is generic camera zoom and not weapon-specific ADS.
+- Audio engine exists, but each requested weapon's complete sound set and asset integration have not been verified.
+- Therefore the weapon system is partially scaffolded, not complete. Preserve existing working code and tests; extend it.
+
+## 7. Suggested source organization (adapt to actual architecture)
+- Keep `src/systems/gameplay/weaponCatalog.ts` as the authoritative catalog or split only if the existing codebase justifies it.
+- Add a dedicated match weapon-pool selector in the gameplay systems layer.
+- Keep weapon inventory/state and combat hit resolution in gameplay systems, not inside Three.js rendering.
+- Keep Three.js weapon meshes, attachments, muzzle flashes and casing effects in `src/engine/render/`.
+- Keep audio asset references and playback integration in the existing audio layer.
+- Keep UI icons/ammo/weapon selection in the existing UI layer.
+- Add focused tests under the existing test conventions.
+- Do not create duplicate weapon managers, audio engines, inventory systems or renderers.
+
+## 8. Implementation sequence
+1. Read `AGENTS.md`, architecture/file map, current handoff and inspect all existing weapon, player, collision, damage, audio, UI and loot code.
+2. Map every existing weapon call site and write a short integration plan before editing.
+3. Expand the catalog to 30 distinct entries and add typed data validation/tests.
+4. Implement seeded 15–20 weapon match pool with >10 unique weapons and class coverage.
+5. Connect loot spawns and player inventory to the match pool.
+6. Complete firing/hit resolution only through existing authoritative gameplay contracts.
+7. Add weapon-specific ADS, handling/recoil animation hooks, reload/equip transitions and HUD updates.
+8. Integrate distinct high-detail models or explicitly track missing licensed assets; do not call placeholders final.
+9. Integrate unique weapon audio and visual effects with pooled/mobile-safe behavior.
+10. Run typecheck, unit tests and production build; inspect CI. Then verify in Google AI Studio Preview and on mobile before declaring visual/functional completion.
+11. Update `DEVELOPMENT_STATUS.md`, `SESSION_HANDOFF.md`, `PROJECT_ARCHITECTURE.md`, `FILE_MAP.md`, asset manifest and `AGENTS.md` only where relevant.
+
+## 9. Acceptance criteria
+- Exactly 30 distinct catalog entries, including Desert Eagle.
+- Every match receives 15–20 distinct weapon types; never fewer than 11.
+- Match selection is deterministic from seed and balanced across classes.
+- Only weapons in that match's selected pool can spawn.
+- Pickup, equip, fire, hit, reload, ammo, ADS and switch flows are genuinely connected.
+- Each weapon is visually distinguishable and has a tracked model/asset status.
+- Audio and VFX are integrated or explicitly listed as pending; no fake completion.
+- Mobile performance remains within measured budgets.
+- Existing HUD, player movement, survival, vehicles, settings and save systems remain intact.
+- Automated test, CI, Preview and physical-device verification are recorded separately and truthfully.
+
+## 10. Copy-ready Google AI Studio / Gemini master prompt
+You are working inside the existing COX'S LAND repository. Implement the complete Weapon Arsenal & Match Loadout package defined in this document.
+
+Before editing, read `AGENTS.md`, `docs/PROJECT_ARCHITECTURE.md`, `docs/FILE_MAP.md`, `docs/DEVELOPMENT_STATUS.md`, `docs/SESSION_HANDOFF.md`, this master plan, and inspect the current branch HEAD. Audit all weapon catalog, gameplay, combat/damage, player rig, renderer, audio, HUD, inventory and loot code. The current code already has a 24-entry fictional catalog and basic weapon cycling/fire cooldown/reload; preserve and extend it. Do not replace working systems or create duplicates.
+
+Implement 30 distinct catalog weapons exactly as listed in Section 2, including Desert Eagle. Build a seeded per-match subset of 15–20 distinct weapon types with a hard minimum of 11 and balanced class coverage. Only selected weapons may spawn in that match. Implement the complete real gameplay path for pickup/equip/switch/fire/hit resolution/reload/ammo/weapon-specific ADS and animation/audio/visual feedback. Do not claim a projectile or damage system exists unless the real gameplay collision/damage path is connected. Use abstract fictional game-balance values, not real-world operational weapon guidance.
+
+Create or update the asset manifest and use only original or properly licensed models, textures and sounds. Do not use ripped game assets or assume a procedural placeholder is a final high-detail model. Make each weapon silhouette and materials recognizably distinct. Integrate weapon models with the existing player rig and hand attachment points; integrate weapon sounds into the existing audio engine. Keep Three.js rendering separate from authoritative gameplay state. Optimize for mobile through shared resources, LOD, pooling, texture atlases and capped effects.
+
+Work in coherent milestones. Add tests for catalog integrity, seeded match selection, pool size, unique weapon count, category coverage, inventory, ammo, reload, firing and hit resolution. Run typecheck, tests and production build once the package is integrated, fix failures, and report exact results. Do not claim Preview, physical-device or visual testing unless performed. Update handoff/status/architecture/file-map/asset-manifest docs and preserve the project's GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md for the whole game, not just weapons. Finish with a concise file-by-file change report and an honest list of any missing licensed assets or unverified checks.
