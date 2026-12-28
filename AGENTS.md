@@ -202,3 +202,11 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - All mobile control positions and scales must remain editable through the existing control-layout editor. Preserve touch pointer capture, landscape safe-area behavior, and mobile performance.
 - Crouch/prone buttons must not be represented as fully functional character movement until the player movement/animation system actually supports those stances. Scope/zoom must use the real camera settings.
 - Preserve this entire GLOBAL ULTRA-DETAIL STANDARD and all project-wide requirements in AGENTS.md for future coding sessions.
+
+
+## Graphics quality settings
+
+- Keep graphics presets inside the in-game Settings panel under the GRAPHICS / FPS tab; do not scatter quality buttons across the gameplay preview.
+- Supported presets are LOW, MEDIUM, HIGH and ULTRA. LOW is a mobile fallback targeting 30 FPS with reduced pixel ratio, draw distance, shadows, vegetation density and active wildlife.
+- The gameplay FPS HUD item opens the Graphics / FPS Settings tab. Respect the saved quality preset on startup and persist changes.
+- Never promise a fixed FPS: show the target preset separately from measured live FPS, which depends on device and scene conditions.
