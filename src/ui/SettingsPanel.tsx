@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { QualityName } from '../core/config.ts';
 import {
   AUDIO_CATEGORIES,
   CHARACTER_SUITS,
@@ -10,10 +11,12 @@ import {
   type GameSettings,
 } from '../systems/settings/gameSettings.ts';
 
-export type SettingsTab = 'camera' | 'controls' | 'audio' | 'display' | 'character';
+export type SettingsTab = 'graphics' | 'camera' | 'controls' | 'audio' | 'display' | 'character';
 
 type SettingsPanelProps = {
   draft: GameSettings;
+  quality: QualityName;
+  onQualityChange: (quality: QualityName) => void;
   activeTab: SettingsTab;
   layoutEditActive: boolean;
   selectedControl: ControlId;
@@ -40,6 +43,8 @@ const CONTROL_LABELS: Record<ControlId, string> = {
 
 export function SettingsPanel({
   draft,
+  quality,
+  onQualityChange,
   activeTab,
   layoutEditActive,
   selectedControl,
@@ -140,20 +145,49 @@ export function SettingsPanel({
         <div className="settings-header">
           <h2>Settings</h2>
           <div className="settings-tabs">
-            {(['camera', 'controls', 'audio', 'display', 'character'] as SettingsTab[]).map((tab) => (
+            {(['graphics', 'camera', 'controls', 'audio', 'display', 'character'] as SettingsTab[]).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 aria-pressed={activeTab === tab}
                 onClick={() => onTabChange(tab)}
               >
-                {tab === 'controls' ? 'MOBILE CONTROLS' : tab.toUpperCase()}
+                {tab === 'controls' ? 'MOBILE CONTROLS' : tab === 'graphics' ? 'GRAPHICS / FPS' : tab.toUpperCase()}
               </button>
             ))}
           </div>
         </div>
 
         <div className="settings-body">
+          {activeTab === 'graphics' && (
+            <div className="settings-group graphics-settings">
+              <div className="settings-subhead">Graphics Quality</div>
+              <p className="settings-note">Choose a preset for visual quality and mobile performance. LOW targets 30 FPS on less powerful devices.</p>
+              <div className="quality-options" role="group" aria-label="Graphics quality">
+                {(['low', 'medium', 'high', 'ultra'] as QualityName[]).map((level) => (
+                  <button key={level} type="button" aria-pressed={quality === level}
+                    className={quality === level ? 'quality-selected' : ''}
+                    onClick={() => onQualityChange(level)}>
+                    <strong>{level.toUpperCase()}</strong>
+                    <small>{level === 'low' ? '30 FPS target' : level === 'medium' ? '40 FPS target' : '60 FPS target'}</small>
+                  </button>
+                ))}
+              </div>
+              <div className="quality-current">
+                <span>ACTIVE PRESET</span><strong>{quality.toUpperCase()}</strong>
+              </div>
+              <div className="audio-row">
+                <div className="grow">
+                  <strong>FPS / Performance Overlay</strong>
+                  <p className="settings-note">Show or hide the live FPS counter in gameplay.</p>
+                </div>
+                <button type="button" aria-pressed={draft.display.showFps} onClick={() => onChange({ ...draft, display: { ...draft.display, showFps: !draft.display.showFps } })}>
+                  {draft.display.showFps ? 'ON' : 'OFF'}
+                </button>
+              </div>
+              <p className="settings-note">You can change this preset at any time. Actual FPS depends on device hardware, thermal state and scene complexity.</p>
+            </div>
+          )}
           {activeTab === 'camera' && (
             <div className="settings-group">
               <label>
