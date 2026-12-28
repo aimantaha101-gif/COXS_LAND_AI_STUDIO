@@ -2,6 +2,8 @@
 // audio category registry, and supported character cosmetic palettes.
 // Pure TypeScript only: no React, DOM, or Three.js.
 
+import type { QualityName } from '../../core/config.ts';
+
 export const SETTINGS_VERSION = 2;
 
 export type CameraSettings = {
