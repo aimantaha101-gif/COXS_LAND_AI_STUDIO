@@ -110,10 +110,11 @@ export function createCombatHitEvent(input: CombatHitInput): CombatHitEvent {
 /** Bounded, time-window deduplication for retried network/event deliveries. */
 export class CombatEventDeduplicator {
   private readonly seen = new Map<string, number>();
-  constructor(
-    private readonly maxEntries = 2048,
-    private readonly retentionMs = 15000,
-  ) {
+  private readonly maxEntries: number;
+  private readonly retentionMs: number;
+  constructor(maxEntries = 2048, retentionMs = 15000) {
+    this.maxEntries = maxEntries;
+    this.retentionMs = retentionMs;
     if (!Number.isSafeInteger(maxEntries) || maxEntries < 1) throw new Error('maxEntries must be a positive safe integer');
     if (!Number.isFinite(retentionMs) || retentionMs < 0) throw new Error('retentionMs must be finite and non-negative');
   }
