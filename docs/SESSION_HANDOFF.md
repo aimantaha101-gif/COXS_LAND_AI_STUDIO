@@ -120,3 +120,15 @@ Resume from the current branch head, inspect these files before changing them, a
 7. Update asset manifests and project docs. Preserve GLOBAL ULTRA-DETAIL STANDARD in `AGENTS.md`.
 
 User resume phrase: “এখন থেকে শুরু করব”. On resume, read this handoff and both master plans first. Be explicit about what is already scaffolded versus still pending. Do not claim code implementation from documentation-only commits.
+
+
+## Weapon foundation implementation update (2026-12-29)
+A first real code milestone has been committed; this is more than a prompt/specification:
+- 35 firearm IDs are now explicitly defined for match pools; 4 legacy melee/crossbow catalog entries remain outside the firearm pool.
+- Existing weapon catalog display identities were updated to named firearms; 15 new firearm definitions were added.
+- `matchWeaponPool.ts` implements deterministic seed-based selection of 15–20 weapons and enforces all six weapon classes.
+- `GameplayManager` now owns a match-specific pool and selects starter pistol/rifle from it. `isWeaponAvailableInMatch()` is available for loot-spawn gating.
+- `weaponPresentation.ts` provides individual high-detail art specs for all 35 firearms; `weapon-arsenal.test.ts` covers catalog, coverage and deterministic selection.
+- `WEAPON_ASSET_MANIFEST.md` tracks all final assets.
+
+Next: check CI for the latest commit; fix any failures. Then connect loot spawners to `isWeaponAvailableInMatch()`; complete authoritative hit/damage resolution; add real weapon-specific ADS/animations/audio/VFX and final licensed GLB/GLTF models/PBR textures; run Preview and mobile checks. Current visual specs are not 3D assets. No Preview/mobile verification has been done.
