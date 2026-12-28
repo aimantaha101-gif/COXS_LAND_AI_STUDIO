@@ -155,3 +155,14 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Important unresolved map blocker: current `worldStructures.ts` and `mapCoordinates.ts` contain no Cox's Bazar Airport/runway/terminal definition or confirmed airport coordinates. Do not guess placement coordinates. Airport aircraft placement requires the confirmed airport anchor/runway geometry.
 - Important unresolved gameplay blocker: vehicle windows/doors are still visual meshes; there is not yet an integrated damageable-glass state, door hinge interaction, enterable vehicle collision/interior navigation or vehicle loot search flow. Do not describe these as completed until implemented and tested.
 - Match aircraft flight route, player jump/freefall/parachute sequence and aircraft deployment integration also remain pending. The aircraft builder alone does not constitute a working deployment system.
+
+
+## Vehicle interaction and deployment aircraft implementation update (2026-12-29)
+
+- `src/systems/gameplay/vehicleInteraction.ts` now tracks per-vehicle door state, windshield and side-glass damage, cabin search state, deterministic loot, player-in-cabin state, interior player anchor, and safe exit anchor.
+- `GameplayManager` owns the vehicle interaction system; app context action routes to vehicle interactions before other context actions. Firing checks the forward cone for nearby vehicle glazing and pushes the damage state to the renderer.
+- Renderer/scene bridge exposes vehicle state updates. Vehicle side glass panes and windshield panes are separately named; bus and car doors are separate hinged groups and open with the interaction state.
+- Vehicle entry anchors the local player inside the cabin and movement input is suppressed while inside; exit returns the player beside the vehicle. This is a first playable interaction pass; do not claim fully drivable vehicles, suspension physics, multiplayer replication, or comprehensive collision meshes until implemented.
+- Added an animated high-altitude military transport flyover across the island using `createMilitaryTransportAircraft`. This is a visible match-plane flyover only; jump timing, freefall, parachute steering/landing and match route synchronization are still pending.
+- Commercial aircraft builder exists, but no airport terminal/runway/stand anchor is present in current world definitions. Airport passenger aircraft cannot be correctly placed until the owner confirms the airport location/map anchor.
+- Vehicle interaction tests cover opening, entering, cabin loot once-only, exiting, directional glass damage, and player anchor placement.
