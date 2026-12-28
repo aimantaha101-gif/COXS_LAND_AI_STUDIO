@@ -131,3 +131,7 @@ Added source:
 - `animal-animation-horses.test.ts`: tests for species coverage, gaits, horse population determinism/bounds, mount gating and detail requirements.
 
 These are code-level data/specification foundations only. Live Three.js animal models, rigs, animation clips, horse mesh/coat, hoof IK, mounting/riding, wildlife AI/spawning and bird flight are not yet implemented or Preview-tested. Existing requested wildlife counts/habitats and hyena corpse/burial mechanic remain required. Next: audit actual scene/entity loop, then integrate runtime animator and horse first.
+
+
+### CI verification — animal/horse data foundation
+GitHub Actions run #209 for code/test commit `ccafe0f0a66b582d043ea7cb237ab9501d236c73` completed successfully: Type-check, Unit tests and Production build passed. This verifies the TypeScript data/profile/test package only; it does not verify in-game animal meshes, skeletal animation, AI, horse riding or mobile visuals.
