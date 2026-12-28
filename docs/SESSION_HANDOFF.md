@@ -1,7 +1,7 @@
 # COX'S LAND — Session Handoff
 
 ## Resume point
-Continue from branch `feature/detailed-humanoid-hands-feet` in repository `aimantaha101-gif/COXS_LAND_AI_STUDIO`.
+Continue from branch `feature/body-hit-reaction` in repository `aimantaha101-gif/COXS_LAND_AI_STUDIO`. Latest verified code commit: `4ec12e2c5e2314c67bddda3d54d091498cdc4c3e`. Latest documentation/AGENTS commits may be ahead; inspect current branch HEAD before edits. Pre-phase-4 backup: `backup/pre-hit-reaction-2026-12-29`.
 
 ## Current task completed in source
 Mobile landscape gameplay HUD redesign:
