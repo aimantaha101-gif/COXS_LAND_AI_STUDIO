@@ -217,3 +217,16 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - After each substantial coding session, update `docs/DEVELOPMENT_STATUS.md` and `docs/SESSION_HANDOFF.md` with what is actually committed, what is only partially implemented, what has been tested, and the exact ordered next steps.
 - On the next session, read the handoff first and continue from the current branch HEAD. Never rebuild or re-add features already committed; verify them first.
 - Distinguish source implementation, automated test/CI success, browser preview, and physical mobile-device verification. Never claim one as proof of another.
+
+
+## COX'S LAND wildlife anatomy, animation and horse quality standard
+
+- Every species requires its own believable skeleton/rig, body proportions, locomotion and animation profile. Do not reuse a single generic quadruped or bird loop across species.
+- Animate actual limb chains and foot contacts: upper/lower limbs, joints, toes/hooves, phase offsets, stance/swing, ground adaptation and smooth gait transitions. Avoid foot sliding, floating, limb twisting and mirrored robotic timing.
+- Locomotion must include weight transfer, acceleration/deceleration, turning, body pitch/roll, spine flex, neck/head counter-motion, tail secondary motion, breathing, blinking, eye/pupil gaze and independent ear/head attention.
+- Birds must remain recognizable at close, gameplay and far camera distances. Give species-specific silhouette, beak, feet, eye/face markings, feather layering, primary/secondary wing feathers, tail fan, wing folding, flap, glide, takeoff, landing, perch, hop and peck behavior. Use LOD and texture detail intelligently; never reduce all birds to tiny generic dots.
+- Horses are a signature wildlife attraction: configure 10–15 per match with deterministic coat, marking, body-size and proportion variation. Implement distinct walk, trot, run and gallop gait cycles, anatomically correct hoof contacts, hindquarter drive, neck counterbalance, ear tracking, mane/tail dynamics and rider-ready sockets.
+- Horse model standard: detailed shoulder/scapula, rib barrel, croup/hindquarters, neck, muzzle, eyes, tendons/joints, fetlocks and separate hoof anatomy. Coat, mane, forelock and tail need layered groom clumps/curves/cards with visible strand breakup at close range, natural growth direction and anisotropic sheen. Avoid impractical one-mesh-per-hair construction; use mobile LOD and strand reduction.
+- Horse bonding and riding must be real gameplay: approach/calm/trust interactions, persistent bond state, startle/cooldown behavior, mount/dismount, rider seat/leg IK, collision and movement integration. Never allow mounting solely because a UI button was pressed.
+- Keep animation updates mobile-budgeted: distance LOD, skeletal update throttling, pooled entities, shared materials, culling and bounded active high-detail animals. Never spawn every world animal as a full-detail animated mesh simultaneously.
+- Treat animation profile data as a contract, not a finished rig or clip. Do not claim a species is implemented until its model, rig, animation and runtime integration exist and have been verified.
