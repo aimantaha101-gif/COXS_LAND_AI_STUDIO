@@ -16,6 +16,12 @@ Updated: 2026-12-29
 - docs/BLOOD_VFX_PHASE_3.md — visual art direction, integration findings and budgets.
 - AGENTS.md — global combat VFX quality and safety requirements appended.
 
+## Verification and inherited fixes
+- CI run 52400692778 for commit 6bcf89be57d4cb8a27a55ebb055808a1eaffb917 passed Type-check, Unit Tests and Production Build.
+- Fixed inherited TypeScript erasable-syntax errors in combatEventFactory.ts (constructor parameter properties) discovered by CI.
+- Fixed inherited negative-zero direction output in explosionImpactResolver.ts so direct-overlap vector assertions are deterministic.
+- The passing CI verifies code checks only; it does not verify in-game VFX or mobile rendering.
+
 ## Honest status
 This is a code foundation and scheduling layer, not yet visible in the live renderer. No blood particles, body decals, wound meshes, hit event producer, ground decal renderer, audio or mobile visual test has been integrated. Do not say blood effects are live in gameplay.
 
