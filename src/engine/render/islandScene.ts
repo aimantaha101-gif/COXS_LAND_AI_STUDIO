@@ -922,6 +922,22 @@ function buildCompositeVehicle(
     addWindow(1.28, 0.88, 0.055, -0.68, 2.55, 5.05, 0, 'windshield');
     addWindow(1.28, 0.88, 0.055, 0.68, 2.55, 5.05, 0, 'windshield');
     addBox(0.075, 0.96, 0.08, 0, 2.55, 5.09, darkMat);
+    // Front destination board, layered grille, wiper arms and registration plate.
+    addBox(1.42, 0.28, 0.09, 0, 3.08, 5.16, darkMat);
+    addBox(1.12, 0.045, 0.035, 0, 3.08, 5.22, headMat);
+    addBox(1.55, 0.34, 0.08, 0, 1.55, 5.16, chromeMat);
+    for (let grilleLine = 0; grilleLine < 7; grilleLine++) {
+      addBox(1.38, 0.025, 0.025, 0, 1.42 + grilleLine * 0.045, 5.215, darkMat);
+    }
+    for (const side of [-1, 1]) {
+      const wiper = new THREE.Mesh(track(new THREE.BoxGeometry(0.055, 0.72, 0.035)), darkMat);
+      wiper.position.set(side * 0.48, 2.08, 5.14);
+      wiper.rotation.z = side * -0.24;
+      g.add(wiper);
+      addBox(0.42, 0.18, 0.045, side * 0.92, 1.22, 5.18, headMat);
+      addBox(0.36, 0.15, 0.045, side * 0.92, 0.98, 5.18, tailMat);
+    }
+    addBox(0.68, 0.2, 0.05, 0, 1.03, 5.18, chromeMat);
     addWindow(2.42, 0.72, 0.055, 0, 2.48, -5.12, 0, 'windshield');
     // Driver cockpit and passenger cabin furniture visible through the glass.
     addBox(1.55, 0.12, 1.1, 0, 1.58, 4.12, interiorMat);
