@@ -128,3 +128,28 @@ You are working inside the existing COX'S LAND repository. Implement the Wildlif
 - Existing `src/systems/gameplay/survivalTools.ts` contains remains records, timed shovel burial and a night hyena state loop. The current loop investigates/scavenges unburied remains but flees from nearby living players; it does not implement the requested attack-on-player behavior.
 - `GameplayManager` seeds two hidden hyena state records. Extend these existing systems and their real gameplay integration; do not add a duplicate corpse/burial/hyena manager.
 - The detailed implementation requirements and copy-ready master prompt remain in this document.
+
+## 2026-12-29 animal motion and horse expansion
+
+### New user requirements
+- Every animal needs species-specific, believable anatomy and locomotion: individual limb/foot cycles, walk/run transitions, acceleration, turning, body weight shift, neck/spine flex, head tracking, independent ear movement, eye/pupil gaze, blinking, breathing and tail motion. Do not use one generic looping animation for all species.
+- Birds must be visibly recognizable at gameplay camera distances despite small size. Preserve species-specific proportions, beaks, feet, eye/face markings, feather layers, primary/secondary flight feathers, tail fan, wing folding, takeoff, glide, landing, hopping, pecking and perching. Use close/mid/far LODs without reducing every bird to an indistinguishable dot.
+- Add 10–15 horses per match, with variation in body size, leg proportions, coat colors and markings. Horses are a signature attraction.
+- Horses can be approached, calmed and bonded through meaningful positive interactions. At sufficient trust, the player may mount and ride. Startled horses must not be mountable until calm; mounting/dismounting and rider IK are required in the final implementation.
+- Horse anatomy and coat must be exceptionally detailed: shoulder/scapula, barrel/ribs, croup/hindquarters, neck, muzzle/eyes, joints/tendons, fetlocks and individual hooves; layered coat, mane, forelock, tail strands, color markings and subtle coat sheen. At close range individual strand/clump structure should be readable. Do not create millions of independent hair meshes; use groom curves/cards/clumps and LOD.
+
+### Source code foundation added (not yet integrated into live scene)
+- `src/systems/gameplay/animalAnimationProfiles.ts`: 16 species rig/gait contracts, including deer, monkeys, three elephant age groups, fox, hyena, bear, tiger, tigress, parrot, shalik, crow, kite, “Elai moyna” and horse. Defines skeleton joints, gait cycles, stride/foot lift/body bob, spine/head counter-motion, tail motion, neck/head/eye look limits, blink interval, ear behavior and species-specific fur/feather/locomotion notes. Horse has distinct walk/trot/run/gallop profiles; small birds have perch/hop/fly/glide behavior.
+- `src/systems/gameplay/horseProfiles.ts`: 10–15 deterministic horses per match, 12 coat-color families, per-horse body/leg/mane/tail variation, marking seed and temperament; horse art-direction anatomy/coat/rig/animation/mobile LOD contracts; trust/bond progression and mount eligibility gates.
+- `tests/animal-animation-horses.test.ts`: tests species rig coverage, horse gait differences, deterministic 10–15 horse populations, bond/mount rules and horse detail/LOD requirements.
+
+### Honest implementation boundary
+These are typed data and behavior contracts only. There is still no live wildlife entity/Three.js rig/mesh integration in the repository at this point; no finished horse mesh, groomed coat, skeletal animation clips, hoof IK, rider mounting, animal AI or spawn pipeline has been visually tested. Do not call the horses or other animals playable/in-game yet. The “Elai moyna” species label is preserved as requested; exact biological species should be confirmed before sourcing its final model/audio.
+
+### Next integration order
+1. Audit actual Three.js scene/world/entity/update loop and existing asset pipeline; there is no animal runtime system yet.
+2. Implement shared animal entity/rig animator that consumes the new species profiles, including interpolation, foot contact and LOD.
+3. Build horse hero model/rig/coat and gait clips first; connect the 10–15 match spawner and bonding/mount/rider system.
+4. Add wildlife models and species-specific animation, prioritizing birds' recognizable small-scale detail and wing/perch/landing cycles.
+5. Connect habitat spawning, perception/AI and existing hyena corpse/burial mechanics.
+6. Add assets/audio and test in Preview/mobile; measure low-end performance.
