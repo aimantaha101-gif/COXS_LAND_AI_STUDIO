@@ -875,6 +875,7 @@ function buildCompositeVehicle(
   };
   const addWindow = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => {
     const pane = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), glassMat);
+    pane.name = 'vehicle-side-glass';
     pane.position.set(x, y, z);
     pane.rotation.y = ry;
     pane.castShadow = false;
@@ -1374,7 +1375,10 @@ function buildSkyDome(track: <T extends { dispose: () => void }>(item: T) => T):
   return { mesh, updateColors };
 }
 
+export type VehicleSceneState = { id: string; doorOpen: boolean; windshieldBroken: boolean; sideWindowsBroken: number; entered: boolean };
+
 export type IslandSceneHandle = {
+  setVehicleStates: (states: readonly VehicleSceneState[]) => void;
   update: (timeSec: number, lighting: LightingSnapshot, playerPos?: { x: number; z: number }, guards?: readonly GuardVisualState[]) => void;
   setQuality: (profile: QualityProfile) => void;
   dispose: () => void;
@@ -1387,6 +1391,7 @@ export function createIslandScene(
   supportsVertexTextures = true,
 ): IslandSceneHandle {
   const group = new THREE.Group();
+  const vehicleVisuals = new Map<string, THREE.Group>();
   const wildlife = createWildlifeAndWreck(group, world);
   const disposables: Array<{ dispose: () => void }> = [];
   const track = <T extends { dispose: () => void }>(item: T): T => {
@@ -1480,7 +1485,12 @@ export function createIslandScene(
   group.add(jettyDeck);
 
   // Composite rounded abandoned vehicles, street props & beach furniture.
-  for (const v of world.structures.vehicles) group.add(buildCompositeVehicle(v, track));
+  for (const v of world.structures.vehicles) {
+    const vehicleGroup = buildCompositeVehicle(v, track);
+    vehicleGroup.name = `vehicle:${v.id}`;
+    vehicleVisuals.set(v.id, vehicleGroup);
+    group.add(vehicleGroup);
+  }
   for (const sp of world.structures.streetProps) group.add(buildStreetProp(sp, track));
   group.add(buildBeachFurniture(world.structures.beachFurniture, world, track));
 
@@ -1751,6 +1761,24 @@ export function createIslandScene(
   let previousWeatherTime = 0;
 
   return {
+    setVehicleStates(states: readonly VehicleSceneState[]): void {
+      for (const state of states) {
+        const vehicle = vehicleVisuals.get(state.id);
+        if (!vehicle) continue;
+        let sideIndex = 0;
+        vehicle.traverse((object) => {
+          if (!(object instanceof THREE.Mesh)) return;
+          if (object.name === 'vehicle-side-glass') {
+            object.visible = sideIndex >= state.sideWindowsBroken;
+            sideIndex += 1;
+          } else if (object.name === 'vehicle-windshield') {
+            object.visible = !state.windshieldBroken;
+          } else if (object.name === 'vehicle-door') {
+            object.rotation.y = state.doorOpen ? -0.92 : 0;
+          }
+        });
+      }
+    },
     setQuality(profile: QualityProfile): void {
       ocean.setWaveDetail(profile.waveDetail);
       for (const entry of vegMeshes) {
