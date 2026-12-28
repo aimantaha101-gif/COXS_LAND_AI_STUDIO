@@ -22,6 +22,11 @@ type MobileControlsProps = {
   onJump: () => void;
   onUse?: () => void;
   onFire?: () => void;
+  onScope?: () => void;
+  onZoom?: () => void;
+  onCrouch?: () => void;
+  onProne?: () => void;
+  activeModes?: { scope: boolean; crouch: boolean; prone: boolean };
 };
 
 export function MobileControls({
@@ -37,6 +42,11 @@ export function MobileControls({
   onJump,
   onUse,
   onFire,
+  onScope,
+  onZoom,
+  onCrouch,
+  onProne,
+  activeModes = { scope: false, crouch: false, prone: false },
 }: MobileControlsProps) {
   const baseRef = useRef<HTMLDivElement>(null);
   const pointerIdRef = useRef<number | null>(null);
@@ -202,6 +212,10 @@ export function MobileControls({
           USE
         </button>
       )}
+      {onScope && <button type="button" className={`action-btn utility-btn${activeModes.scope ? ' active' : ''}${editClass('scope')}`} style={placeStyle('scope')} aria-label="Scope" aria-pressed={activeModes.scope} {...buttonProps('scope', onScope)}>SCOPE</button>}
+      {onZoom && <button type="button" className={`action-btn utility-btn${editClass('zoom')}`} style={placeStyle('zoom')} aria-label="Zoom" {...buttonProps('zoom', onZoom)}>ZOOM</button>}
+      {onCrouch && <button type="button" className={`action-btn utility-btn${activeModes.crouch ? ' active' : ''}${editClass('crouch')}`} style={placeStyle('crouch')} aria-label="Crouch" aria-pressed={activeModes.crouch} {...buttonProps('crouch', onCrouch)}>CROUCH</button>}
+      {onProne && <button type="button" className={`action-btn utility-btn${activeModes.prone ? ' active' : ''}${editClass('prone')}`} style={placeStyle('prone')} aria-label="Prone" aria-pressed={activeModes.prone} {...buttonProps('prone', onProne)}>PRONE</button>}
       {onFire && (
         <button
           type="button"
