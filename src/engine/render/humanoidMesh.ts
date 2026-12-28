@@ -1,6 +1,6 @@
-// Composite procedural tactical humanoid mesh (zero bare capsules) shared by
-// the Player character and Army Camp armed guards.
-// Only src/engine/render imports Three.js.
+// COX'S LAND articulated procedural humanoid rig.
+// Preserves the public API consumed by renderer.ts and islandScene.ts.
+// This is a game-ready procedural proxy; replace with a weighted GLB for close-up realism.
 import * as THREE from 'three';
 
 export type HumanoidRig = {
@@ -17,6 +17,8 @@ export type HumanoidRig = {
   dispose: () => void;
 };
 
+type Disposable = { dispose: () => void };
+
 export function createHumanoidRig(opts: {
   suitHex: number;
   vestHex: number;
@@ -26,125 +28,267 @@ export function createHumanoidRig(opts: {
   withRifle: boolean;
   withBackpack: boolean;
 }): HumanoidRig {
-  const disposables: Array<{ dispose: () => void }> = [];
-  const track = <T extends { dispose: () => void }>(item: T): T => {
-    disposables.push(item);
-    return item;
-  };
-
+  const resources: Disposable[] = [];
+  const own = <T extends Disposable>(v: T): T => (resources.push(v), v);
   const group = new THREE.Group();
+  group.name = 'COXSLAND_ArticulatedHumanoid';
 
-  const bodyMat = track(new THREE.MeshStandardMaterial({ color: opts.suitHex, roughness: 0.78, metalness: 0.05 }));
-  const vestMat = track(new THREE.MeshStandardMaterial({ color: opts.vestHex, roughness: 0.68, metalness: 0.14 }));
-  const skinMat = track(new THREE.MeshStandardMaterial({ color: opts.skinHex, roughness: 0.72, metalness: 0.02 }));
-  const bootMat = track(new THREE.MeshStandardMaterial({ color: 0x242629, roughness: 0.82, metalness: 0.08 }));
-  const helmetMat = track(new THREE.MeshStandardMaterial({ color: opts.helmetHex, roughness: 0.56, metalness: 0.18 }));
-  const visorMat = track(new THREE.MeshStandardMaterial({ color: opts.visorHex, roughness: 0.18, metalness: 0.65 }));
-  const metalMat = track(new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.36, metalness: 0.72 }));
+  const material = (color: number, roughness: number, metalness = 0) =>
+    own(new THREE.MeshStandardMaterial({ color, roughness, metalness }));
+  const suit = material(opts.suitHex, 0.82, 0.04);
+  const vest = material(opts.vestHex, 0.7, 0.12);
+  const skin = material(opts.skinHex, 0.76);
+  const boot = material(0x24272b, 0.84, 0.08);
+  const rubber = material(0x171a1d, 0.92);
+  const helmet = material(opts.helmetHex, 0.58, 0.2);
+  const visorMat = material(opts.visorHex, 0.2, 0.66);
+  const metal = material(0x343a40, 0.38, 0.76);
+  const clothDark = material(0x202a27, 0.9);
+  const nail = material(0xc7a995, 0.48);
+  const seam = material(0x151b1b, 0.9);
 
-  const addMesh = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
-    const m = new THREE.Mesh(track(geo), mat);
-    m.position.set(x, y, z);
+  const mesh = (
+    parent: THREE.Object3D,
+    geometry: THREE.BufferGeometry,
+    mat: THREE.Material,
+    position: THREE.Vector3 | [number, number, number],
+    rotation?: [number, number, number],
+  ): THREE.Mesh => {
+    const m = new THREE.Mesh(own(geometry), mat);
+    if (position instanceof THREE.Vector3) m.position.copy(position);
+    else m.position.set(position[0], position[1], position[2]);
+    if (rotation) m.rotation.set(rotation[0], rotation[1], rotation[2]);
     m.castShadow = true;
+    m.receiveShadow = true;
     parent.add(m);
     return m;
   };
+  const box = (p: THREE.Object3D, size: [number, number, number], mat: THREE.Material, at: [number, number, number]) =>
+    mesh(p, new THREE.BoxGeometry(...size), mat, at);
+  const sphere = (p: THREE.Object3D, radius: number, mat: THREE.Material, at: [number, number, number], sx = 1, sy = 1, sz = 1) => {
+    const m = mesh(p, new THREE.SphereGeometry(radius, 12, 9), mat, at);
+    m.scale.set(sx, sy, sz);
+    return m;
+  };
+  const capsule = (p: THREE.Object3D, radius: number, length: number, mat: THREE.Material, at: [number, number, number]) =>
+    mesh(p, new THREE.CapsuleGeometry(radius, length, 4, 8), mat, at);
 
-  // Pelvis / belt
-  addMesh(group, new THREE.BoxGeometry(0.42, 0.18, 0.24), vestMat, 0, 0.86, 0);
+  // Torso silhouette, pelvis, layered tactical carrier and readable equipment.
+  box(group, [0.39, 0.17, 0.25], vest, [0, 0.91, 0]);
+  box(group, [0.43, 0.48, 0.25], suit, [0, 1.19, 0]);
+  box(group, [0.455, 0.36, 0.285], vest, [0, 1.19, -0.012]);
+  box(group, [0.25, 0.07, 0.28], clothDark, [0, 1.0, -0.012]);
+  // Plate panels, stitching strips, radio and magazine pouches.
+  for (const side of [-1, 1]) {
+    box(group, [0.105, 0.12, 0.052], boot, [side * 0.115, 1.13, -0.165]);
+    box(group, [0.105, 0.12, 0.052], boot, [side * 0.115, 1.29, -0.165]);
+    box(group, [0.014, 0.31, 0.012], seam, [side * 0.19, 1.2, -0.164]);
+    box(group, [0.065, 0.105, 0.055], metal, [side * 0.205, 1.04, -0.12]);
+  }
+  box(group, [0.09, 0.12, 0.07], metal, [-0.245, 1.32, 0.005]);
+  if (opts.withBackpack) {
+    box(group, [0.32, 0.38, 0.15], vest, [0, 1.22, 0.19]);
+    box(group, [0.24, 0.08, 0.17], boot, [0, 1.05, 0.2]);
+    for (const side of [-1, 1]) {
+      capsule(group, 0.025, 0.23, boot, [side * 0.12, 1.34, 0.24]);
+    }
+  }
 
-  // Legs (articulated at hips)
-  const makeLeg = (xSign: number): THREE.Group => {
+  // Neck/head/helmet and simple facial planes.
+  capsule(group, 0.065, 0.075, skin, [0, 1.48, 0]);
+  sphere(group, 0.132, skin, [0, 1.62, 0], 0.9, 1.08, 0.88);
+  sphere(group, 0.151, helmet, [0, 1.665, 0.012], 1.02, 0.62, 0.98);
+  box(group, [0.235, 0.068, 0.105], visorMat, [0, 1.62, -0.112]);
+  box(group, [0.15, 0.025, 0.035], boot, [0, 1.535, -0.118]);
+  for (const side of [-1, 1]) {
+    sphere(group, 0.04, helmet, [side * 0.14, 1.61, 0.005], 0.72, 1.1, 0.8);
+  }
+
+  // Hands: palm, then five independent finger chains with three phalanges and nail plates.
+  type FingerChain = { root: THREE.Group; middle: THREE.Group; distal: THREE.Group; thumb: boolean };
+  const fingerChains: FingerChain[] = [];
+  const makeHand = (wrist: THREE.Group, side: number): void => {
+    const palm = new THREE.Group();
+    palm.position.set(0, -0.285, -0.005);
+    wrist.add(palm);
+    box(palm, [0.115, 0.145, 0.052], skin, [0, -0.045, -0.012]);
+    // Palm crease accents remain subtle at gameplay camera distance.
+    box(palm, [0.078, 0.006, 0.004], seam, [0, -0.035, -0.041]);
+    box(palm, [0.058, 0.005, 0.004], seam, [0.006, -0.067, -0.041]);
+
+    const fingerXs = [-0.043, -0.022, 0, 0.022, 0.043];
+    const lengths = [0.064, 0.078, 0.073, 0.063];
+    fingerXs.forEach((fx, index) => {
+      const root = new THREE.Group();
+      root.position.set(fx, -0.105, -0.018);
+      palm.add(root);
+      const len = lengths[index];
+      capsule(root, 0.012, len, skin, [0, -len * 0.5, 0]);
+      const middle = new THREE.Group();
+      middle.position.y = -len;
+      root.add(middle);
+      capsule(middle, 0.0105, len * 0.72, skin, [0, -len * 0.36, 0]);
+      const distal = new THREE.Group();
+      distal.position.y = -len * 0.72;
+      middle.add(distal);
+      capsule(distal, 0.009, len * 0.48, skin, [0, -len * 0.24, 0]);
+      sphere(distal, 0.0095, skin, [0, -len * 0.46, 0]);
+      box(distal, [0.012, 0.014, 0.004], nail, [0, -len * 0.39, -0.009]);
+      fingerChains.push({ root, middle, distal, thumb: false });
+    });
+
+    const thumb = new THREE.Group();
+    thumb.position.set(side * 0.057, -0.018, -0.012);
+    thumb.rotation.z = side * -0.62;
+    palm.add(thumb);
+    capsule(thumb, 0.014, 0.06, skin, [side * 0.014, -0.03, 0]);
+    const thumbTip = new THREE.Group();
+    thumbTip.position.set(side * 0.028, -0.058, 0);
+    thumb.add(thumbTip);
+    capsule(thumbTip, 0.012, 0.045, skin, [side * 0.006, -0.022, 0]);
+    box(thumbTip, [0.014, 0.016, 0.004], nail, [side * 0.006, -0.031, -0.01]);
+    fingerChains.push({ root: thumb, middle: thumbTip, distal: thumbTip, thumb: true });
+  };
+
+  const makeLeg = (side: number): THREE.Group => {
     const hip = new THREE.Group();
-    hip.position.set(xSign * 0.12, 0.84, 0);
-    addMesh(hip, new THREE.CylinderGeometry(0.085, 0.075, 0.38, 8), bodyMat, 0, -0.2, 0);
-    addMesh(hip, new THREE.CylinderGeometry(0.074, 0.062, 0.36, 8), bodyMat, 0, -0.54, 0);
-    addMesh(hip, new THREE.BoxGeometry(0.14, 0.11, 0.24), bootMat, 0, -0.78, -0.04);
+    hip.name = side < 0 ? 'leftHip' : 'rightHip';
+    hip.position.set(side * 0.12, 0.88, 0);
     group.add(hip);
+    // Upper leg volume and layered knee articulation.
+    capsule(hip, 0.083, 0.29, suit, [0, -0.19, 0]);
+    sphere(hip, 0.079, vest, [0, -0.365, -0.004], 1.02, 0.76, 1.0);
+    box(hip, [0.12, 0.11, 0.045], boot, [0, -0.37, -0.045]);
+    const knee = new THREE.Group();
+    knee.position.set(0, -0.39, 0);
+    hip.add(knee);
+    sphere(knee, 0.067, suit, [0, -0.005, 0]);
+    box(knee, [0.105, 0.085, 0.05], vest, [0, -0.012, -0.046]);
+    // Calf muscle + shin guard + boot cuff.
+    capsule(knee, 0.061, 0.30, suit, [0, -0.19, 0.012]);
+    capsule(knee, 0.043, 0.25, boot, [0, -0.205, -0.045]);
+    const ankle = new THREE.Group();
+    ankle.position.set(0, -0.385, 0.005);
+    knee.add(ankle);
+    capsule(ankle, 0.048, 0.08, boot, [0, -0.045, 0]);
+    box(ankle, [0.105, 0.11, 0.205], boot, [0, -0.105, -0.045]);
+    box(ankle, [0.11, 0.035, 0.13], rubber, [0, -0.163, -0.07]);
+    // Five toes beneath the toe cap; hidden by a full boot shell in the tactical outfit.
+    const toeFan = new THREE.Group();
+    toeFan.position.set(0, -0.11, -0.13);
+    ankle.add(toeFan);
+    for (let i = 0; i < 5; i++) {
+      const spread = (i - 2) * 0.019;
+      const toe = new THREE.Group();
+      toe.position.set(spread, -0.012, -0.035);
+      toe.rotation.y = spread * 2.0;
+      toeFan.add(toe);
+      capsule(toe, 0.009, 0.035, boot, [0, -0.008, -0.025]);
+      box(toe, [0.012, 0.008, 0.012], nail, [0, -0.004, -0.046]);
+    }
     return hip;
   };
+
   const leftLeg = makeLeg(-1);
   const rightLeg = makeLeg(1);
 
-  // Torso + tactical plate carrier vest + collar
-  addMesh(group, new THREE.BoxGeometry(0.44, 0.5, 0.25), bodyMat, 0, 1.18, 0);
-  addMesh(group, new THREE.BoxGeometry(0.46, 0.38, 0.29), vestMat, 0, 1.18, 0);
-  // Chest pouches
-  addMesh(group, new THREE.BoxGeometry(0.1, 0.11, 0.05), bootMat, -0.11, 1.1, -0.16);
-  addMesh(group, new THREE.BoxGeometry(0.1, 0.11, 0.05), bootMat, 0.11, 1.1, -0.16);
-
-  if (opts.withBackpack) {
-    addMesh(group, new THREE.BoxGeometry(0.32, 0.38, 0.16), vestMat, 0, 1.2, 0.19);
-    addMesh(group, new THREE.CylinderGeometry(0.06, 0.06, 0.28, 7), bootMat, 0, 1.0, 0.26).rotation.z = Math.PI * 0.5;
-  }
-
-  // Neck, head, tactical helmet & visor
-  addMesh(group, new THREE.CylinderGeometry(0.065, 0.075, 0.1, 8), skinMat, 0, 1.46, 0);
-  addMesh(group, new THREE.SphereGeometry(0.135, 10, 8), skinMat, 0, 1.6, 0);
-  addMesh(group, new THREE.SphereGeometry(0.155, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), helmetMat, 0, 1.62, 0.01);
-  addMesh(group, new THREE.BoxGeometry(0.22, 0.068, 0.09), visorMat, 0, 1.6, -0.115);
-
-  // Arms (articulated at shoulders)
-  const makeArm = (xSign: number): THREE.Group => {
-    const sh = new THREE.Group();
-    sh.position.set(xSign * 0.28, 1.38, 0);
-    addMesh(sh, new THREE.SphereGeometry(0.075, 8, 6), vestMat, 0, 0, 0);
-    addMesh(sh, new THREE.CylinderGeometry(0.062, 0.054, 0.28, 8), bodyMat, 0, -0.16, 0);
-    addMesh(sh, new THREE.CylinderGeometry(0.052, 0.044, 0.26, 8), skinMat, 0, -0.4, -0.02);
-    group.add(sh);
-    return sh;
+  const makeArm = (side: number): THREE.Group => {
+    const shoulder = new THREE.Group();
+    shoulder.name = side < 0 ? 'leftShoulder' : 'rightShoulder';
+    shoulder.position.set(side * 0.255, 1.38, 0);
+    group.add(shoulder);
+    sphere(shoulder, 0.078, vest, [0, 0, 0], 1.0, 1.0, 1.05);
+    capsule(shoulder, 0.059, 0.20, suit, [0, -0.145, 0]);
+    const elbow = new THREE.Group();
+    elbow.position.set(0, -0.27, 0);
+    shoulder.add(elbow);
+    sphere(elbow, 0.05, suit, [0, 0, 0]);
+    capsule(elbow, 0.047, 0.20, suit, [0, -0.13, -0.012]);
+    const wrist = new THREE.Group();
+    wrist.position.set(0, -0.255, -0.012);
+    elbow.add(wrist);
+    capsule(wrist, 0.035, 0.07, skin, [0, -0.035, 0]);
+    makeHand(wrist, side);
+    // Expose elbow and wrist pivots for internal animation tooling.
+    (shoulder as THREE.Group & { userData: { elbow: THREE.Group; wrist: THREE.Group } }).userData = { elbow, wrist };
+    return shoulder;
   };
   const leftArm = makeArm(-1);
   const rightArm = makeArm(1);
 
-  // Composite assault rifle attached to right arm
+  // Rifle remains a child of the right arm; two-hand pose is a visual approximation, not IK.
   const muzzleFlash = new THREE.Mesh(
-    track(new THREE.OctahedronGeometry(0.11, 0)),
-    track(new THREE.MeshBasicMaterial({ color: 0xffd166 })),
+    own(new THREE.OctahedronGeometry(0.105, 1)),
+    own(new THREE.MeshBasicMaterial({ color: 0xffd166 })),
   );
   muzzleFlash.visible = false;
-
   if (opts.withRifle) {
     const gun = new THREE.Group();
-    gun.position.set(0.02, -0.44, -0.18);
-    addMesh(gun, new THREE.BoxGeometry(0.065, 0.09, 0.42), metalMat, 0, 0, -0.06);
-    addMesh(gun, new THREE.CylinderGeometry(0.018, 0.018, 0.46, 6), metalMat, 0, 0.01, -0.4).rotation.x = Math.PI * 0.5;
-    addMesh(gun, new THREE.BoxGeometry(0.045, 0.14, 0.07), bootMat, 0, -0.09, -0.12);
-    addMesh(gun, new THREE.BoxGeometry(0.055, 0.08, 0.22), bootMat, 0, -0.01, 0.22);
+    gun.name = 'proceduralRifle';
+    gun.position.set(0.018, -0.37, -0.16);
+    box(gun, [0.07, 0.085, 0.39], metal, [0, 0, -0.07]);
+    mesh(gun, new THREE.CylinderGeometry(0.016, 0.016, 0.46, 8), metal, [0, 0.012, -0.42], [Math.PI / 2, 0, 0]);
+    box(gun, [0.05, 0.14, 0.075], boot, [0, -0.085, -0.015]);
+    box(gun, [0.055, 0.08, 0.18], boot, [0, 0.005, 0.19]);
+    box(gun, [0.095, 0.035, 0.11], rubber, [0, -0.005, -0.13]);
     muzzleFlash.position.set(0, 0.01, -0.68);
     gun.add(muzzleFlash);
     rightArm.add(gun);
   }
 
-  return {
-    group,
-    bodyMat,
-    visorMat,
-    muzzleFlash,
-    leftLeg,
-    rightLeg,
-    leftArm,
-    rightArm,
+  const rig: HumanoidRig = {
+    group, bodyMat: suit, visorMat, muzzleFlash, leftLeg, rightLeg, leftArm, rightArm,
     setStride(timeSec: number, speedNorm: number, aimRaised = false): void {
-      const amp = Math.min(1, speedNorm) * 0.52;
-      const swing = Math.sin(timeSec * (speedNorm > 0.65 ? 11.5 : 7.5)) * amp;
-      leftLeg.rotation.x = swing;
-      rightLeg.rotation.x = -swing;
-      if (aimRaised) {
-        rightArm.rotation.x = 1.25;
-        leftArm.rotation.x = 0.95;
-        leftArm.rotation.z = -0.35;
-      } else {
-        leftArm.rotation.x = -swing * 0.65;
-        leftArm.rotation.z = 0;
-        rightArm.rotation.x = opts.withRifle ? 0.55 + swing * 0.18 : swing * 0.65;
+      const speed = THREE.MathUtils.clamp(speedNorm, 0, 1);
+      const moving = speed > 0.035;
+      const frequency = speed > 0.68 ? 11.5 : 7.2;
+      const phase = timeSec * frequency;
+      const amp = speed * 0.48;
+      const l = Math.sin(phase) * amp;
+      const r = Math.sin(phase + Math.PI) * amp;
+      const leftKnee = leftLeg.userData.knee as THREE.Group | undefined;
+      const rightKnee = rightLeg.userData.knee as THREE.Group | undefined;
+      const leftAnkle = leftLeg.userData.ankle as THREE.Group | undefined;
+      const rightAnkle = rightLeg.userData.ankle as THREE.Group | undefined;
+      leftLeg.rotation.x = l;
+      rightLeg.rotation.x = r;
+      if (leftKnee) leftKnee.rotation.x = Math.max(0, -l) * 0.72;
+      if (rightKnee) rightKnee.rotation.x = Math.max(0, -r) * 0.72;
+      if (leftAnkle) leftAnkle.rotation.x = -l * 0.35;
+      if (rightAnkle) rightAnkle.rotation.x = -r * 0.35;
+      leftArm.rotation.x = aimRaised ? 0.9 : -l * 0.58;
+      rightArm.rotation.x = aimRaised ? 1.22 : (opts.withRifle ? 0.52 : -r * 0.58);
+      leftArm.rotation.z = aimRaised ? -0.28 : 0;
+      rightArm.rotation.z = aimRaised ? 0.12 : 0;
+      // Finger curl gives a relaxed grip at rest and closes slightly while running.
+      for (const f of fingerChains) {
+        const curl = f.thumb ? 0.12 + speed * 0.1 : 0.18 + speed * 0.16;
+        f.root.rotation.x = curl;
+        f.middle.rotation.x = f.thumb ? 0.16 : 0.22 + speed * 0.08;
+        if (!f.thumb) f.distal.rotation.x = 0.12;
       }
+      group.position.y = moving ? Math.abs(Math.sin(phase * 2)) * 0.025 : 0;
+      group.rotation.z = moving ? Math.sin(phase) * 0.018 : 0;
     },
-    setMuzzleFlash(visible: boolean): void {
-      muzzleFlash.visible = visible;
-    },
+    setMuzzleFlash(visible: boolean): void { muzzleFlash.visible = visible; },
     dispose(): void {
-      for (const d of disposables) d.dispose();
+      for (const resource of resources) resource.dispose();
+      group.clear();
     },
   };
+
+  // Keep explicit pivot references on the leg roots for gait code and future animation blending.
+  (leftLeg as THREE.Group & { userData: Record<string, unknown> }).userData = {
+    knee: leftLeg.children.find((c) => c instanceof THREE.Group),
+  };
+  (rightLeg as THREE.Group & { userData: Record<string, unknown> }).userData = {
+    knee: rightLeg.children.find((c) => c instanceof THREE.Group),
+  };
+  const findAnkle = (root: THREE.Group): THREE.Group | undefined => {
+    const knee = root.userData.knee as THREE.Group | undefined;
+    return knee?.children.find((c) => c instanceof THREE.Group) as THREE.Group | undefined;
+  };
+  leftLeg.userData.ankle = findAnkle(leftLeg);
+  rightLeg.userData.ankle = findAnkle(rightLeg);
+  return rig;
 }
