@@ -40,6 +40,8 @@ import {
 import {
   applyWindSway,
   buildErodedCoastalRock,
+  buildDetailedFruitTreeGeometry,
+  buildDetailedShrubGeometry,
   buildNaturalPalmCrown,
   buildNaturalPalmTrunk,
   buildPalmCoconutCluster,
@@ -1416,22 +1418,30 @@ export function createIslandScene(
   }
 
   if (world.props.broadleaf.length > 0) {
-    const tTrunkGeo = track(new THREE.CylinderGeometry(0.26, 0.48, 4.5, 8));
-    tTrunkGeo.translate(0, 2.25, 0);
-    const tTrunks = track(new THREE.InstancedMesh(tTrunkGeo, track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 })), world.props.broadleaf.length));
-    tTrunks.castShadow = true;
-    applyInstances(tTrunks, world.props.broadleaf, [0x6e5138, 0x5d432e, 0x7a593d]);
-    group.add(tTrunks);
-    const canopies = track(
-      new THREE.InstancedMesh(
-        track(buildOrganicCanopyGeometry([[2.3, 1.18, 0.78, 1.12, 0, 5.2], [1.55, 1.08, 0.74, 1.02, 1.4, 4.3], [1.42, 1.02, 0.78, 1.08, -1.2, 4.4]])),
-        track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 })),
-        world.props.broadleaf.length,
-      ),
-    );
-    canopies.castShadow = true;
-    applyInstances(canopies, world.props.broadleaf, [0x2e6833, 0x3b7a3c, 0x4b8740, 0x26542b]);
-    group.add(canopies);
+    // Separate Mango and Jackfruit silhouettes instead of reusing one generic blob canopy.
+    const mangoTrees = world.props.broadleaf.filter((_, i) => i % 2 === 0);
+    const jackfruitTrees = world.props.broadleaf.filter((_, i) => i % 2 === 1);
+    const addFruitTree = (kind: 'mango' | 'jackfruit', placements: readonly PropPlacement[]) => {
+      if (placements.length === 0) return;
+      const geo = buildDetailedFruitTreeGeometry(kind);
+      const trunkMat = track(new THREE.MeshStandardMaterial({ color: kind === 'mango' ? 0x73563c : 0x684d36, roughness: 0.94 }));
+      const leafMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.86 }));
+      const fruitMat = track(new THREE.MeshStandardMaterial({
+        color: kind === 'mango' ? 0xc5a33c : 0x668d32,
+        roughness: 0.72,
+      }));
+      const trunks = track(new THREE.InstancedMesh(track(geo.trunkGeo), trunkMat, placements.length));
+      const leaves = track(new THREE.InstancedMesh(track(geo.leafGeo), leafMat, placements.length));
+      const fruits = track(new THREE.InstancedMesh(track(geo.fruitGeo), fruitMat, placements.length));
+      trunks.castShadow = true;
+      leaves.castShadow = true;
+      applyInstances(trunks, placements, []);
+      applyInstances(leaves, placements, kind === 'mango' ? [0xffffff, 0xe3f0d4, 0xd4e8c6] : [0xffffff, 0xe5f0d7, 0xcfe4c2]);
+      applyInstances(fruits, placements, kind === 'mango' ? [0xffffff, 0xe9d28a, 0xd5e4a0] : [0xffffff, 0xd6e7a0, 0xb9d17b]);
+      group.add(trunks, leaves, fruits);
+    };
+    addFruitTree('mango', mangoTrees);
+    addFruitTree('jackfruit', jackfruitTrees);
   }
 
   // 4 Distinct weathered multi-octave eroded boulder geometries with normal/roughness PBR maps
@@ -1482,10 +1492,17 @@ export function createIslandScene(
   }
 
   if (world.props.bushes.length > 0) {
-    const bushGeo = track(buildOrganicCanopyGeometry([[0.95, 1.25, 0.72, 1.15, 0, 0.45], [0.7, 1.1, 0.68, 1.0, 0.55, 0.35]]));
-    const bushes = track(new THREE.InstancedMesh(bushGeo, track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 })), world.props.bushes.length));
-    applyInstances(bushes, world.props.bushes, [0x3d6f30, 0x4d823a, 0x325e28], 0.05);
-    group.add(bushes);
+    // Four species-like shrub silhouettes with individual curved leaves; no two-blob placeholder bushes.
+    for (let variant = 0; variant < 4; variant++) {
+      const placements = world.props.bushes.filter((_, i) => i % 4 === variant);
+      if (placements.length === 0) continue;
+      const bushGeo = track(buildDetailedShrubGeometry(variant));
+      const bushMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 }));
+      const bushes = track(new THREE.InstancedMesh(bushGeo, bushMat, placements.length));
+      applyInstances(bushes, placements, [0xffffff, 0xe1edcf, 0xd2e6c2], 0.04);
+      bushes.castShadow = true;
+      group.add(bushes);
+    }
   }
 
   // 6 Genuinely distinct 3D ground vegetation species geometries with GPU vertex wind sway!
