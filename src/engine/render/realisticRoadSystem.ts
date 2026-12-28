@@ -27,6 +27,7 @@ function makeMaps(anisotropy:number) {
 }
 export function createRealisticRoadMaterial(albedoMap:THREE.Texture,anisotropy:number):RealisticRoadMaterial {
  const maps=makeMaps(anisotropy),uniforms={uRoadRain:{value:0},uRoadTime:{value:0}};
+ let wetness=0; let lastUpdate=0;
  const material=new THREE.MeshStandardMaterial({color:0xffffff,map:albedoMap,normalMap:maps.normal,normalScale:new THREE.Vector2(.72,.72),roughnessMap:maps.roughness,roughness:.9,metalness:.025,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  material.customProgramCacheKey=()=>'coxs-bangladesh-asphalt-rain-v1';
  material.onBeforeCompile=(shader)=>{
@@ -43,5 +44,5 @@ float roadNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=roa
   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 {vec2 p=vRoadWorldPosition.xz;float rain=clamp(uRoadRain,0.0,1.0);float puddle=smoothstep(.58,.84,roadNoise(p*.115+vec2(3.7,8.1)));float patch=smoothstep(.34,.78,roadNoise(p*.72+vec2(1.9,4.2)));float wet=rain*clamp(.45+puddle*.38+patch*.17,0.0,1.0);roughnessFactor=mix(roughnessFactor,mix(.34,.12,puddle),wet*.92);}`);
  };
- return {material,updateWeather(rain,time){uniforms.uRoadRain.value=THREE.MathUtils.clamp(rain,0,1);uniforms.uRoadTime.value=time;},dispose(){maps.normal.dispose();maps.roughness.dispose();material.dispose();}};
+ return {material,updateWeather(rain,time){const dt=lastUpdate>0?THREE.MathUtils.clamp(time-lastUpdate,0,0.1):1/60;lastUpdate=time;const target=THREE.MathUtils.clamp(rain,0,1);const rate=target>wetness?2.2:0.045;wetness+=(target-wetness)*(1-Math.exp(-dt*rate));uniforms.uRoadRain.value=wetness;uniforms.uRoadTime.value=time;},dispose(){maps.normal.dispose();maps.roughness.dispose();material.dispose();}};
 }
