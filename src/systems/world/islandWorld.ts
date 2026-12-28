@@ -192,15 +192,34 @@ function makeProp(
  * Values are 0..1 and deliberately leave exposed rocky summits and natural clearings.
  */
 export function mountainForestDensityAt(x: number, z: number): number {
+  // Broad, overlapping mountain envelopes create a gradual forest edge rather than a hard boundary.
   const sitakundaDist = Math.hypot((x - 108) / 178, (z + 205) / 142);
   const northwestDist = Math.hypot((x + 110) / 150, (z + 200) / 124);
-  const sitakunda = 1 - smoothstep(0.58, 1.2, sitakundaDist);
-  const northwest = 1 - smoothstep(0.54, 1.16, northwestDist);
+  const sitakunda = 1 - smoothstep(0.48, 1.34, sitakundaDist);
+  const northwest = 1 - smoothstep(0.46, 1.3, northwestDist);
   const connectingValley =
-    (1 - smoothstep(18, 82, Math.abs(x + 1))) *
-    (1 - smoothstep(92, 205, Math.abs(z + 202))) * 0.48;
-  const patchNoise = 0.82 + fbm(x * 0.021, z * 0.021, 1847, 3) * 0.34;
-  return clamp(Math.max(sitakunda, northwest, connectingValley) * patchNoise, 0, 1);
+    (1 - smoothstep(18, 96, Math.abs(x + 1))) *
+    (1 - smoothstep(92, 218, Math.abs(z + 202))) * 0.56;
+  const base = clamp(Math.max(sitakunda, northwest, connectingValley), 0, 1);
+  // Low-frequency modulation makes irregular clearings and dense pockets without a tiled look.
+  const patchNoise = 0.88 + fbm(x * 0.012, z * 0.012, 1847, 3) * 0.22;
+  const microVariation = 0.94 + fbm(x * 0.038, z * 0.038, 1913, 2) * 0.12;
+  let density = clamp(base * patchNoise * microVariation, 0, 1);
+
+  // Keep the upper river / waterfall approach lightly wooded and open enough to reveal the cascade.
+  const upperRiverX = riverCenterX(z);
+  if (z < -165) {
+    const waterfallViewCorridor = 1 - smoothstep(20, 58, Math.abs(x - upperRiverX));
+    density *= 1 - waterfallViewCorridor * 0.48;
+  }
+
+  // Army Camp remains visibly inside the forest edge, not swallowed by its densest interior.
+  const campDistance = Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z);
+  const campTransition = smoothstep(ARMY_CAMP_POI.plateauRadius * 0.72, ARMY_CAMP_POI.plateauRadius + 34, campDistance);
+  const campForestFactor = 0.28 + campTransition * 0.72;
+  density *= campForestFactor;
+
+  return clamp(density, 0, 1);
 }
 
 /** Preserved deterministic central jungle river centerline X for any world Z. */
