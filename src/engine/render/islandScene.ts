@@ -32,6 +32,7 @@ import type {
 } from '../../systems/world/worldStructures.ts';
 import { createHumanoidRig, type HumanoidRig } from './humanoidMesh.ts';
 import { createRealisticRoadMaterial } from './realisticRoadSystem.ts';
+import { createWeatherSurfaceSystem } from './weatherSurface.ts';
 import {
   createBeachSandPBRTextures,
   createCoastalRockPBRTextures,
@@ -210,6 +211,7 @@ function applyInstances(
 function buildTerrainMesh(
   world: IslandWorld,
   shoreline: ShorelineSystem,
+  weatherSurface: ReturnType<typeof createWeatherSurfaceSystem>,
   maxAnisotropy: number,
   track: <T extends { dispose: () => void }>(item: T) => T,
 ): THREE.Mesh {
@@ -288,7 +290,7 @@ function buildTerrainMesh(
   geo.computeVertexNormals();
 
   const sandTexSet = track(createBeachSandPBRTextures(maxAnisotropy, 56));
-  const mat = track(createTerrainWetSandMaterial(shoreline, sandTexSet));
+  const mat = track(createTerrainWetSandMaterial(shoreline, sandTexSet, weatherSurface));
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   return mesh;
@@ -1226,10 +1228,11 @@ export function createIslandScene(
 
   // Synchronized dynamic shoreline & wind uniforms shared across ocean, wet sand, wet rocks & foliage.
   const shoreline = track(createShorelineInteraction((x, z) => world.terrainHeightAt(x, z)));
+  const weatherSurface = createWeatherSurfaceSystem();
   const wind = createWindUniforms();
 
   // High-detail terrain with integrated Sitakunda mountain range + PBR sand ripples & wet shoreline shader.
-  const terrain = buildTerrainMesh(world, shoreline, maxAnisotropy, track);
+  const terrain = buildTerrainMesh(world, shoreline, weatherSurface, maxAnisotropy, track);
   group.add(terrain);
 
   // Proper paved asphalt roads with curbs, lane lines & sidewalks + Dolphin Mor roundabout.
@@ -1555,6 +1558,7 @@ export function createIslandScene(
   }
 
   scene.add(group);
+  let previousWeatherTime = 0;
 
   return {
     setQuality(profile: QualityProfile): void {
@@ -1576,6 +1580,9 @@ export function createIslandScene(
       }
 
       // Sync shared shoreline swash + GPU wind uniforms every frame (zero CPU vertex updates!).
+      const weatherDt = previousWeatherTime > 0 ? THREE.MathUtils.clamp(timeSec - previousWeatherTime, 0, 0.12) : 1 / 60;
+      previousWeatherTime = timeSec;
+      weatherSurface.update(lighting.rainIntensity, lighting.windStrength, timeSec, weatherDt);
       shoreline.update(timeSec, lighting.windStrength);
       roadSurface.updateWeather(lighting.rainIntensity, timeSec);
       wind.uWindTime.value = timeSec;
