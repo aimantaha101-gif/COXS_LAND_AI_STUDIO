@@ -30,3 +30,23 @@ Implemented on `feature/detailed-humanoid-hands-feet`:
 ## Latest known commit
 
 `545b6a30fe2d3030099504abcf97390ad3040e3f` — fixes scope toggle camera zoom behavior. A GitHub Actions CI run was observed queued; do not treat it as passed until its result is checked.
+
+
+## Graphics / FPS Settings — 2026-12-29
+
+Implemented and pushed:
+- Added LOW graphics preset beside MEDIUM, HIGH and ULTRA.
+- LOW targets 30 FPS, disables real-time shadows, reduces draw distance, pixel ratio, vegetation scale, wave detail and active wildlife count.
+- Added a dedicated GRAPHICS / FPS tab inside the in-game Settings panel. Quality buttons are no longer placed as scattered preview controls.
+- Tapping the gameplay FPS readout opens Settings directly on GRAPHICS / FPS.
+- Quality preset is stored in the player's settings and restored at game startup.
+- FPS overlay visibility toggle is also located in GRAPHICS / FPS.
+- LOW bypasses the 1920-long-edge minimum render upscale so its lower pixel-ratio cap actually reduces GPU load. Other presets keep the existing minimum-HD render policy.
+- Added tests for LOW preset tuning, device default selection, settings persistence and reduced render resolution.
+
+Not yet verified:
+- GitHub Actions for the latest commit must finish and be checked.
+- No live Google AI Studio Preview or real-device visual test has been performed for the new graphics settings.
+- No physical device FPS benchmark is available. Preset FPS values are targets, not guarantees.
+- Continue mobile HUD preview checks, control overlap, safe areas, touch input, and saved control-layout reload.
+- Crouch/prone remain UI toggles only; scope is generic camera zoom; reticle is visual only.
