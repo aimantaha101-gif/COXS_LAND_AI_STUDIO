@@ -17,7 +17,7 @@ import {
 export type SpatialAudioOptions = {
   distanceMeters?: number;
   pan?: number; // -1 (left) .. +1 (right)
-  surfaceFallback?: 'water' | 'sand' | 'grass' | 'rock' | 'road';
+  surfaceFallback?: 'water' | 'sand' | 'wetSand' | 'mud' | 'grass' | 'rock' | 'road';
   allowSynthFallback?: boolean;
 };
 
@@ -223,7 +223,7 @@ export class AudioManager implements AudioApi {
    * Plays an audio category: routes to licensed external asset in ASSET_MANIFEST if present,
    * otherwise uses a clean original Web Audio feedback cue for interactive SFX categories.
    */
-  playCategory(categoryId: AudioCategoryId, surfaceOrPitch?: 'water' | 'sand' | 'grass' | 'rock' | 'road', distanceMeters = 0): void {
+  playCategory(categoryId: AudioCategoryId, surfaceOrPitch?: 'water' | 'sand' | 'wetSand' | 'mud' | 'grass' | 'rock' | 'road', distanceMeters = 0): void {
     const cat = AUDIO_CATEGORIES.find((c) => c.id === categoryId);
     if (!cat) return;
     if (!this.enabled[cat.bus] || this.masterVolume <= 0.001 || this.volumes[cat.bus] <= 0.001) return;
@@ -245,9 +245,15 @@ export class AudioManager implements AudioApi {
     if (categoryId === 'sfxFootstep') {
       const freq =
         surfaceOrPitch === 'water' ? 210 :
+        surfaceOrPitch === 'mud' ? 118 :
+        surfaceOrPitch === 'wetSand' ? 158 :
         surfaceOrPitch === 'sand' ? 145 :
         surfaceOrPitch === 'rock' || surfaceOrPitch === 'road' ? 260 : 175;
-      this.triggerTone(ctx, output, now, 'triangle', freq, freq * 0.55, 0.065, 0.14 * att);
+      if (surfaceOrPitch === 'mud' || surfaceOrPitch === 'wetSand') {
+        this.triggerWetFootstep(ctx, output, now, surfaceOrPitch === 'mud' ? 1 : 0.58, 0.14 * att);
+      } else {
+        this.triggerTone(ctx, output, now, 'triangle', freq, freq * 0.55, 0.065, 0.14 * att);
+      }
     } else if (categoryId === 'sfxWeapon') {
       this.triggerGunshot(ctx, output, now, 0.75 * att);
     } else if (categoryId === 'sfxInteractLoot') {
@@ -259,6 +265,51 @@ export class AudioManager implements AudioApi {
     } else if (categoryId === 'musicDefeat') {
       this.triggerTone(ctx, output, now, 'sine', 280, 165, 0.42, 0.18);
     }
+  }
+
+  /** Short filtered mud/saturated-sand squelch with a soft low-frequency shoe impact. */
+  private triggerWetFootstep(ctx: AudioContext, output: AudioNode, startTime: number, wetness: number, strength: number): void {
+    const duration = wetness > 0.8 ? 0.22 : 0.16;
+    const length = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let low = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / length;
+      const white = Math.random() * 2 - 1;
+      low = low * 0.76 + white * 0.24;
+      const envelope = Math.pow(1 - t, wetness > 0.8 ? 1.55 : 2.1) * Math.min(1, t * 22);
+      data[i] = (low * 0.72 + white * 0.28) * envelope;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = wetness > 0.8 ? 520 : 780;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, strength * (0.72 + wetness * 0.38)), startTime + 0.016);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(output);
+    source.start(startTime);
+    source.stop(startTime + duration + 0.01);
+    source.onended = () => { filter.disconnect(); gain.disconnect(); };
+
+    const thump = ctx.createOscillator();
+    const thumpGain = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(wetness > 0.8 ? 92 : 132, startTime);
+    thump.frequency.exponentialRampToValueAtTime(42, startTime + 0.09);
+    thumpGain.gain.setValueAtTime(0.0001, startTime);
+    thumpGain.gain.exponentialRampToValueAtTime(strength * 0.42, startTime + 0.012);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.11);
+    thump.connect(thumpGain);
+    thumpGain.connect(output);
+    thump.start(startTime);
+    thump.stop(startTime + 0.12);
+    thump.onended = () => thumpGain.disconnect();
   }
 
   /** Broadband crack + low-frequency body for a temporary synthesized gunshot placeholder. */
