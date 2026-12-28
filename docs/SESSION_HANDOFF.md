@@ -83,3 +83,14 @@ Resume from the current branch head, inspect these files before changing them, a
 - CI on `7d5397e000f3baa9b97fdb660f605d0d7642d5dc` completed successfully: Type-check, Unit tests, Production build all passed.
 - The subsequent device-memory default commit `907a2d7cbabfa82642bfdb2eee006936228197d3` was queued for CI; check this newer run before continuing.
 - Fresh install default quality: LOW for reported device memory <=3 GB, MEDIUM for unknown/standard, HIGH for >=6 GB. A saved user-selected preset overrides the device default.
+
+
+## Next development package — Wildlife & Animal AI (2026-12-29)
+- Master requirements and copy-ready Google AI Studio/Gemini implementation prompt saved in `docs/WILDLIFE_ANIMAL_AI_MASTER_PLAN.md`.
+- **Not implemented yet:** this is a prepared specification/handoff only. Do not tell the user wildlife code is already in the game.
+- Requested approximate populations: deer 50; monkeys 15; elephants 6 adult + 4 calves + 2–3 medium; foxes 15; hyenas 10; bears 4–5; tiger 1 + tigress 1; parrots 15; shalik/myna 15; crows 10; kites 10; “Elai moyna” 5.
+- Habitat: bears and monkeys in high mountain woodland/rocky slopes; localized snow/ice on the upper mountain; tiger/tigress in dense forest; remaining species distributed by suitable habitats.
+- Signature mechanic: enemy/player corpse left unburied emits a scent signal; hyenas detect, investigate, scavenge and can attack the player with readable warning/counterplay. A completed burial suppresses or greatly reduces normal hyena attraction. Integrate with the real death pipeline and implement real bury interaction.
+- Next session: read the master plan, inspect actual source and current branch before coding; preserve existing systems; implement data-driven habitats/species AI, animations/audio hooks, corpse/burial integration, LOD/activation budgets and tests. Keep full GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md.
+- Additional species (wild boar, monitor lizard, snakes, frogs, crabs, coastal fish) are optional only after requested roster and core performance are handled.
+- Resume when user says “এখন থেকে শুরু করব” or asks for the animal prompt. Do not duplicate the existing HUD/graphics work.
