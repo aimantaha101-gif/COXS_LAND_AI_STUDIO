@@ -43,7 +43,7 @@ export function createWeatherAudioSystem(): WeatherAudioSystem {
         rainGain.connect(context.destination);
         rainSource.start();
       }
-      if (context.state === 'suspended') void context.resume();
+      if (context.state === 'suspended') void context.resume().catch(() => {});
       return context;
     } catch {
       return null;
