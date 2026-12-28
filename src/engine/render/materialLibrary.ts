@@ -211,7 +211,7 @@ export function createCoastalRockPBRTextures(maxAnisotropy: number, repeat = 2):
 export function createTerrainWetSandMaterial(
   shoreline: ShorelineSystem,
   sandTextures: PBRTextureSet,
-  weather?: { uniforms: { uRainWetness: { value: number }; uGroundSaturation: { value: number }; uWeatherTime: { value: number }; uWeatherWind: { value: number } } },
+  weather: { uniforms: { uRainWetness: { value: number }; uGroundSaturation: { value: number }; uWeatherTime: { value: number }; uWeatherWind: { value: number } } },
 ): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -225,12 +225,10 @@ export function createTerrainWetSandMaterial(
 
   mat.customProgramCacheKey = () => 'coxs-terrain-wetsand-rain-v2';
   mat.onBeforeCompile = (shader) => {
-    if (weather) {
-      shader.uniforms.uRainWetness = weather.uniforms.uRainWetness;
-      shader.uniforms.uGroundSaturation = weather.uniforms.uGroundSaturation;
-      shader.uniforms.uWeatherTime = weather.uniforms.uWeatherTime;
-      shader.uniforms.uWeatherWind = weather.uniforms.uWeatherWind;
-    }
+    shader.uniforms.uRainWetness = weather.uniforms.uRainWetness;
+    shader.uniforms.uGroundSaturation = weather.uniforms.uGroundSaturation;
+    shader.uniforms.uWeatherTime = weather.uniforms.uWeatherTime;
+    shader.uniforms.uWeatherWind = weather.uniforms.uWeatherWind;
     shader.uniforms.uShoreTime = shoreline.uniforms.uShoreTime;
     shader.uniforms.uShoreHeightMap = shoreline.uniforms.uShoreHeightMap;
     shader.uniforms.uShoreWorldSize = shoreline.uniforms.uShoreWorldSize;
@@ -253,6 +251,10 @@ export function createTerrainWetSandMaterial(
         '#include <common>',
         `#include <common>
          varying vec3 vTerrainWorldPos;
+         uniform float uRainWetness;
+         uniform float uGroundSaturation;
+         uniform float uWeatherTime;
+         uniform float uWeatherWind;
          ${SHORELINE_GLSL_HELPERS}`,
       )
       .replace(
@@ -273,7 +275,7 @@ export function createTerrainWetSandMaterial(
            vec3 dryShift = mix(vec3(1.03, 0.99, 0.93), vec3(0.95, 0.91, 0.84), grainMask * 0.45);
            vec3 wetTint = mix(vec3(0.68, 0.61, 0.52), vec3(0.46, 0.40, 0.34), activeWet);
            diffuseColor.rgb *= mix(dryShift, wetTint, finalWet);
-           if (weather != null) {
+           {
              float rainWet = clamp(uRainWetness, 0.0, 1.0);
              float soilSat = clamp(uGroundSaturation, 0.0, 1.0);
              float groundNoise = slNoise(vTerrainWorldPos.xz * 0.19) * 0.58 + slNoise(vTerrainWorldPos.xz * 0.047) * 0.42;
@@ -301,7 +303,7 @@ export function createTerrainWetSandMaterial(
            float beachR = smoothstep(1.9, 0.3, elevR);
            float targetRough = mix(0.46, 0.14, activeWetR);
            roughnessFactor = mix(roughnessFactor, targetRough, clamp(max(activeWetR, dampBandR * 0.78), 0.0, 1.0) * beachR);
-           if (weather != null) {
+           {
              float rainWet = clamp(uRainWetness, 0.0, 1.0);
              float soilSat = clamp(uGroundSaturation, 0.0, 1.0);
              float n = slNoise(vTerrainWorldPos.xz * 0.19);
