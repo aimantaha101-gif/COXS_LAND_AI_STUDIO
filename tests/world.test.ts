@@ -4,7 +4,7 @@ import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
-import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, riverCenterX } from '../src/systems/world/islandWorld.ts';
+import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 
 const noopReport = () => {};
@@ -179,6 +179,15 @@ test('terrain relief is deterministic and exposes distinct elevation bands acros
   for (const [x, z] of samples) {
     assert.ok(Number.isFinite(worldA.slopeAt(x, z)), 'terrain slope samples must remain finite');
   }
+});
+
+test('northern mountain forest density covers both mountain regions with natural falloff', () => {
+  const sitakunda = mountainForestDensityAt(108, -205);
+  const northwest = mountainForestDensityAt(-110, -200);
+  const openCoast = mountainForestDensityAt(-205, 130);
+  assert.ok(sitakunda > 0.65, `expected dense Sitakunda mountain forest, got ${sitakunda}`);
+  assert.ok(northwest > 0.65, `expected dense northwest mountain forest, got ${northwest}`);
+  assert.ok(openCoast < 0.2, `coastal open areas must not become mountain jungle, got ${openCoast}`);
 });
 
 test('foot contact sampling uses the highest nearby ground point to prevent ridge penetration', () => {
