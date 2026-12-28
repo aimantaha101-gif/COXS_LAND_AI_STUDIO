@@ -41,3 +41,18 @@ test('vehicle loot is not duplicated after a cabin is searched', () => {
   const repeated = system.interact(2, 0);
   assert.equal(repeated.loot, undefined);
 });
+
+test('vehicle occupancy supplies an interior anchor and a safe outside exit anchor', () => {
+  const system = new VehicleInteractionSystem(vehicles);
+  system.interact(2, 0); // open door
+  system.interact(2, 0); // enter
+  assert.equal(system.isInsideVehicle(), true);
+  const inside = system.consumePlayerAnchor();
+  assert.deepEqual(inside, { x: 0, y: 0.72, z: -0.15 });
+  system.interact(2, 0); // search
+  system.interact(2, 0); // exit
+  assert.equal(system.isInsideVehicle(), false);
+  const outside = system.consumePlayerAnchor();
+  assert.deepEqual(outside, { x: 3.1, y: 0, z: 0.8 });
+  assert.equal(system.consumePlayerAnchor(), null);
+});
