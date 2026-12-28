@@ -5,7 +5,8 @@ import { MatchClock, type LightingSnapshot } from '../match/matchClock.ts';
 import { evaluateTeamVictory, type MatchOutcome, type TeamStandingInput } from '../match/teamVictory.ts';
 import { ArmyCampRaidSystem } from './armyCampRaid.ts';
 import { SurvivalToolsSystem } from './survivalTools.ts';
-import { createWeaponState, findWeapon, WEAPON_CATALOG, type WeaponInstanceState } from './weaponCatalog.ts';
+import { createWeaponState, findWeapon, WEAPON_CATALOG, type WeaponDef, type WeaponInstanceState } from './weaponCatalog.ts';
+import { selectMatchWeaponPool } from './matchWeaponPool.ts';
 import { VehicleInteractionSystem, type VehicleVisualState } from './vehicleInteraction.ts';
 import type { AbandonedVehicleDef } from '../world/worldStructures.ts';
 
@@ -41,6 +42,8 @@ export class GameplayManager implements GameSystem {
   static readonly EP_RECOVERY_INTERVAL_SECONDS = 2;
 
   loadout: WeaponInstanceState[] = [];
+  /** Seeded match-specific firearm selection; loot systems must spawn only from this pool. */
+  readonly matchWeaponPool: readonly WeaponDef[];
   activeSlot = 0;
   outcome: MatchOutcome | null = null;
   lastFeedback = '';
@@ -55,6 +58,7 @@ export class GameplayManager implements GameSystem {
     durationMinutes: number,
     getTeamStandings: () => TeamStandingInput[],
     getPlayerInfo: () => { pos: Vec3; moveState: string } | null,
+    matchSeed: string | number = Date.now(),
   ) {
     this.env = env;
     this.clock = new MatchClock(durationMinutes);
@@ -63,10 +67,13 @@ export class GameplayManager implements GameSystem {
     this.vehicles = new VehicleInteractionSystem(env.vehicles ?? []);
     this.getTeamStandings = getTeamStandings;
     this.getPlayerInfo = getPlayerInfo;
+    this.matchWeaponPool = selectMatchWeaponPool(matchSeed);
 
-    // Starter loadout: common pistol + utility knife-class hatchet.
-    this.loadout.push(createWeaponState(WEAPON_CATALOG[0])); // Harbor Sidearm
-    this.loadout.push(createWeaponState(WEAPON_CATALOG[4])); // Driftwood Carbine
+    // Starter loadout uses firearm classes guaranteed to exist in this match's selected pool.
+    const starterPistol = this.matchWeaponPool.find((weapon) => weapon.weaponClass === 'pistol');
+    const starterRifle = this.matchWeaponPool.find((weapon) => weapon.weaponClass === 'rifle');
+    if (starterPistol) this.loadout.push(createWeaponState(starterPistol));
+    if (starterRifle) this.loadout.push(createWeaponState(starterRifle));
     this.tools.hyenas.push(
       { id: 'hyena-1', x: 60, z: -25, state: 'hidden', targetRemainsId: null },
       { id: 'hyena-2', x: -55, z: -40, state: 'hidden', targetRemainsId: null },
@@ -103,6 +110,11 @@ export class GameplayManager implements GameSystem {
     const before = this.vitals.ep;
     this.vitals.ep = Math.min(100, before + amount);
     return this.vitals.ep - before;
+  }
+
+  /** True only when a firearm belongs to this match's seeded loot selection. */
+  isWeaponAvailableInMatch(defId: string): boolean {
+    return this.matchWeaponPool.some((weapon) => weapon.id === defId);
   }
 
   getActiveWeapon(): { state: WeaponInstanceState; name: string } | null {
