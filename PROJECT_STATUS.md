@@ -1,29 +1,25 @@
-# Project status (2026-12-28)
+# Project status — 2026-12-28
 
-**Master Expansion Pass (v0.5.0): core systems, expanded island world, match/day-night cycle, auto-run, weapons, survival tools, and Army Camp raid implemented as a playable vertical slice; awaiting visual/mobile verification and GitHub `expansion-kit/` upload if exact kit merge is required.**
+**Feature branch:** feature/detailed-humanoid-hands-feet
 
-| Item | State |
-| --- | --- |
-| Package 01 Foundation | Web build running; APK not yet built |
-| Package 02 Player & Mobile Controls | Implemented + Free-Fire style `RUN` auto-move + blur/pause reset; unit-tested |
-| Package 03 Island Environment | Expanded (`380m` island, river, walkable bridge, offshore islet, roads, volcano, snow peak, sun/sky cycle, ocean glitter, Army Camp landmark); unit-tested |
-| Package 04 Team War, Bot AI & Camp Raids | Implemented (local 5-team / 10-slot simulation + `MultiplayerAuthority` interfaces, no final character models); unit-tested |
-| Master Expansion v0.5.0 (`match/`, `gameplay/`, `autoRunController`) | Implemented (10–20 min match clock, minute-10 victory floor, 24 weapons, 5 survival tools, bounded digging, campfires, fishing, burial/hyenas, Army Camp raid w/ 1 reinforcement wave & tank bay state); unit-tested |
-| 3D visuals for bots/hyenas/vehicles/projectiles, audio SFX, duration selector UI, save persistence for new systems | Not yet wired |
-| Online multiplayer server & Android APK | Not done |
+## New branch work
+- Replaced the original low-detail procedural humanoid with an articulated procedural proxy: shoulders, elbows, wrists, palms, finger phalanges, nails, hip/knee/ankle pivots, feet and toes. Existing renderer-facing HumanoidRig API is preserved.
+- Added a live-position minimap and full-map schematic overlay for the currently implemented world.
+- Added world-to-map coordinate helpers and POI definitions for the Army Camp, river bridge and offshore islet.
+- Added client-side network diagnostics primitives for measured RTT, jitter and packet loss.
+- Added fail-closed voice privacy policy: mic status, individual mute/block/report, and mutual opt-in for enemy voice.
+- Added map expansion, multiplayer/voice and visual-realism audit documentation.
+- Added unit tests for network diagnostics, voice policy and map projection.
+- Added a CI workflow for typecheck, tests and production build. First run failed at Node setup because the workflow attempted npm caching without a lockfile; the cache option was removed and a second run is in progress.
 
-## Next steps
+## Not complete
+- The humanoid remains a procedural proxy; no high-poly sculpted/UV-mapped/weighted GLB, animation clips, weapon hand IK or foot IK.
+- Online authoritative multiplayer server, matchmaking, realtime transport, WebRTC signaling, STUN/TURN and live voice transmission do not exist yet.
+- Network diagnostics are not connected to a real backend health endpoint.
+- Voice policy is not connected to microphone capture, WebRTC or an online roster.
+- Map overlay is schematic only. The requested 250% map target, additional 30–40% reserve and separate 40% island are not built; percentage basis must be confirmed before changing world scale.
+- Existing world visuals, controls, audio and mobile performance still need visual/device verification.
+- Android APK has not been built in this environment.
 
-1. Preview the expanded build visually on desktop and mobile; verify controls, bridge crossing, river/ocean swimming, and day/night lighting.
-2. Upload `expansion-kit/` from GitHub branch `expansion/vehicles-building-world-kit` (private repo returned HTTP 404) if exact reference integration is wanted.
-3. Add 3D visuals for Army Camp interior/guards/tank/hyenas/dropped loot, weapon projectile raycasts/VFX/audio, match duration picker, and owner-approved character rigs.
-4. Build a baseline Android debug APK outside AI Studio.
-
-| Package | Status |
-| --- | --- |
-| 01 Foundation | Web build running; APK not yet built |
-| 02 Player & Mobile Controls | Implemented + auto-run + reset fix; awaiting visual/mobile verification |
-| 03 Island Environment | Expanded & implemented; awaiting visual/mobile verification |
-| 04 Team War, Bot AI & Camp Raids | Implemented (local sim); awaiting visual/character/server work |
-| Master Expansion v0.5.0 | Implemented (vertical slice); awaiting visual/mobile verification |
-| 05 to 12 | Partially covered by v0.5.0 vertical slice; remaining polish pending |
+## Verification state
+Do not mark the new changes production-ready until the current GitHub Actions run completes. Physical Android rendering, multi-touch, audio, thermal and sustained FPS tests remain outstanding.
