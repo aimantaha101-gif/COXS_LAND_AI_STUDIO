@@ -48,7 +48,14 @@ export const BRIDGE_DEF = {
 export const OFFSHORE_ISLET = {
   x: 340,
   z: 270,
-  radius: 56,
+  // 90 m radius gives roughly 5.6% of the 380 m main-island footprint by area.
+  radius: 90,
+} as const;
+
+export const SMALL_OFFSHORE_ISLET = {
+  x: -350,
+  z: 245,
+  radius: 22,
 } as const;
 
 // Wide 58m flat plateau comfortably encloses the 72m x 68m Army Camp compound (corner dist 49.5m).
@@ -360,13 +367,22 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       h = h * (1 - townFlatten) + 2.9 * townFlatten;
     }
 
-    // Offshore Saint Martin-inspired tropical islet.
+    // Main offshore island: preserve a gently raised sandy rim and low tropical interior.
     const isoDist = Math.hypot(x - OFFSHORE_ISLET.x, z - OFFSHORE_ISLET.z) / OFFSHORE_ISLET.radius;
     if (isoDist < 1.35) {
       const isoMask = 1 - smoothstep(0.45, 1.05, isoDist);
-      const isoBump = fbm(x * 0.025, z * 0.025, this.seedNum + 577, 3) * 3.8;
-      const isoH = -6 + isoMask * (8.4 + isoBump);
+      const isoBump = fbm(x * 0.018, z * 0.018, this.seedNum + 577, 3) * 4.2;
+      const isoH = -6 + isoMask * (8.8 + isoBump);
       if (isoH > h) h = isoH;
+    }
+
+    // A separate tiny offshore islet, with a narrow beach rim and a low rocky-green centre.
+    const smallDist = Math.hypot(x - SMALL_OFFSHORE_ISLET.x, z - SMALL_OFFSHORE_ISLET.z) / SMALL_OFFSHORE_ISLET.radius;
+    if (smallDist < 1.42) {
+      const smallMask = 1 - smoothstep(0.52, 1.08, smallDist);
+      const smallNoise = fbm(x * 0.045, z * 0.045, this.seedNum + 733, 2) * 1.4;
+      const smallHeight = -5.5 + smallMask * (6.8 + smallNoise);
+      if (smallHeight > h) h = smallHeight;
     }
 
     // Cleanly carve central freshwater river ALL THE WAY into the Bay of Bengal with a flaring estuary mouth!

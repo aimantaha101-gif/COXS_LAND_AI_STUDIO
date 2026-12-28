@@ -59,6 +59,7 @@ import {
   createSignTexture,
 } from './textures.ts';
 import { createWaterSurface } from './waterSurface.ts';
+import { createWildlifeAndWreck } from './wildlifeAndWreck.ts';
 import type { VegetationForm } from '../../systems/world/bangladeshGroundVegetation.ts';
 
 export type GuardVisualState = {
@@ -460,7 +461,7 @@ function buildDolphinMorLandmark(
   const pole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.1, 0.12, 3.6, 6)), darkMetal);
   pole.position.set(dm.innerRadius - 0.8, 1.8, -dm.innerRadius + 1.8);
   g.add(pole);
-  const signTex = track(createSignTexture('ডলফিন মোড় • কক্সবাজার', 'DOLPHIN MOR ROUNDABOUT', '#123e68', '#f8fafc', '#f5b041'));
+  const signTex = track(createSignTexture('ডলফিন মোড়', 'DOLPHIN MOR ROUNDABOUT', '#123e68', '#f8fafc', '#f5b041'));
   const board = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 1.15, 0.16)), track(new THREE.MeshLambertMaterial({ map: signTex })));
   board.position.set(dm.innerRadius - 0.8, 3.6, -dm.innerRadius + 1.8);
   g.add(board);
@@ -1111,6 +1112,7 @@ export function createIslandScene(
   supportsVertexTextures = true,
 ): IslandSceneHandle {
   const group = new THREE.Group();
+  const wildlife = createWildlifeAndWreck(group, world);
   const disposables: Array<{ dispose: () => void }> = [];
   const track = <T extends { dispose: () => void }>(item: T): T => {
     disposables.push(item);
@@ -1477,6 +1479,7 @@ export function createIslandScene(
       wind.uWindPower.value = lighting.windStrength;
 
       clouds.update(timeSec, lighting);
+      wildlife.update(timeSec);
       rain.update(timeSec, lighting.rainIntensity);
       if (playerPos) rain.points.position.set(playerPos.x, 0, playerPos.z);
 
@@ -1505,6 +1508,7 @@ export function createIslandScene(
     },
     dispose(): void {
       scene.remove(group);
+      wildlife.dispose();
       for (const entry of guardRigs.values()) entry.rig.dispose();
       guardRigs.clear();
       for (const d of disposables) d.dispose();

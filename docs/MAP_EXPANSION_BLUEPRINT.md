@@ -1,37 +1,41 @@
-# COX'S LAND — Map Expansion Blueprint
+# COX'S LAND — Master Map Expansion Blueprint (Owner-approved direction)
 
-## Verified current world
-- The current world generator uses a 380 m island radius (EXPANDED_ISLAND_RADIUS) and a 540 m ocean swim boundary.
-- The current offshore islet is centred at world coordinate (340, 270) with a 56 m radius.
-- The world already includes a central river, walkable bridge, beach, terrain, vegetation, road network, Army Camp and a Dolphin Mor landmark.
-- The new MapOverlay is a schematic minimap/full-map overlay only. It is not a finished geographic map or the requested expansion.
+## Naming and presentation rules
+- Do not display the direct city name "Cox's Bazar City" anywhere on the playable map or district labels.
+- Keep the game title COX'S LAND. The two signature beach districts are **Kolatoli** and **Sugandha** only.
+- Do not add a separate bus terminal. Intercity buses may appear naturally on paved roads and roadside pull-offs.
 
-## Owner's requested target
-- Existing map = 100%.
-- Add another 150% of the current map, for a target described as 250% total.
-- Keep another 30–40% expansion capacity for additional large and small points of interest.
-- Add a separate, sizeable island some distance from the main playable city/island, described as about 40%.
-- Design the complete map before terrain implementation: macro layout, coastlines, road hierarchy, districts, rivers, bridges, landmarks, elevation, traversal, safe zones, loot/encounter areas and offshore routes.
+## Approved macro layout
+- Main playable mainland plus two offshore islands: one large island with a target land-area ratio of about 5–7% of the mainland, and one very small islet.
+- Preserve the airport and railway-station concepts as distinct transport POIs.
+- Two visually distinct mountain regions: **Sitakundo** (distant, snow-dusted high massif) and **Khagrachari** (separate green rugged range).
+- A military camp is placed near the Sitakundo mountain/waterfall region, offset from the waterfall itself.
+- The waterfall source must be visibly formed by rock shelves and boulders; no unsupported water stream appearing from a bare cliff.
+- The aircraft wreck belongs on a broad scenic beach just beyond a mountain descent, partly embedded in sand, with the mountain flank visible beside it. It is a photo landmark, not a city-centre prop.
+- A small market district belongs among the roads/buildings; avoid a huge terminal-like bus depot.
+- Add believable birds and wildlife silhouettes with animation and distance/quality controls.
 
-## Scale arithmetic — lock before changing world constants
-The phrase “another 150%” is interpreted as adding 1.5× the current footprint, so the first target is 2.5× current area if “size” means playable surface area. If the user means linear width/length, 2.5× linear scale creates 6.25× area. Do not silently choose between these.
+## Scenic aircraft-wreck acceptance criteria
+- Place a large, walkable beach clearing at the foot of the mountain approach.
+- The wreck must sit half-buried in sand, with broken fuselage, damaged wing/tail, weathering and surrounding scattered debris.
+- Keep a safe photo approach path and clear camera sightlines; no floating or buried-to-invisibility geometry.
+- Beach, mountain, ocean and sky must form one coherent vista.
 
-The additional 30–40% reserve and the separate island's 40% also need a shared reference (current map, 250% target, or total planned land area). Keep these as design variables until the owner confirms the basis.
+## Birds and wildlife
+- Add multiple bird silhouettes at varied heights and distances, using flock-like paths and smooth wing motion.
+- Avoid stationary bird sprites. Birds should bank/turn naturally, vary speed and altitude, and remain visible at normal mobile camera distances.
+- Keep bird counts scalable by quality profile; do not spawn expensive individual shadow maps for every bird.
 
-## Required design deliverables before terrain coding
-1. Dimensioned top-down master map with coordinate grid and scale legend.
-2. District plan with unique names, gameplay purpose, density and elevation.
-3. Road/bridge/boat route graph and travel-time estimates.
-4. Shoreline and water-depth plan, including safe swimming/boat corridors.
-5. Biome and vegetation distribution plan.
-6. Landmark/POI schedule with loot tiers, AI density and spawn restrictions.
-7. Streaming/chunk plan with mobile memory and draw-call budgets.
-8. Minimap/full-map legend and player/team marker rules.
-9. Collision/navigation plan so terrain, buildings, roads and water agree.
-10. Before/after acceptance checklist and deterministic world-generation tests.
+## World interaction requirements
+- Enterable buildings require real interior floors, stairs/roof access, windows and a context-sensitive vault action; visual shells alone do not count.
+- Train station requires a train with enterable carriages and loot placement; bus assets require detailed interiors and collision.
+- All roads must connect smoothly and use paved surfaces with road markings, shoulders and junction geometry.
+- The beach/ocean needs smooth liquid waves, natural foam, sunset reflection, atmospheric sky and soft physically plausible shadows.
+- Indoor props, market stalls, vegetation, ambient audio and loot must be distributed intentionally, not randomly blocking traversal.
 
-## Implementation constraints
-- Preserve existing named landmarks and Cox's Bazar/Dolphin Mor coastal identity unless the owner explicitly changes them.
-- Do not merely scale the old terrain mesh. Rebuild terrain sampling, chunk bounds, prop placement, collision, water, road graph, spawn points, camera bounds, minimap projection and tests as one coordinated world update.
-- Use level-of-detail, instancing and chunk streaming. Avoid loading the entire expanded world at full detail on a 3 GB Android device.
-- Do not claim the new island or 250% expansion exists until generated and visually tested.
+## Engineering and release gates
+- Preserve deterministic seeded generation and testable coordinate definitions.
+- Add world collision/navigation for every new traversable landmark.
+- Stream world chunks and use instancing/LOD for mobile.
+- A feature is complete only after typecheck, tests, production build, visual inspection and target-device profiling.
+- This blueprint records the approved target; it does not claim all listed POIs and interactions are already implemented.

@@ -4,7 +4,7 @@ import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem } from '../src/systems/player/playerSystem.ts';
-import { IslandWorld, OFFSHORE_ISLET, SEA_LEVEL, riverCenterX } from '../src/systems/world/islandWorld.ts';
+import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, riverCenterX } from '../src/systems/world/islandWorld.ts';
 
 const noopReport = () => {};
 
@@ -150,3 +150,16 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
   assert.ok(reachedIsletOnFoot, 'expected player to exit ocean and walk onto Saint Martin offshore islet');
 });
 
+
+
+test('two offshore islands are generated within the playable ocean boundary', () => {
+  const world = new IslandWorld('coxs-land');
+  const { x: bigX, z: bigZ, radius: bigR } = OFFSHORE_ISLET;
+  const { x: smallX, z: smallZ, radius: smallR } = SMALL_OFFSHORE_ISLET;
+  assert.ok(bigR >= 85 && bigR <= 95, 'large island should occupy about 5–7% of main-island area');
+  assert.ok(smallR < bigR * 0.3, 'secondary islet should remain distinctly smaller');
+  assert.ok(world.oceanBound > Math.hypot(bigX, bigZ) + bigR);
+  assert.ok(world.oceanBound > Math.hypot(smallX, smallZ) + smallR);
+  assert.equal(world.isWater(bigX, bigZ), false);
+  assert.equal(world.isWater(smallX, smallZ), false);
+});
