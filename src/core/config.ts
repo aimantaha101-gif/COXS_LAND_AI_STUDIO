@@ -1,4 +1,4 @@
-export type QualityName = 'medium' | 'high' | 'ultra';
+export type QualityName = 'low' | 'medium' | 'high' | 'ultra';
 export type QualityProfile = {
   name: QualityName;
   label: string;
@@ -13,6 +13,18 @@ export type QualityProfile = {
 };
 
 export const QUALITY: Record<QualityName, QualityProfile> = {
+  low: {
+    name: 'low',
+    label: 'LOW',
+    targetFps: 30,
+    maxPixelRatio: 0.85,
+    drawDistance: 145,
+    shadows: false,
+    shadowMapSize: 512,
+    vegetationScale: 0.48,
+    waveDetail: 0.42,
+    maxActiveAnimals: 7,
+  },
   medium: {
     name: 'medium',
     label: 'MEDIUM',
@@ -51,8 +63,9 @@ export const QUALITY: Record<QualityName, QualityProfile> = {
   },
 };
 
-/** Default to medium on standard/unknown devices and high on higher-memory devices (no low preset). */
+/** Conservative default for standard/unknown devices; higher-memory devices can select HIGH/ULTRA in Settings. */
 export function defaultQuality(deviceMemoryGb: number | undefined): QualityName {
+  if (deviceMemoryGb !== undefined && deviceMemoryGb <= 3) return 'low';
   return deviceMemoryGb !== undefined && deviceMemoryGb >= 6 ? 'high' : 'medium';
 }
 
