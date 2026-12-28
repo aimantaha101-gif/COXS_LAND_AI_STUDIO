@@ -18,51 +18,50 @@ import {
   riverCenterX,
 } from '../src/systems/world/islandWorld.ts';
 
-test('AutoRunController: tap RUN moves forward without joystick and stays active after release', () => {
+test('AutoRunController: joystick movement cancels persistent auto-run until RUN is tapped again', () => {
   const ctrl = new AutoRunController();
   const idle = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
   assert.equal(idle.autoRunActive, false);
   assert.equal(idle.run, false);
   assert.equal(idle.z, 0);
 
-  // Tap RUN once -> persistent forward run with zero manual input
+  // Tap RUN once -> persistent forward run with zero manual input.
   assert.equal(ctrl.toggle(), true);
   const autoForward = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
   assert.equal(autoForward.autoRunActive, true);
   assert.equal(autoForward.run, true);
   assert.equal(autoForward.z, -1);
 
-  // Steering left/right keeps auto-run active
+  // Any joystick direction is a deliberate manual takeover and cancels running.
   const steered = ctrl.resolve({ x: 0.7, z: 0 }, { x: 0, z: 0 }, false);
-  assert.equal(steered.autoRunActive, true);
-  assert.equal(steered.run, true);
-  assert.ok(steered.x > 0);
-  assert.ok(steered.z < 0);
+  assert.equal(steered.autoRunActive, false);
+  assert.equal(steered.run, false);
+  assert.equal(steered.x, 0.7);
+  assert.equal(steered.z, 0);
+  assert.equal(ctrl.isActive(), false);
 
-  // Pulling back past threshold slows (0.55..0.8) then reverses (> 0.8)
-  const slow = ctrl.resolve({ x: 0, z: AUTO_RUN_CANCEL_THRESHOLD + 0.1 }, { x: 0, z: 0 }, false);
-  assert.equal(slow.run, false);
-  assert.equal(slow.z, 0);
-
+  // Pulling backward is manual walking/reversing, never a hidden auto-run state.
   const reverse = ctrl.resolve({ x: 0, z: 0.95 }, { x: 0, z: 0 }, false);
   assert.equal(reverse.run, false);
+  assert.equal(reverse.autoRunActive, false);
   assert.ok(reverse.z > 0);
 
-  // Releasing joystick resumes forward auto-run until toggled off or reset
-  const resumed = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
-  assert.equal(resumed.run, true);
-  assert.equal(resumed.z, -1);
+  // Releasing joystick does not restart run; player must tap RUN again.
+  const released = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
+  assert.equal(released.run, false);
+  assert.equal(released.z, 0);
+  assert.equal(released.autoRunActive, false);
+
+  assert.equal(ctrl.toggle(), true);
+  const restarted = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
+  assert.equal(restarted.run, true);
+  assert.equal(restarted.z, -1);
 
   assert.equal(ctrl.toggle(), false);
-  const stopped = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
-  assert.equal(stopped.run, false);
-  assert.equal(stopped.z, 0);
-
   ctrl.toggle();
   ctrl.reset();
   assert.equal(ctrl.isActive(), false);
 });
-
 test('MatchClock: clamps 10-20 min, keeps 72% day / 28% night, starts at sunrise with weather states', () => {
   assert.equal(new MatchClock(5).durationSeconds, MATCH_DURATION.minMinutes * 60);
   assert.equal(new MatchClock(35).durationSeconds, MATCH_DURATION.maxMinutes * 60);
