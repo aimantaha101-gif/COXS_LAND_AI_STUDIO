@@ -59,6 +59,7 @@ export const hud = createStore({
   activeRaids: 0,
   matchTime: '15:00',
   dayPhase: 'night' as DayPhase,
+  health: 100,
   hunger: 100,
   thirst: 100,
   stamina: 100,
@@ -230,6 +231,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       activeRaids: summary.activeRaids,
       matchTime: formatMatchTime(gameplay.clock.remainingSeconds()),
       dayPhase: gameplay.getLighting().phase,
+      health: Math.round(gameplay.vitals.health),
       hunger: Math.round(gameplay.vitals.hunger),
       thirst: Math.round(gameplay.vitals.thirst),
       stamina: Math.round(gameplay.vitals.stamina),
@@ -321,7 +323,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
             if (dist < 28 && g.fireCooldown <= 0) {
               g.fireCooldown = 1.65;
               g.flashTimer = 0.14;
-              gameplay.vitals.stamina = Math.max(0, gameplay.vitals.stamina - 3.5);
+              gameplay.damagePlayer(9);
               audio.playEvent('combat.rifleFire', { allowSynthFallback: true });
               hud.set({ feedback: 'Army guard fired at you!' });
             }
