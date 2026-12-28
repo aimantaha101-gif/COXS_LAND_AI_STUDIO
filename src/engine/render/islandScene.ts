@@ -10,7 +10,6 @@
 // - Soft feathered layered cloud canopy & smooth GLSL sky dome
 // Only src/engine/render imports Three.js.
 import * as THREE from 'three';
-import { createWeatherAudioSystem } from '../audio/weatherAudio.ts';
 import type { QualityProfile } from '../../core/config.ts';
 import type { LightingSnapshot } from '../../systems/match/matchClock.ts';
 import {
@@ -1155,7 +1154,6 @@ function buildRainSystem(track: <T extends { dispose: () => void }>(item: T) => 
 
 function buildWetFootstepSplashSystem(
   world: IslandWorld,
-  audio: ReturnType<typeof createWeatherAudioSystem>,
   track: <T extends { dispose: () => void }>(item: T) => T,
 ): { group: THREE.Group; update: (timeSec: number, playerPos: { x: number; z: number } | undefined, wetness: number) => void } {
   const count = 96;
@@ -1183,13 +1181,10 @@ function buildWetFootstepSplashSystem(
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const spawn = (x: number, z: number, intensity: number): void => {
+  const spawn = (x: number, z: number): void => {
     const surface = world.surfaceAt(x, z);
-    // Wet pavement and compact sand make a light shoe slap, not muddy soil splashes.
-    if (surface === 'road' || surface === 'campPad' || surface === 'beach') {
-      audio.playWetFootstep(intensity * 0.52);
-      return;
-    }
+    // Wet pavement, compact camp pads and beach sand do not throw muddy soil droplets.
+    if (surface === 'road' || surface === 'campPad' || surface === 'beach') return;
     const ground = world.terrainHeightAt(x, z) + 0.055;
     for (let n = 0; n < 7; n++) {
       const i = cursor++ % count;
@@ -1203,7 +1198,6 @@ function buildWetFootstepSplashSystem(
       ages[i] = 0;
       lives[i] = 0.24 + random() * 0.25;
     }
-    audio.playWetFootstep(intensity);
   };
   return {
     group,
@@ -1225,7 +1219,7 @@ function buildWetFootstepSplashSystem(
           const inv = 1 / Math.max(distance, 1e-4);
           const px = playerPos.x + (-dz * inv) * 0.16 * side;
           const pz = playerPos.z + (dx * inv) * 0.16 * side;
-          spawn(px, pz, wet);
+          spawn(px, pz);
           side *= -1;
           lastStepAt = timeSec;
         }
@@ -1322,8 +1316,7 @@ export function createIslandScene(
 
   const rain = buildRainSystem(track);
   group.add(rain.points);
-  const weatherAudio = createWeatherAudioSystem();
-  const wetFootsteps = buildWetFootstepSplashSystem(world, weatherAudio, track);
+  const wetFootsteps = buildWetFootstepSplashSystem(world, track);
   group.add(wetFootsteps.group);
 
   // Synchronized dynamic shoreline & wind uniforms shared across ocean, wet sand, wet rocks & foliage.
@@ -1683,7 +1676,6 @@ export function createIslandScene(
       const weatherDt = previousWeatherTime > 0 ? THREE.MathUtils.clamp(timeSec - previousWeatherTime, 0, 0.12) : 1 / 60;
       previousWeatherTime = timeSec;
       weatherSurface.update(lighting.rainIntensity, lighting.windStrength, timeSec, weatherDt);
-      weatherAudio.updateRain(lighting.rainIntensity, lighting.windStrength);
       shoreline.update(timeSec, lighting.windStrength);
       roadSurface.updateWeather(lighting.rainIntensity, timeSec);
       wind.uWindTime.value = timeSec;
@@ -1722,7 +1714,6 @@ export function createIslandScene(
     dispose(): void {
       scene.remove(group);
       wildlife.dispose();
-      weatherAudio.dispose();
       for (const entry of guardRigs.values()) entry.rig.dispose();
       guardRigs.clear();
       for (const d of disposables) d.dispose();
