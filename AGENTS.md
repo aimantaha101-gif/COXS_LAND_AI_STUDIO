@@ -175,3 +175,6 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Corrected bus collision footprints to match the long coach body axis and raised collider ceiling to clear the roof. Regression coverage checks all four Bangladesh operators.
 - The animated military transport flyover is integrated in the live island scene and disposed with the scene.
 - Maintain strict separation between the airborne match transport and future static airport passenger aircraft.
+
+- Aircraft turbofan intakes now include individual fan blades, intake lips, wing-root fairings and maintenance access panels.
+- Bangladesh bus fronts now include a destination board, layered grille, wiper arms, registration plate and separate headlamp/tail-lamp clusters.
