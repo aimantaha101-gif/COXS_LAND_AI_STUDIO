@@ -26,6 +26,9 @@ export function App() {
   const [selectedControl, setSelectedControl] = useState<ControlId>('joystick');
 
   const [autoRunActive, setAutoRunActive] = useState(false);
+  const [scopeActive, setScopeActive] = useState(false);
+  const [crouchActive, setCrouchActive] = useState(false);
+  const [proneActive, setProneActive] = useState(false);
   const [resetToken, setResetToken] = useState(0);
   const autoRunRef = useRef(new AutoRunController());
   const stickRef = useRef<InputVec2>({ x: 0, z: 0 });
@@ -180,6 +183,21 @@ export function App() {
     app.current?.fire();
   }, []);
 
+  const handleScope = useCallback((): void => {
+    setScopeActive((active) => {
+      const next = !active;
+      const zoom = next ? 1.28 : savedSettings.camera.zoom;
+      const updated = { ...savedSettings, camera: { ...savedSettings.camera, zoom } };
+      setSavedSettings(updated); setDraftSettings(updated); saveGameSettings(updated); app.current?.applySettings(updated);
+      return next;
+    });
+  }, [savedSettings]);
+  const handleZoom = useCallback((): void => {
+    const nextZoom = savedSettings.camera.zoom >= 1.18 ? 1 : 1.18;
+    const updated = { ...savedSettings, camera: { ...savedSettings.camera, zoom: nextZoom } };
+    setSavedSettings(updated); setDraftSettings(updated); saveGameSettings(updated); app.current?.applySettings(updated);
+  }, [savedSettings]);
+
   const handleCanvasPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>): void => {
     if (settingsOpen && !layoutEditActive) return;
     if (dragPointerRef.current !== null) return;
@@ -288,6 +306,11 @@ export function App() {
           onJump={handleJump}
           onUse={handleUse}
           onFire={handleFire}
+          onScope={handleScope}
+          onZoom={handleZoom}
+          onCrouch={() => { setCrouchActive((v) => !v); setProneActive(false); }}
+          onProne={() => { setProneActive((v) => !v); setCrouchActive(false); }}
+          activeModes={{ scope: scopeActive, crouch: crouchActive, prone: proneActive }}
         />
       )}
 
