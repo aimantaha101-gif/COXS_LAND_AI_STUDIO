@@ -363,6 +363,10 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
         }
       }
 
+      const lighting = gameplay.getLighting();
+      const postRainDamp = lighting.progress >= 0.48 && lighting.progress < 0.56;
+      const groundRainSoaked = lighting.rainIntensity > 0.12 || postRainDamp;
+
       // Surface-aware footsteps (all 8 surfaces mapped cleanly via audioRegistry).
       if (player.moveState === 'walk' || player.moveState === 'run' || player.moveState === 'swim') {
         const interval = player.moveState === 'run' ? 0.34 : player.moveState === 'swim' ? 0.62 : 0.48;
@@ -381,6 +385,8 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
           } else if (surf === 'beach') {
             surfaceAudio = py < SEA_LEVEL + 0.55 ? 'wetSand' : 'drySand';
           } else if (distRiver < 16 && py < RIVER_LEVEL + 0.7) {
+            surfaceAudio = 'mud';
+          } else if (groundRainSoaked && (surf === 'grass' || surf === 'forest' || surf === 'hill')) {
             surfaceAudio = 'mud';
           } else if (surf === 'road') {
             surfaceAudio = 'road';
@@ -412,7 +418,6 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       }
 
       // Distance-attenuated looping environmental audio (active only when real assets exist).
-      const lighting = gameplay.getLighting();
       const riverX = riverCenterX(player.position.z);
       const riverDist = Math.abs(player.position.x - riverX);
       const riverGain = riverDist < 68 && player.position.z > -165 && player.position.z < 260 ? 1 - riverDist / 68 : 0;
