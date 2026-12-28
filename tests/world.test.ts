@@ -181,13 +181,17 @@ test('terrain relief is deterministic and exposes distinct elevation bands acros
   }
 });
 
-test('northern mountain forest density covers both mountain regions with natural falloff', () => {
-  const sitakunda = mountainForestDensityAt(108, -205);
-  const northwest = mountainForestDensityAt(-110, -200);
-  const openCoast = mountainForestDensityAt(-205, 130);
-  assert.ok(sitakunda > 0.65, `expected dense Sitakunda mountain forest, got ${sitakunda}`);
-  assert.ok(northwest > 0.65, `expected dense northwest mountain forest, got ${northwest}`);
-  assert.ok(openCoast < 0.2, `coastal open areas must not become mountain jungle, got ${openCoast}`);
+test('mountain forest density fades gradually, preserves a waterfall viewing corridor and keeps camp at the forest edge', () => {
+  const deepForest = mountainForestDensityAt(108, -205);
+  const outerForest = mountainForestDensityAt(250, -205);
+  const waterfallCorridor = mountainForestDensityAt(riverCenterX(-205), -205);
+  const campCenter = mountainForestDensityAt(56, -120);
+  const campEdge = mountainForestDensityAt(56, -48);
+  assert.ok(deepForest > 0.45, `expected dense mountain interior, got ${deepForest}`);
+  assert.ok(outerForest < deepForest, `forest edge should be lighter than the interior, got ${outerForest}`);
+  assert.ok(waterfallCorridor < deepForest, `waterfall approach should be more open, got ${waterfallCorridor}`);
+  assert.ok(campCenter < campEdge, `army camp should sit at the forest edge, got center ${campCenter} and edge ${campEdge}`);
+  assert.ok(campEdge > 0.12, `camp surroundings should still have woodland, got ${campEdge}`);
 });
 
 test('foot contact sampling uses the highest nearby ground point to prevent ridge penetration', () => {
