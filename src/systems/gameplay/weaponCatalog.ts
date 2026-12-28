@@ -55,10 +55,9 @@ export const WEAPON_CATALOG: readonly WeaponDef[] = [
   { id: 'wpn-sp3', name: 'M249', weaponClass: 'support', rarity: 'rare', damage: 24, fireRatePerSec: 7.8, rangeMeters: 78, spreadRad: 0.036, movePenalty: 0.22, reloadSec: 4.0, magazineSize: 75, reserveStart: 150, armyCampExclusive: true },
   { id: 'wpn-sp4', name: 'MG3', weaponClass: 'support', rarity: 'epic', damage: 58, fireRatePerSec: 1.2, rangeMeters: 88, spreadRad: 0.025, movePenalty: 0.25, reloadSec: 3.6, magazineSize: 4, reserveStart: 12, armyCampExclusive: true },
 
-  // 16 additional named firearms: expands the firearm pool to 35 distinct types.
+  // 15 additional named firearms: expands the firearm pool to 35 distinct types.
   // Stats remain abstract and tuned for game balance, not real-world specifications.
   { id: 'wpn-p5', name: 'P92', weaponClass: 'pistol', rarity: 'common', damage: 18, fireRatePerSec: 4.8, rangeMeters: 30, spreadRad: 0.032, movePenalty: 0, reloadSec: 1.35, magazineSize: 15, reserveStart: 45, armyCampExclusive: false },
-  { id: 'wpn-p6', name: 'P226', weaponClass: 'pistol', rarity: 'uncommon', damage: 19, fireRatePerSec: 4.4, rangeMeters: 34, spreadRad: 0.026, movePenalty: 0.01, reloadSec: 1.4, magazineSize: 15, reserveStart: 45, armyCampExclusive: false },
   { id: 'wpn-p7', name: 'R1895', weaponClass: 'pistol', rarity: 'rare', damage: 31, fireRatePerSec: 2.1, rangeMeters: 38, spreadRad: 0.02, movePenalty: 0.02, reloadSec: 2.0, magazineSize: 7, reserveStart: 28, armyCampExclusive: false },
   { id: 'wpn-r5', name: 'G36C', weaponClass: 'rifle', rarity: 'uncommon', damage: 23, fireRatePerSec: 7.4, rangeMeters: 60, spreadRad: 0.027, movePenalty: 0.08, reloadSec: 2.0, magazineSize: 30, reserveStart: 90, armyCampExclusive: false },
   { id: 'wpn-r6', name: 'QBZ-95', weaponClass: 'rifle', rarity: 'uncommon', damage: 24, fireRatePerSec: 7.0, rangeMeters: 64, spreadRad: 0.025, movePenalty: 0.09, reloadSec: 2.15, magazineSize: 30, reserveStart: 90, armyCampExclusive: false },
