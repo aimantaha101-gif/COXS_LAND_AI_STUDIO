@@ -894,7 +894,7 @@ function buildCompositeVehicle(
   } else if (v.kind === 'bus') {
     // Bangladesh intercity coach: long monocoque body, raised passenger deck, separate glazing,
     // framed windows, realistic axle spacing, mirrors, lights and operator-specific side livery.
-    const operator = /hanif/i.test(v.id) ? 'HANIF' : /saudia/i.test(v.id) ? 'SAUDIA' : /bipul/i.test(v.id) ? 'BIPUL' : /brtc/i.test(v.id) ? 'BRTC' : 'COX EXPRESS';
+    const operator = v.operator ?? (/hanif/i.test(v.id) ? 'HANIF' : /saudia/i.test(v.id) ? 'SAUDIA' : /bipul/i.test(v.id) ? 'BIPUL' : /brtc/i.test(v.id) ? 'BRTC' : 'COX EXPRESS');
     const liveryTexture = track(createOperatorLiveryTexture(operator, v.color));
     const liveryMat = track(new THREE.MeshStandardMaterial({ map: liveryTexture, roughness: 0.48, metalness: 0.12 }));
     addBox(2.78, 0.34, 10.4, 0, 0.82, -0.08, darkMat); // chassis
