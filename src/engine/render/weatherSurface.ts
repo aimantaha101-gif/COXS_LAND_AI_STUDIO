@@ -14,7 +14,6 @@ export function createWeatherSurfaceSystem():WeatherSurfaceSystem {
  };
  let saturation=0;
  let wetness=0;
- let lastTime=0;
  return {
   uniforms,
   update(rain,wind,timeSec,dtSeconds){
@@ -29,7 +28,6 @@ export function createWeatherSurfaceSystem():WeatherSurfaceSystem {
    uniforms.uGroundSaturation.value=THREE.MathUtils.clamp(saturation,0,1);
    uniforms.uWeatherTime.value=timeSec;
    uniforms.uWeatherWind.value=THREE.MathUtils.clamp(wind,0,1);
-   lastTime=timeSec;
   },
  };
 }
