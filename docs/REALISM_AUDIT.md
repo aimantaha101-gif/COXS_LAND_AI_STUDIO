@@ -35,5 +35,8 @@
 4. Add complete weapon/vehicle/AI visuals and physically plausible lighting, materials, shadows and post-processing tuned for mobile.
 5. Run visual review on target Android hardware at medium/high/ultra profiles and profile frame time, GPU memory, draw calls and thermal throttling.
 
+## Battle Royale scope
+See BATTLE_ROYALE_PRODUCTION_ROADMAP.md for the verified current 5-team/10-slot local simulation baseline and the additional matchmaking, drop, shrinking safe zone, loot, squad, combat, spectating and server-authoritative systems required for a true online Battle Royale.
+
 ## Quality gate
 A feature is only done after source integration, typecheck, automated tests, production build and relevant visual/device test. A code module or design document alone is not proof of an end-to-end feature.
