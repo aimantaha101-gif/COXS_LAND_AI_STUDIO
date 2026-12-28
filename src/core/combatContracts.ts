@@ -90,7 +90,7 @@ export type CombatVfxImpactEvent = {
   occurredAtMs: number;
   targetId: string | null;
   attackKind: CombatAttackKind;
-  position: Vec3;
+  position: CombatVector3;
   normal: CombatVector3;
   surfaceId: string;
   materialFamily: 'flesh' | 'cloth' | 'metal' | 'wood' | 'stone' | 'sand' | 'soil' | 'water' | 'vegetation' | 'unknown';
