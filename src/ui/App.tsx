@@ -7,6 +7,7 @@ import { AutoRunController } from './autoRunController.ts';
 import type { InputVec2 } from './input.ts';
 import { MobileControls } from './MobileControls.tsx';
 import { SettingsPanel, type SettingsTab } from './SettingsPanel.tsx';
+import { MapOverlay } from './MapOverlay.tsx';
 
 const QUALITIES: QualityName[] = ['medium', 'high', 'ultra'];
 const ORBIT_SENSITIVITY = 0.006;
@@ -213,6 +214,7 @@ export function App() {
         onPointerUp={handleCanvasPointerUp}
         onPointerCancel={handleCanvasPointerUp}
       />
+      {state.ready && <MapOverlay playerX={state.playerX} playerZ={state.playerZ} />}
       <div className="hud">
         <div>
           {state.ready ? `${state.fps} FPS · ${state.drawCalls} draws · ${state.triangles} tris` : 'Loading…'}
