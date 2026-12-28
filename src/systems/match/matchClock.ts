@@ -139,6 +139,11 @@ export class MatchClock {
       cloudCoverage = 0.92;
       rainIntensity = Math.sin(((p - 0.41) / 0.07) * Math.PI);
       windStrength = 0.85;
+    } else if (p >= 0.48 && p < 0.54) {
+      // Post-rain monsoon atmosphere: clouds linger while saturated ground slowly drains and dries.
+      weather = 'cloudy';
+      cloudCoverage = 0.74 - ((p - 0.48) / 0.06) * 0.16;
+      windStrength = 0.58;
     } else if (phase === 'night') {
       cloudCoverage = 0.42;
       windStrength = 0.32;
