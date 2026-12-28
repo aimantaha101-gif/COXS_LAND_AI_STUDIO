@@ -97,8 +97,8 @@ export function createWildlifeAndWreck(parent: THREE.Group, world: IslandWorld):
     wreck.add(debris);
   }
   // Broad beach clearing beside the eastern mountain foothill; placement is terrain sampled.
-  const wreckX = 292;
-  const wreckZ = -82;
+  const wreckX = 300;
+  const wreckZ = -250;
   wreck.position.set(wreckX, world.terrainHeightAt(wreckX, wreckZ) + 0.02, wreckZ);
   wreck.rotation.y = -0.34;
   parent.add(wreck);
