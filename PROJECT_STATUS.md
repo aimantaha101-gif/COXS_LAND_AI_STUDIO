@@ -7,6 +7,7 @@
 - Added a live-position minimap and full-map schematic overlay for the currently implemented world.
 - Added world-to-map coordinate helpers and POI definitions for the Army Camp, river bridge and offshore islet.
 - Added client-side network diagnostics primitives for measured RTT, jitter and packet loss.
+- Added snapshot interpolation/extrapolation and a bounded client input prediction queue for future server replication.
 - Added fail-closed voice privacy policy: mic status, individual mute/block/report, and mutual opt-in for enemy voice.
 - Added map expansion, multiplayer/voice and visual-realism audit documentation.
 - Added unit tests for network diagnostics, voice policy and map projection.
