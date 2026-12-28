@@ -21,6 +21,15 @@ export type SpatialAudioOptions = {
   allowSynthFallback?: boolean;
 };
 
+type ProceduralLoopHandle = {
+  source: AudioBufferSourceNode;
+  filter: BiquadFilterNode;
+  gain: GainNode;
+  panner: StereoPannerNode | null;
+};
+
+type AmbientProfile = 'ocean' | 'wind' | 'rain' | 'waterfall' | 'leaves' | 'jungle';
+
 type ActiveLoopHandle = {
   source: AudioBufferSourceNode;
   gain: GainNode;
@@ -47,6 +56,9 @@ export class AudioManager implements AudioApi {
   private masterVolume = DEFAULT_AUDIO_SETTINGS.masterVolume;
   private lastPlayedAt = new Map<string, number>();
   private activeLoops = new Map<string, ActiveLoopHandle>();
+  private proceduralLoops = new Map<string, ProceduralLoopHandle>();
+  private noiseBuffer: AudioBuffer | null = null;
+  private lastBirdCallAt = 0;
   private failedUrls = new Set<string>();
   private loadedIds = new Set<string>();
   private activeVoices = 0;
@@ -324,6 +336,110 @@ export class AudioManager implements AudioApi {
       this.playCategory('sfxInteractLoot', undefined, dist);
     } else if (key === 'music.victory') this.playCategory('musicVictory');
     else if (key === 'music.defeat') this.playCategory('musicDefeat');
+  }
+
+  /**
+   * Original procedural ambience for environments that do not yet have recorded WAV assets.
+   * These are intentionally subtle texture layers, not replacements for authentic recordings.
+   */
+  updateProceduralAmbience(key: string, profile: AmbientProfile, targetGain: number, pan = 0): void {
+    const ctx = this.context;
+    const output = this.gains.get('ambience');
+    const enabled = this.enabled.ambience && this.masterVolume > 0.001 && this.volumes.ambience > 0.001;
+    const gainValue = enabled ? Math.max(0, Math.min(0.55, targetGain)) : 0;
+    const existing = this.proceduralLoops.get(key);
+    if (gainValue <= 0.002 || !ctx || !output || ctx.state !== 'running') {
+      if (existing) {
+        try { existing.source.stop(); } catch { /* already stopped */ }
+        existing.source.disconnect();
+        existing.filter.disconnect();
+        existing.gain.disconnect();
+        existing.panner?.disconnect();
+        this.proceduralLoops.delete(key);
+      }
+      return;
+    }
+    if (existing) {
+      existing.gain.gain.setTargetAtTime(gainValue, ctx.currentTime, 0.35);
+      if (existing.panner) existing.panner.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), ctx.currentTime, 0.25);
+      return;
+    }
+
+    if (!this.noiseBuffer) {
+      const length = Math.floor(ctx.sampleRate * 3);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let brown = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        brown = (brown + 0.025 * white) / 1.025;
+        data[i] = Math.max(-1, Math.min(1, brown * 5.5));
+      }
+      this.noiseBuffer = buffer;
+    }
+
+    const settings: Record<AmbientProfile, { type: BiquadFilterType; frequency: number; q: number; volume: number }> = {
+      ocean: { type: 'lowpass', frequency: 720, q: 0.55, volume: 0.34 },
+      wind: { type: 'bandpass', frequency: 430, q: 0.32, volume: 0.2 },
+      rain: { type: 'highpass', frequency: 1250, q: 0.45, volume: 0.16 },
+      waterfall: { type: 'bandpass', frequency: 880, q: 0.38, volume: 0.3 },
+      leaves: { type: 'highpass', frequency: 2100, q: 0.55, volume: 0.09 },
+      jungle: { type: 'bandpass', frequency: 1650, q: 0.7, volume: 0.07 },
+    };
+    const profileSettings = settings[profile];
+    const source = ctx.createBufferSource();
+    source.buffer = this.noiseBuffer;
+    source.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = profileSettings.type;
+    filter.frequency.value = profileSettings.frequency;
+    filter.Q.value = profileSettings.q;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(gainValue * profileSettings.volume, ctx.currentTime + 0.8);
+    const panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+    source.connect(filter);
+    filter.connect(gain);
+    if (panner) {
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      gain.connect(panner);
+      panner.connect(output);
+    } else {
+      gain.connect(output);
+    }
+    source.start();
+    this.proceduralLoops.set(key, { source, filter, gain, panner });
+  }
+
+  /** Light, intermittent bird chirps; gain is supplied from nearby habitat distance. */
+  updateBirdCalls(targetGain: number, pan = 0): void {
+    const ctx = this.context;
+    const output = this.gains.get('ambience');
+    if (!ctx || !output || ctx.state !== 'running' || !this.enabled.ambience || targetGain <= 0.015) return;
+    const now = ctx.currentTime;
+    if (now - this.lastBirdCallAt < 3.8 + Math.random() * 4.5) return;
+    this.lastBirdCallAt = now;
+    const base = 2200 + Math.random() * 900;
+    const amp = Math.min(0.055, targetGain * 0.07);
+    const panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+    const voice = ctx.createGain();
+    voice.gain.setValueAtTime(0.0001, now);
+    voice.gain.linearRampToValueAtTime(amp, now + 0.025);
+    voice.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.32, now + 0.075);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.92, now + 0.19);
+    osc.connect(voice);
+    if (panner) {
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      voice.connect(panner);
+      panner.connect(output);
+    } else voice.connect(output);
+    osc.start(now);
+    osc.stop(now + 0.24);
+    osc.onended = () => { voice.disconnect(); panner?.disconnect(); };
   }
 
   /** Starts, attenuates, pans, or cleanly stops a continuous looping ambient/engine asset. */
