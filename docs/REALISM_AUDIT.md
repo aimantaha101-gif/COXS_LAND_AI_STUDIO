@@ -12,6 +12,7 @@
 ## New work on this branch
 - Articulated procedural character mesh preserving the existing renderer API.
 - Network diagnostics primitives for real RTT, jitter and packet loss.
+- Snapshot interpolation and client input prediction/acknowledgement primitives for a future authoritative transport.
 - Fail-closed voice privacy policy for mic OFF, individual mute/block/report and mutual enemy voice consent.
 - Current-world minimap/full-map schematic overlay and world-to-map projection.
 - Map expansion blueprint and multiplayer/voice architecture documentation.
