@@ -56,19 +56,33 @@ export class AutoRunController {
       };
     }
 
-    // Auto-run is active: pulling backward past threshold yields manual slow/reverse.
-    if (hasManual && manual.z > AUTO_RUN_CANCEL_THRESHOLD) {
+    // Any meaningful mobile joystick movement is an explicit manual takeover.
+    // Cancel the persistent run state immediately in every direction, including forward
+    // and lateral movement. This prevents the character continuing to run while the
+    // player is actively steering the joystick.
+    if (stickMag > 0.01) {
+      this.active = false;
       return {
-        x: manual.x * 0.85,
-        z: manual.z > 0.8 ? manual.z : 0, // positive z moves toward camera (back/reverse)
+        x: stick.x,
+        z: stick.z,
+        run: false,
+        autoRunActive: false,
+      };
+    }
+
+    // Keyboard backward movement remains an intentional manual slow/reverse action.
+    if (keyMag > 0.01 && keyboard.z > AUTO_RUN_CANCEL_THRESHOLD) {
+      return {
+        x: keyboard.x * 0.85,
+        z: keyboard.z > 0.8 ? keyboard.z : 0, // positive z moves toward camera (back/reverse)
         run: false,
         autoRunActive: true,
       };
     }
 
-    // Default forward run + lateral steering from joystick/keyboard.
-    const steerX = hasManual ? manual.x : 0;
-    const forwardZ = hasManual && manual.z < -0.1 ? manual.z : -1;
+    // No active joystick: preserve auto-forward; keyboard may still steer.
+    const steerX = keyMag > 0.01 ? keyboard.x : 0;
+    const forwardZ = keyMag > 0.01 && keyboard.z < -0.1 ? keyboard.z : -1;
     const len = Math.hypot(steerX, forwardZ);
     return {
       x: len > 1 ? steerX / len : steerX,
