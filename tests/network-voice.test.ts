@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { NetworkDiagnostics } from '../src/systems/network/networkDiagnostics.ts';
 import { canHearVoice, createVoicePrivacyState, markUserReported, micStatus, setEnemyVoiceConsent, setUserBlocked, setUserMuted, upsertVoiceUser } from '../src/systems/voice/voicePrivacy.ts';
 import { worldToMap } from '../src/systems/world/mapCoordinates.ts';
+import { GameplayManager } from '../src/systems/gameplay/gameplayManager.ts';
+import { createDefaultSettings, sanitizeGameSettings } from '../src/systems/settings/gameSettings.ts';
 import { InputPredictionQueue, SnapshotBuffer } from '../src/systems/network/replication.ts';
 
 test('network diagnostics calculate RTT, jitter and packet loss', () => {
@@ -87,4 +89,29 @@ test('input prediction queue normalizes inputs and removes acknowledged frames',
   assert.deepEqual(queue.pending().map((frame) => frame.sequence), [2]);
   queue.reset();
   assert.equal(queue.create(0, 0, false, 132).sequence, 1);
+});
+
+test('local player health clamps damage and healing safely', () => {
+  const gameplay = new GameplayManager(
+    { isWater: () => false, isRiverWater: () => false, isRoad: () => false, fishingZoneAt: () => null, armyCampCenter: { x: 0, z: 0 } },
+    15,
+    () => [],
+    () => null,
+  );
+  assert.equal(gameplay.vitals.health, 100);
+  assert.equal(gameplay.damagePlayer(35), 35);
+  assert.equal(gameplay.vitals.health, 65);
+  assert.equal(gameplay.healPlayer(60), 35);
+  assert.equal(gameplay.vitals.health, 100);
+  assert.equal(gameplay.damagePlayer(-10), 0);
+  assert.equal(gameplay.vitals.health, 100);
+});
+
+test('display settings keep FPS enabled by default and sanitize old saved settings', () => {
+  const defaults = createDefaultSettings();
+  assert.equal(defaults.display.showFps, true);
+  const migrated = sanitizeGameSettings({ version: 1, camera: {}, controls: {}, audio: {}, character: {} });
+  assert.equal(migrated.display.showFps, true);
+  const hidden = sanitizeGameSettings({ ...defaults, display: { showFps: false } });
+  assert.equal(hidden.display.showFps, false);
 });
