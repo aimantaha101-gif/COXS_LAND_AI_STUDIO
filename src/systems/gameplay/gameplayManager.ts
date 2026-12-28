@@ -235,6 +235,8 @@ export class GameplayManager implements GameSystem {
           this.vitals.ep = Math.max(0, this.vitals.ep - 1);
           this.vitals.health = Math.min(100, this.vitals.health + 1);
         }
+        // Do not bank recovery time after running out of EP or reaching full HP.
+        if (this.vitals.ep <= 0 || this.vitals.health >= 100) this.epRecoveryAccumulator = 0;
       } else {
         this.epRecoveryAccumulator = 0;
       }
