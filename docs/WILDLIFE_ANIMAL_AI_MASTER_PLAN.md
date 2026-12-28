@@ -120,3 +120,11 @@ You are working inside the existing COX'S LAND repository. Implement the Wildlif
 - Keep the entire project's GLOBAL ULTRA-DETAIL STANDARD in persistent project instructions (`AGENTS.md` or the existing agent-guidance file): extremely detailed, realistic, functional quality across the whole game, with mobile performance optimization. Do not narrow this standard to wildlife alone.
 
 **Deliverable:** a working, integrated wildlife system with the roster, habitat distribution, species AI, hyena corpse-scavenging/burial gameplay, animation/audio hooks, performance controls, tests and updated handoff documentation. At the end, provide a concise report distinguishing actual code changes from assets or device checks still pending.
+
+
+## Existing source audit correction (2026-12-29)
+- Full requested wildlife package remains pending; do not claim it is implemented.
+- Existing `src/engine/render/wildlifeAndWreck.ts` creates 18 generic procedural coastal birds and a scenic aircraft wreck. It is not the requested species-specific bird population.
+- Existing `src/systems/gameplay/survivalTools.ts` contains remains records, timed shovel burial and a night hyena state loop. The current loop investigates/scavenges unburied remains but flees from nearby living players; it does not implement the requested attack-on-player behavior.
+- `GameplayManager` seeds two hidden hyena state records. Extend these existing systems and their real gameplay integration; do not add a duplicate corpse/burial/hyena manager.
+- The detailed implementation requirements and copy-ready master prompt remain in this document.
