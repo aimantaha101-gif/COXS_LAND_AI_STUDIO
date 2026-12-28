@@ -1,5 +1,6 @@
 // Shared contracts for all 12 packages. A change here needs the owner's approval.
 // Plain TypeScript only: no React, no Three.js, no DOM objects.
+import type { CombatDeathEvent, CombatExplosionEvent, CombatHitEvent, CombatVfxImpactEvent } from './combatContracts.ts';
 
 export type EntityId = string;
 export type Vec3 = { x: number; y: number; z: number };
@@ -56,6 +57,10 @@ export type GameEvents = {
   'inventory:changed': { player: EntityId };
   'item:collected': { player: EntityId; itemId: string; count: number };
   'game:saved': { at: number };
+  'combat:hit-resolved': CombatHitEvent;
+  'combat:death-started': CombatDeathEvent;
+  'combat:explosion': CombatExplosionEvent;
+  'combat:vfx-impact': CombatVfxImpactEvent;
 };
 
 /** Owner: 03. Package 01 ships a flat stand-in. */
