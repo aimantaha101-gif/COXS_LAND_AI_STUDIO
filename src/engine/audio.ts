@@ -249,7 +249,7 @@ export class AudioManager implements AudioApi {
         surfaceOrPitch === 'rock' || surfaceOrPitch === 'road' ? 260 : 175;
       this.triggerTone(ctx, output, now, 'triangle', freq, freq * 0.55, 0.065, 0.14 * att);
     } else if (categoryId === 'sfxWeapon') {
-      this.triggerTone(ctx, output, now, 'sawtooth', 190, 48, 0.12, 0.24 * att);
+      this.triggerGunshot(ctx, output, now, 0.75 * att);
     } else if (categoryId === 'sfxInteractLoot') {
       this.triggerTone(ctx, output, now, 'sine', 520, 740, 0.11, 0.16 * att);
     } else if (categoryId === 'sfxCampfireCook') {
@@ -259,6 +259,59 @@ export class AudioManager implements AudioApi {
     } else if (categoryId === 'musicDefeat') {
       this.triggerTone(ctx, output, now, 'sine', 280, 165, 0.42, 0.18);
     }
+  }
+
+  /** Broadband crack + low-frequency body for a temporary synthesized gunshot placeholder. */
+  private triggerGunshot(ctx: AudioContext, output: AudioNode, startTime: number, strength: number): void {
+    if (!this.noiseBuffer) {
+      const length = Math.floor(ctx.sampleRate * 3);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let brown = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        brown = (brown + 0.04 * white) / 1.04;
+        data[i] = Math.max(-1, Math.min(1, brown * 5));
+      }
+      this.noiseBuffer = buffer;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 520;
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(Math.max(0.0001, strength * 0.42), startTime);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.19);
+    source.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(output);
+    source.start(startTime, Math.random() * 2.4, 0.19);
+    source.onended = () => { filter.disconnect(); envelope.disconnect(); };
+
+    const thump = ctx.createOscillator();
+    const thumpGain = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(105, startTime);
+    thump.frequency.exponentialRampToValueAtTime(38, startTime + 0.11);
+    thumpGain.gain.setValueAtTime(Math.max(0.0001, strength * 0.22), startTime);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.13);
+    thump.connect(thumpGain);
+    thumpGain.connect(output);
+    thump.start(startTime);
+    thump.stop(startTime + 0.14);
+    thump.onended = () => thumpGain.disconnect();
+  }
+
+  /** Short original mechanical clicks; authentic reload recordings should replace this placeholder. */
+  private triggerMechanicalReload(): void {
+    const ctx = this.context;
+    const output = this.gains.get('sfx');
+    if (!ctx || !output || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    this.triggerTone(ctx, output, now, 'square', 430, 260, 0.045, 0.055);
+    this.triggerTone(ctx, output, now + 0.16, 'triangle', 680, 310, 0.07, 0.075);
+    this.triggerTone(ctx, output, now + 0.43, 'square', 510, 180, 0.055, 0.06);
   }
 
   private triggerTone(
@@ -332,7 +385,11 @@ export class AudioManager implements AudioApi {
     if (key.startsWith('footstep.')) this.playCategory('sfxFootstep', options.surfaceFallback, dist);
     else if (key === 'combat.rifleFire' || key === 'combat.rifleBurst' || key === 'combat.pistolFire' || key === 'combat.shotgunFire') {
       this.playCategory('sfxWeapon', undefined, dist);
-    } else if (key === 'interact.loot' || key === 'combat.reload' || key === 'combat.emptyClick') {
+    } else if (key === 'combat.reload') {
+      this.triggerMechanicalReload();
+    } else if (key === 'combat.emptyClick') {
+      this.triggerTone(this.context, this.gains.get('sfx')!, this.context.currentTime, 'square', 720, 190, 0.055, 0.12);
+    } else if (key === 'interact.loot') {
       this.playCategory('sfxInteractLoot', undefined, dist);
     } else if (key === 'music.victory') this.playCategory('musicVictory');
     else if (key === 'music.defeat') this.playCategory('musicDefeat');
