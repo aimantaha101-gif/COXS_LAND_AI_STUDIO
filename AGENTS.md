@@ -230,3 +230,14 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Horse bonding and riding must be real gameplay: approach/calm/trust interactions, persistent bond state, startle/cooldown behavior, mount/dismount, rider seat/leg IK, collision and movement integration. Never allow mounting solely because a UI button was pressed.
 - Keep animation updates mobile-budgeted: distance LOD, skeletal update throttling, pooled entities, shared materials, culling and bounded active high-detail animals. Never spawn every world animal as a full-detail animated mesh simultaneously.
 - Treat animation profile data as a contract, not a finished rig or clip. Do not claim a species is implemented until its model, rig, animation and runtime integration exist and have been verified.
+
+
+## Combat VFX — tasteful realism, hit-location fidelity and performance
+
+- Combat blood effects must be restrained, readable and grounded in the confirmed hit location. Do not use graphic gore, exposed tissue, dismemberment or exaggerated blood volume.
+- Never create a wound effect from a speculative, rejected or zero-damage hit. Visual-only blood systems must never alter health, damage, death, movement or authoritative gameplay state.
+- Use distinct body-zone profiles and rig/GLB bone-local anchors. Do not place every wound at the character root or guess a hit location from a weapon name.
+- Blood droplets and marks must respond to gravity, target movement, surface material and cleanup lifecycle. Do not place ground decals on water or vegetation by default.
+- Pool particles and decals, use shared materials/instancing, cap active wounds and marks, deduplicate network/prediction events, and scale effects by camera distance and quality profile.
+- Verify local player, enemy and bot behavior through shared contracts while preserving each rig's anatomy and animation. Do not claim runtime visuals until the actual renderer and gameplay event path are connected and visually inspected.
+- Preserve the GLOBAL ULTRA-DETAIL STANDARD in this file for the entire game. Future coding agents must read and retain it; quality applies to every system, not only the current feature.
