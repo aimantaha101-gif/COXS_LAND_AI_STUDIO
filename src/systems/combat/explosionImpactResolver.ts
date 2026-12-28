@@ -22,7 +22,7 @@ export function resolveExplosionTargetImpact(input:ExplosionTargetInput):Explosi
  const forward=normalize(input.targetForward,'target forward');
  const dx=input.targetPosition.x-input.blastPosition.x,dy=input.targetPosition.y-input.blastPosition.y,dz=input.targetPosition.z-input.blastPosition.z;
  const distance=Math.hypot(dx,dy,dz); if(distance>input.blastRadiusMeters)throw new Error('Target is outside the configured explosion radius');
- const direction=distance>EPSILON?{x:dx/distance,y:dy/distance,z:dz/distance}:{x:-forward.x,y:-forward.y,z:-forward.z};
+ const direction=distance>EPSILON?{x:dx/distance,y:dy/distance,z:dz/distance}:{x:forward.x===0?0:-forward.x,y:forward.y===0?0:-forward.y,z:forward.z===0?0:-forward.z};
  const tier=severity(distance,input.blastRadiusMeters),falloff=Math.max(0,1-distance/input.blastRadiusMeters);
  const multiplier=tier==='direct'?2.2:tier==='critical'?1.65:tier==='strong'?1.15:0.65;
  return Object.freeze({schemaVersion:1 as const,eventId:input.eventId,explosionEventId:input.explosionEventId,targetId:input.targetId,
