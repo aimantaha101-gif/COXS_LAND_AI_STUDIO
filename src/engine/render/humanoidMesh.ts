@@ -116,6 +116,13 @@ export function createHumanoidRig(opts: {
     box(palm, [0.078, 0.006, 0.004], seam, [0, -0.035, -0.041]);
     box(palm, [0.058, 0.005, 0.004], seam, [0.006, -0.067, -0.041]);
 
+    // Keep distant Army Camp guards light; the local player receives the full finger rig.
+    if (!opts.withBackpack) {
+      box(palm, [0.105, 0.105, 0.045], boot, [0, -0.045, -0.01]);
+      capsule(palm, 0.014, 0.055, boot, [side * 0.055, -0.035, -0.01]);
+      return;
+    }
+
     const fingerXs = [-0.043, -0.022, 0, 0.022, 0.043];
     const lengths = [0.064, 0.078, 0.073, 0.063];
     fingerXs.forEach((fx, index) => {
@@ -173,18 +180,20 @@ export function createHumanoidRig(opts: {
     capsule(ankle, 0.048, 0.08, boot, [0, -0.045, 0]);
     box(ankle, [0.105, 0.11, 0.205], boot, [0, -0.105, -0.045]);
     box(ankle, [0.11, 0.035, 0.13], rubber, [0, -0.163, -0.07]);
-    // Five toes beneath the toe cap; hidden by a full boot shell in the tactical outfit.
-    const toeFan = new THREE.Group();
-    toeFan.position.set(0, -0.11, -0.13);
-    ankle.add(toeFan);
-    for (let i = 0; i < 5; i++) {
-      const spread = (i - 2) * 0.019;
-      const toe = new THREE.Group();
-      toe.position.set(spread, -0.012, -0.035);
-      toe.rotation.y = spread * 2.0;
-      toeFan.add(toe);
-      capsule(toe, 0.009, 0.035, boot, [0, -0.008, -0.025]);
-      box(toe, [0.012, 0.008, 0.012], nail, [0, -0.004, -0.046]);
+    // Five toe bones/nail plates are reserved for the close local-player rig.
+    if (opts.withBackpack) {
+      const toeFan = new THREE.Group();
+      toeFan.position.set(0, -0.11, -0.13);
+      ankle.add(toeFan);
+      for (let i = 0; i < 5; i++) {
+        const spread = (i - 2) * 0.019;
+        const toe = new THREE.Group();
+        toe.position.set(spread, -0.012, -0.035);
+        toe.rotation.y = spread * 2.0;
+        toeFan.add(toe);
+        capsule(toe, 0.009, 0.035, boot, [0, -0.008, -0.025]);
+        box(toe, [0.012, 0.008, 0.012], nail, [0, -0.004, -0.046]);
+      }
     }
     return hip;
   };
