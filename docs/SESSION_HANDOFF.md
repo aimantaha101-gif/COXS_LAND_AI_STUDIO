@@ -70,3 +70,10 @@ Read `AGENTS.md` before every coding task. Preserve the GLOBAL ULTRA-DETAIL STAN
 - Ping, kills and hunt counters remain unavailable until genuine data is connected.
 
 Resume from the current branch head, inspect these files before changing them, and never duplicate already-pushed implementation.
+
+
+### CI issue found and correction
+- Earlier CI reached typecheck successfully but failed one new unit test: LOW render output width was still being forced to at least 1920px.
+- Corrected `src/engine/render/displayResolution.ts` so LOW bypasses both the 1920 long-edge ratio floor and unconditional 1920 width floor; medium/high/ultra keep the prior HD policy.
+- Latest fix commit: `7d5397e000f3baa9b97fdb660f605d0d7642d5dc`.
+- Latest CI run was queued; first action tomorrow is inspect that run and fix any remaining failure.
