@@ -35,6 +35,7 @@ export class VehicleInteractionSystem {
   private readonly vehicles: AbandonedVehicleDef[];
   private readonly runtime = new Map<string, VehicleRuntime>();
   private currentVehicleId: string | null = null;
+  private pendingExitAnchor: { x: number; y: number; z: number } | null = null;
 
   constructor(vehicles: readonly AbandonedVehicleDef[]) {
     this.vehicles = [...vehicles].filter((v) => v.kind !== 'boat' && v.kind !== 'tank');
@@ -63,6 +64,10 @@ export class VehicleInteractionSystem {
 
   interact(x: number, z: number): VehicleActionResult {
     if (this.currentVehicleId) {
+      const currentDef = this.vehicles.find((vehicle) => vehicle.id === this.currentVehicleId);
+      if (currentDef && Math.hypot(currentDef.cx - x, currentDef.cz - z) > 8.5) this.currentVehicleId = null;
+    }
+    if (this.currentVehicleId) {
       const state = this.runtime.get(this.currentVehicleId);
       if (!state) { this.currentVehicleId = null; return { handled: false, message: '' }; }
       if (state.entered && !state.searched) {
@@ -71,6 +76,8 @@ export class VehicleInteractionSystem {
       }
       if (state.entered) {
         state.entered = false;
+        const vehicle = this.vehicles.find((item) => item.id === state.id);
+        if (vehicle) this.pendingExitAnchor = { x: vehicle.cx + 3.1, y: vehicle.baseY, z: vehicle.cz + 0.8 };
         this.currentVehicleId = null;
         return { handled: true, message: 'You exited the vehicle.', state: { ...state } };
       }
@@ -124,6 +131,21 @@ export class VehicleInteractionSystem {
       return { handled: true, message: 'Vehicle side window shattered.', state: { ...state } };
     }
     return { handled: true, message: 'All exposed vehicle windows are already broken.', state: { ...state } };
+  }
+
+  isInsideVehicle(): boolean {
+    return this.currentVehicleId !== null && this.runtime.get(this.currentVehicleId)?.entered === true;
+  }
+
+  consumePlayerAnchor(): { x: number; y: number; z: number } | null {
+    if (this.pendingExitAnchor) {
+      const anchor = this.pendingExitAnchor;
+      this.pendingExitAnchor = null;
+      return anchor;
+    }
+    if (!this.isInsideVehicle() || !this.currentVehicleId) return null;
+    const vehicle = this.vehicles.find((item) => item.id === this.currentVehicleId);
+    return vehicle ? { x: vehicle.cx, y: vehicle.baseY + 0.72, z: vehicle.cz - 0.15 } : null;
   }
 
   visualStates(): VehicleVisualState[] {
