@@ -10,9 +10,10 @@ export type VoicePrivacyState = {
 };
 
 export function createVoicePrivacyState(localUserId: string): VoicePrivacyState {
+  const local = { id: localUserId, teamId: 'unassigned', micEnabled: false, allowEnemyVoice: false };
   return {
     localUserId,
-    users: new Map(),
+    users: new Map([[localUserId, local]]),
     muted: new Set(),
     blocked: new Set(),
     reported: new Set(),
@@ -64,4 +65,11 @@ export function canHearVoice(state: VoicePrivacyState, speakerId: string): boole
 export function micStatus(state: VoicePrivacyState, userId: string): 'unknown' | 'on' | 'off' {
   const user = state.users.get(userId);
   return !user ? 'unknown' : user.micEnabled ? 'on' : 'off';
+}
+
+
+/** Microphone transmission is allowed only after explicit ON, OS permission and authenticated session. */
+export function canTransmitVoice(state: VoicePrivacyState, permissionGranted: boolean, authenticatedSession: boolean): boolean {
+  const local = state.users.get(state.localUserId);
+  return Boolean(local && local.micEnabled && permissionGranted && authenticatedSession);
 }
