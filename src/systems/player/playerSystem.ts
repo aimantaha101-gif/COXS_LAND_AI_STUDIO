@@ -90,6 +90,27 @@ export function resolveCircleCollisions(
  * vehicles, and bridge guard rails. Enforces vertical bounds so tall walls cannot be jumped over
  * or clipped underneath.
  */
+/**
+ * Conservative multi-point foot contact sampling. Sampling the centre plus four points
+ * around the capsule footprint prevents the player root from sinking into narrow ridges
+ * when crossing uneven terrain. The WorldQuery remains the single source of truth.
+ */
+export function sampleFootContactHeight(
+  world: WorldQuery,
+  x: number,
+  z: number,
+  radius = PLAYER_CONFIG.radius * 0.72,
+): number {
+  const r = Math.max(0.05, radius);
+  return Math.max(
+    world.heightAt(x, z),
+    world.heightAt(x + r, z),
+    world.heightAt(x - r, z),
+    world.heightAt(x, z + r),
+    world.heightAt(x, z - r),
+  );
+}
+
 export function resolveBoxCollisions(
   position: Vec3,
   playerRadius: number,
@@ -323,7 +344,7 @@ export class PlayerSystem implements GameSystem, SaveSection {
 
     const prevX = pos.x;
     const prevZ = pos.z;
-    const prevGroundY = this.world.heightAt(prevX, prevZ);
+    const prevGroundY = sampleFootContactHeight(this.world, prevX, prevZ);
 
     pos.x += vel.x * dt;
     pos.y += vel.y * dt;
@@ -331,7 +352,7 @@ export class PlayerSystem implements GameSystem, SaveSection {
 
     // Slope-aware mountain climbing guard: prevent penetrating or teleport-climbing overly steep cliffs.
     if (!inWater) {
-      const nextGroundY = this.world.heightAt(pos.x, pos.z);
+      const nextGroundY = sampleFootContactHeight(this.world, pos.x, pos.z);
       const stepDist = Math.hypot(pos.x - prevX, pos.z - prevZ);
       if (stepDist > 1e-4 && nextGroundY > prevGroundY) {
         const moveSlope = (nextGroundY - prevGroundY) / stepDist;
@@ -391,7 +412,7 @@ export class PlayerSystem implements GameSystem, SaveSection {
     // Robust ground contact + smooth downhill adherence (prevents terrain penetration & jittering).
     const nowInWater = this.world.isWater(pos.x, pos.z);
     if (!nowInWater) {
-      const groundY = this.world.heightAt(pos.x, pos.z);
+      const groundY = sampleFootContactHeight(this.world, pos.x, pos.z);
       const gap = pos.y - groundY;
       if (gap <= 0) {
         if (!rt.grounded && vel.y < -1.0) {
