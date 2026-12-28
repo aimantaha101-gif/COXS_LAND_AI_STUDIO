@@ -30,10 +30,10 @@ export class BloodWoundScheduler{
   return Object.freeze({eventId:id,targetId:hit.targetId,bodyPart:hit.bodyPart,hitPoint:clone(hit.hitPoint),incomingDirection:normalize(hit.incomingDirection),profile,initialBurstCount:profile.burstParticles});
  }
  update(dtSeconds:number,targetPositions:ReadonlyMap<string,CombatVector3>):BloodDripEmission[]{
-  if(!Number.isFinite(dtSeconds)||dtSeconds<=0)return[];const dt=Math.min(dtSeconds,0.1),output:BloodDripEmission[]=[];
+  if(!Number.isFinite(dtSeconds)||dtSeconds<=0)return[];const emissionDt=Math.min(dtSeconds,0.1),output:BloodDripEmission[]=[];
   for(const [id,wound] of this.wounds){
    const target=targetPositions.get(wound.targetId);if(target&&validVector(target))wound.anchor={x:target.x+wound.offset.x,y:target.y+wound.offset.y,z:target.z+wound.offset.z};
-   wound.remaining=Math.max(0,wound.remaining-dt);wound.accumulator+=dt*wound.profile.dripRatePerSecond;
+   wound.remaining=Math.max(0,wound.remaining-dtSeconds);wound.accumulator+=emissionDt*wound.profile.dripRatePerSecond;
    while(wound.accumulator>=1&&output.length<MAX_DRIPS_PER_FRAME){
     wound.accumulator-=1;wound.sequence++;const seed=(wound.seed^Math.imul(wound.sequence,0x9e3779b1))>>>0;
     const jitterX=(random01(seed)-0.5)*0.22,jitterZ=(random01(seed+0x51ed270b)-0.5)*0.22;
