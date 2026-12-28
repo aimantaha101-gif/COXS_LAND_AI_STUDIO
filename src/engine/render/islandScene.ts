@@ -1044,38 +1044,113 @@ function buildSoftCloudCanopy(track: <T extends { dispose: () => void }>(item: T
 }
 
 function buildRainSystem(track: <T extends { dispose: () => void }>(item: T) => T): {
-  points: THREE.Points;
+  points: THREE.Group;
   update: (timeSec: number, rainIntensity: number) => void;
 } {
-  const count = 480;
-  const positions = new Float32Array(count * 3);
+  // Two complementary layers: fine distant droplets and short streaks close to camera.
+  // A fixed seed makes particle placement stable between launches and avoids visual popping.
+  const count = 720;
+  let seed = 0x51f15e;
+  const random = (): number => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const pointPositions = new Float32Array(count * 3);
+  const streakPositions = new Float32Array(count * 2 * 3);
+  const fallSpeeds = new Float32Array(count);
+  const driftX = new Float32Array(count);
+  const driftZ = new Float32Array(count);
+  const streakLengths = new Float32Array(count);
+
   for (let i = 0; i < count; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * 180;
-    positions[i * 3 + 1] = Math.random() * 55;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 180;
+    const x = (random() - 0.5) * 150;
+    const y = random() * 58;
+    const z = (random() - 0.5) * 150;
+    pointPositions[i * 3] = x;
+    pointPositions[i * 3 + 1] = y;
+    pointPositions[i * 3 + 2] = z;
+    fallSpeeds[i] = 22 + random() * 15;
+    driftX[i] = (random() - 0.5) * 2.2;
+    driftZ[i] = (random() - 0.5) * 2.2;
+    streakLengths[i] = 1.2 + random() * 2.6;
+    const j = i * 6;
+    streakPositions[j] = x;
+    streakPositions[j + 1] = y;
+    streakPositions[j + 2] = z;
+    streakPositions[j + 3] = x - driftX[i] * 0.045;
+    streakPositions[j + 4] = y - streakLengths[i];
+    streakPositions[j + 5] = z - driftZ[i] * 0.045;
   }
-  const geo = track(new THREE.BufferGeometry());
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const mat = track(new THREE.PointsMaterial({ color: 0xcbe4f2, size: 0.42, transparent: true, opacity: 0.6 }));
-  const points = new THREE.Points(geo, mat);
-  points.visible = false;
+
+  const pointGeo = track(new THREE.BufferGeometry());
+  pointGeo.setAttribute('position', new THREE.BufferAttribute(pointPositions, 3));
+  const pointMat = track(new THREE.PointsMaterial({
+    color: 0xd9efff, size: 0.19, transparent: true, opacity: 0.48,
+    depthWrite: false, sizeAttenuation: true,
+  }));
+  const droplets = new THREE.Points(pointGeo, pointMat);
+
+  const streakGeo = track(new THREE.BufferGeometry());
+  streakGeo.setAttribute('position', new THREE.BufferAttribute(streakPositions, 3));
+  const streakMat = track(new THREE.LineBasicMaterial({
+    color: 0xc6e4f5, transparent: true, opacity: 0.42, depthWrite: false,
+  }));
+  const streaks = new THREE.LineSegments(streakGeo, streakMat);
+
+  const group = new THREE.Group();
+  group.add(droplets, streaks);
+  group.visible = false;
+  let lastTime = 0;
+  let initialized = false;
 
   return {
-    points,
-    update(_timeSec: number, rainIntensity: number): void {
-      points.visible = rainIntensity > 0.04;
-      if (!points.visible) return;
-      mat.opacity = 0.25 + rainIntensity * 0.5;
-      for (let i = 0; i < count; i++) {
-        let y = positions[i * 3 + 1] - 1.25;
-        if (y < 0) y = 55;
-        positions[i * 3 + 1] = y;
+    points: group,
+    update(timeSec: number, rainIntensity: number): void {
+      group.visible = rainIntensity > 0.04;
+      if (!group.visible) {
+        initialized = false;
+        return;
       }
-      geo.attributes.position.needsUpdate = true;
+      const dt = initialized ? THREE.MathUtils.clamp(timeSec - lastTime, 0, 0.05) : 0;
+      lastTime = timeSec;
+      initialized = true;
+      const intensity = THREE.MathUtils.clamp(rainIntensity, 0, 1);
+      pointMat.opacity = 0.22 + intensity * 0.48;
+      streakMat.opacity = 0.16 + intensity * 0.48;
+      streakMat.color.setRGB(0.72 + intensity * 0.12, 0.84 + intensity * 0.10, 0.94 + intensity * 0.06);
+
+      for (let i = 0; i < count; i++) {
+        const px = i * 3;
+        const sx = i * 6;
+        let x = pointPositions[px] + driftX[i] * dt * (0.35 + intensity);
+        let y = pointPositions[px + 1] - fallSpeeds[i] * dt * (0.55 + intensity * 0.65);
+        let z = pointPositions[px + 2] + driftZ[i] * dt * (0.35 + intensity);
+
+        // Recycle only after a droplet crosses the lower camera volume; keep its horizontal
+        // location local to the player-following emitter to avoid distant rain popping.
+        if (y < -3) {
+          x = (random() - 0.5) * 150;
+          y = 48 + random() * 14;
+          z = (random() - 0.5) * 150;
+        }
+        pointPositions[px] = x;
+        pointPositions[px + 1] = y;
+        pointPositions[px + 2] = z;
+
+        streakPositions[sx] = x;
+        streakPositions[sx + 1] = y;
+        streakPositions[sx + 2] = z;
+        streakPositions[sx + 3] = x - driftX[i] * 0.045;
+        streakPositions[sx + 4] = y - streakLengths[i] * (0.55 + intensity * 0.45);
+        streakPositions[sx + 5] = z - driftZ[i] * 0.045;
+      }
+      pointGeo.attributes.position.needsUpdate = true;
+      streakGeo.attributes.position.needsUpdate = true;
+      pointGeo.computeBoundingSphere();
+      streakGeo.computeBoundingSphere();
     },
   };
 }
-
 
 
 function buildSkyDome(track: <T extends { dispose: () => void }>(item: T) => T): {
