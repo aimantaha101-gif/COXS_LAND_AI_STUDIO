@@ -150,6 +150,6 @@ Added:
 Important: profile and rig-pose foundation only. The live authoritative hit event producer is not yet connected to actual player/enemy/bot rig instances. Authored animation clips and in-game visual validation remain pending. Do not call Phase 4 fully runtime-integrated.
 
 Latest known code commit: `4ec12e2c5e2314c67bddda3d54d091498cdc4c3e`.
-CI run `52401017831` for the preceding rig commit was still in progress when last checked; verify latest Actions after the subsequent intensity fix.
+CI run `52401050953` for code commit `4ec12e2c5e2314c67bddda3d54d091498cdc4c3e` passed Type Check, Unit Tests and Production Build. Later documentation commits have separate Actions runs and must be checked independently.
 
 Next: complete Phase 4 runtime integration, then phases 5–10 in order. Only after Phase 10, implement the saved audio/menu/TESLA AIR BANGLADESH aircraft/rear-ramp/jump/altitude/manual Bangladesh-flag parachute/no-auto-deploy hard-landing specification in SESSION_HANDOFF.md.
