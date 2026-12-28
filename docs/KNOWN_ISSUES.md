@@ -10,5 +10,5 @@
 8. The articulated humanoid is procedural geometry, not a production high-poly weighted character. Finger/toe details and procedural gait need visual inspection; tactical boots cover much of the toe geometry.
 9. Final character animation clips, hand/foot IK, weapon reload/aim/recoil animation, complete vehicle physics and several 3D AI/loot visuals remain outstanding.
 10. The audio registry deliberately marks expected audio events missing until actual audio files are extracted, mapped and verified.
-11. The GitHub Actions CI workflow has been added. The first run failed during Node setup due an npm cache configuration with no lockfile; the corrected run is being checked.
+11. The GitHub Actions CI workflow has been added. After correcting the no-lockfile npm cache setting, GitHub Actions has passed typecheck, unit tests and production build on the current code changes. Physical Android/device verification remains outstanding.
 12. A full quality gate requires typecheck, tests, production build, browser visual review and real Android device testing.
