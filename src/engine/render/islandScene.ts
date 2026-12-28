@@ -31,6 +31,7 @@ import type {
   StreetPropDef,
 } from '../../systems/world/worldStructures.ts';
 import { createHumanoidRig, type HumanoidRig } from './humanoidMesh.ts';
+import { createMilitaryTransportAircraft } from './aircraftModels.ts';
 import { createRealisticRoadMaterial } from './realisticRoadSystem.ts';
 import { createWeatherSurfaceSystem } from './weatherSurface.ts';
 import {
@@ -1414,6 +1415,12 @@ export function createIslandScene(
   supportsVertexTextures = true,
 ): IslandSceneHandle {
   const group = new THREE.Group();
+  // Match deployment transport: a distinct airborne military aircraft, never reused as an airport passenger jet.
+  const deploymentAircraft = createMilitaryTransportAircraft();
+  deploymentAircraft.name = 'match-deployment-transport';
+  deploymentAircraft.position.set(-620, 118, -42);
+  deploymentAircraft.rotation.y = Math.PI * 0.5;
+  group.add(deploymentAircraft);
   const vehicleVisuals = new Map<string, THREE.Group>();
   const wildlife = createWildlifeAndWreck(group, world);
   const disposables: Array<{ dispose: () => void }> = [];
@@ -1831,6 +1838,11 @@ export function createIslandScene(
       wind.uFoliageWetness.value = Math.max(weatherSurface.uniforms.uRainWetness.value, weatherSurface.uniforms.uGroundSaturation.value * 0.72);
 
       clouds.update(timeSec, lighting);
+      // Long, smooth flyover loop across the island; the aircraft remains well above terrain and scenery.
+      const flightProgress = (timeSec / 105) % 1;
+      deploymentAircraft.position.set(-620 + flightProgress * 1240, 118 + Math.sin(timeSec * 0.11) * 1.8, -42);
+      deploymentAircraft.rotation.y = Math.PI * 0.5;
+      deploymentAircraft.rotation.z = Math.sin(timeSec * 0.11) * 0.012;
       wildlife.update(timeSec);
       rain.update(timeSec, lighting.rainIntensity);
       if (playerPos) rain.points.position.set(playerPos.x, 0, playerPos.z);
@@ -1865,6 +1877,13 @@ export function createIslandScene(
       for (const entry of guardRigs.values()) entry.rig.dispose();
       guardRigs.clear();
       for (const d of disposables) d.dispose();
+      deploymentAircraft.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          for (const material of materials) material.dispose();
+        }
+      });
     },
   };
 }
