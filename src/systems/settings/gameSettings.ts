@@ -133,11 +133,11 @@ export const DEFAULT_CAMERA_SETTINGS: CameraSettings = {
 export const DEFAULT_CONTROLS_SETTINGS: MobileControlsSettings = {
   opacity: 0.92,
   layout: {
-    joystick: { xPct: 0.14, yPct: 0.78, scale: 1.0 },
-    use: { xPct: 0.70, yPct: 0.84, scale: 0.95 },
-    fire: { xPct: 0.79, yPct: 0.72, scale: 0.95 },
-    jump: { xPct: 0.82, yPct: 0.84, scale: 1.0 },
-    run: { xPct: 0.92, yPct: 0.82, scale: 1.0 },
+    joystick: { xPct: 0.13, yPct: 0.78, scale: 1.0 },
+    use: { xPct: 0.84, yPct: 0.60, scale: 0.90 },
+    fire: { xPct: 0.88, yPct: 0.78, scale: 1.12 },
+    jump: { xPct: 0.77, yPct: 0.82, scale: 0.98 },
+    run: { xPct: 0.18, yPct: 0.50, scale: 0.96 },
   },
 };
 
