@@ -95,3 +95,20 @@ Source audit:
 - `survivalTools.ts` already has remains records, timed shovel burial, and night hyena behaviors (hidden/prowling/investigating/scavenging/fleeing). `GameplayManager` seeds two hidden hyena records.
 - Existing hyenas flee when a living player is close and do not yet implement the requested corpse-attraction-to-player-attack loop.
 - Requested deer/monkey/elephant/fox/bear/tiger/tigress/hyena and bird species populations, habitats, full animal AI, detailed models/animations and integrated attacks remain pending. Extend current code; do not duplicate it.
+
+
+## Weapon Arsenal — foundation code committed (2026-12-29)
+Implemented:
+- 35 firearm identities and explicit firearm pool IDs; legacy melee/crossbow utility entries remain excluded from match gun selection.
+- Deterministic seeded 15–20 firearm selection with all six weapon classes represented.
+- GameplayManager now stores the match-specific weapon pool and selects starter pistol/rifle from that pool.
+- Per-firearm detailed visual specifications for silhouette, receiver, furniture, sight, material finish and micro-details.
+- Automated tests authored for roster count/uniqueness, profile coverage, seed determinism, 100 match seeds, class coverage and bounds.
+- Asset manifest created.
+
+Pending/unverified:
+- Latest CI must be checked; no success claim yet.
+- Loot spawn pipeline is not yet connected to match pool.
+- Final licensed 3D models, PBR textures, moving-part/handling/ADS animations, weapon-specific sound and VFX are not integrated.
+- Full projectile/hit/damage resolution has not been verified.
+- Google AI Studio Preview and physical-device testing not performed.
