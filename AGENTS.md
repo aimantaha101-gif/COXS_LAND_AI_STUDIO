@@ -145,3 +145,13 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Bangladesh bus liveries requested: HANIF, SAUDIA, BIPUL and BRTC. Do not use generic buses with only a name decal; model believable operator-specific body proportions, window layout, colors and graphics. Use references and avoid claiming exact replicas without verified reference assets/rights.
 - Vehicle interiors, doors, destructible windows, entry collision and searchable loot containers are pending until implemented as working gameplay, not just exterior meshes.
 - Preserve the Global Ultra-Detail Standard above and keep all future work mobile-optimized.
+
+
+## Aircraft and Bangladesh vehicle progress (2026-12-29)
+
+- Added `src/engine/render/aircraftModels.ts` with reusable procedural commercial-airliner and military-transport exterior builders. These models are geometry/material foundations; they are NOT yet instantiated in the live scene, connected to airport stands/runway, or wired to a match flight route.
+- Upgraded `buildCompositeVehicle` in `src/engine/render/islandScene.ts`: buses now use separate side window panes/pillars, front/rear glazing, visible cockpit and passenger seats, steering wheel, roof AC detail, multiple axle wheels, lights and an operator livery texture; cars/jeeps have separate windows, cabin seating, dashboard and steering wheel.
+- World vehicle definitions now include named HANIF, SAUDIA, BIPUL and BRTC bus operators. These are stylized in-game representations, not verified exact licensed replicas.
+- Important unresolved map blocker: current `worldStructures.ts` and `mapCoordinates.ts` contain no Cox's Bazar Airport/runway/terminal definition or confirmed airport coordinates. Do not guess placement coordinates. Airport aircraft placement requires the confirmed airport anchor/runway geometry.
+- Important unresolved gameplay blocker: vehicle windows/doors are still visual meshes; there is not yet an integrated damageable-glass state, door hinge interaction, enterable vehicle collision/interior navigation or vehicle loot search flow. Do not describe these as completed until implemented and tested.
+- Match aircraft flight route, player jump/freefall/parachute sequence and aircraft deployment integration also remain pending. The aircraft builder alone does not constitute a working deployment system.
