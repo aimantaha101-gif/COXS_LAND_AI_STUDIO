@@ -5,7 +5,7 @@ import { MatchClock, type LightingSnapshot } from '../match/matchClock.ts';
 import { evaluateTeamVictory, type MatchOutcome, type TeamStandingInput } from '../match/teamVictory.ts';
 import { ArmyCampRaidSystem } from './armyCampRaid.ts';
 import { SurvivalToolsSystem } from './survivalTools.ts';
-import { createWeaponState, findWeapon, WEAPON_CATALOG, type WeaponDef, type WeaponInstanceState } from './weaponCatalog.ts';
+import { createWeaponState, findWeapon, type WeaponDef, type WeaponInstanceState } from './weaponCatalog.ts';
 import { selectMatchWeaponPool } from './matchWeaponPool.ts';
 import { VehicleInteractionSystem, type VehicleVisualState } from './vehicleInteraction.ts';
 import type { AbandonedVehicleDef } from '../world/worldStructures.ts';
