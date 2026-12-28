@@ -2,6 +2,7 @@
 // Preserves the public API consumed by renderer.ts and islandScene.ts.
 // This is a game-ready procedural proxy; replace with a weighted GLB for close-up realism.
 import * as THREE from 'three';
+import { sampleHitReactionEnvelope, type HitReactionProfile } from '../../systems/combat/hitReactionProfiles.ts';
 
 export type HumanoidRig = {
   group: THREE.Group;
@@ -12,6 +13,8 @@ export type HumanoidRig = {
   rightLeg: THREE.Group;
   leftArm: THREE.Group;
   rightArm: THREE.Group;
+  headPivot: THREE.Group;
+  setHitReaction: (profile: HitReactionProfile | null, elapsedSeconds: number) => void;
   setStride: (timeSec: number, speedNorm: number, aimRaised?: boolean) => void;
   setMuzzleFlash: (visible: boolean) => void;
   dispose: () => void;
@@ -94,14 +97,18 @@ export function createHumanoidRig(opts: {
     }
   }
 
-  // Neck/head/helmet and simple facial planes.
-  capsule(group, 0.065, 0.075, skin, [0, 1.48, 0]);
-  sphere(group, 0.132, skin, [0, 1.62, 0], 0.9, 1.08, 0.88);
-  sphere(group, 0.151, helmet, [0, 1.665, 0.012], 1.02, 0.62, 0.98);
-  box(group, [0.235, 0.068, 0.105], visorMat, [0, 1.62, -0.112]);
-  box(group, [0.15, 0.025, 0.035], boot, [0, 1.535, -0.118]);
+  // Independent head/neck pivot allows a readable hit flinch without rotating the whole body.
+  const headPivot = new THREE.Group();
+  headPivot.name = 'headHitReactionPivot';
+  headPivot.position.set(0, 1.48, 0);
+  group.add(headPivot);
+  capsule(headPivot, 0.065, 0.075, skin, [0, 0, 0]);
+  sphere(headPivot, 0.132, skin, [0, 0.14, 0], 0.9, 1.08, 0.88);
+  sphere(headPivot, 0.151, helmet, [0, 0.185, 0.012], 1.02, 0.62, 0.98);
+  box(headPivot, [0.235, 0.068, 0.105], visorMat, [0, 0.14, -0.112]);
+  box(headPivot, [0.15, 0.025, 0.035], boot, [0, 0.055, -0.118]);
   for (const side of [-1, 1]) {
-    sphere(group, 0.04, helmet, [side * 0.14, 1.61, 0.005], 0.72, 1.1, 0.8);
+    sphere(headPivot, 0.04, helmet, [side * 0.14, 0.13, 0.005], 0.72, 1.1, 0.8);
   }
 
   // Hands: palm, then five independent finger chains with three phalanges and nail plates.
@@ -246,7 +253,21 @@ export function createHumanoidRig(opts: {
   }
 
   const rig: HumanoidRig = {
-    group, bodyMat: suit, visorMat, muzzleFlash, leftLeg, rightLeg, leftArm, rightArm,
+    group, bodyMat: suit, visorMat, muzzleFlash, leftLeg, rightLeg, leftArm, rightArm, headPivot,
+    setHitReaction(profile: HitReactionProfile | null, elapsedSeconds: number): void {
+      const envelope = profile ? sampleHitReactionEnvelope(profile, elapsedSeconds) : 0;
+      const weight = envelope * (profile?.intensity ?? 0);
+      headPivot.rotation.x = profile ? profile.headPitch * weight : 0;
+      headPivot.rotation.y = profile ? profile.headYaw * weight : 0;
+      leftArm.rotation.x += profile ? profile.leftArmPitch * weight : 0;
+      rightArm.rotation.x += profile ? profile.rightArmPitch * weight : 0;
+      leftArm.rotation.z += profile ? profile.leftArmRoll * weight : 0;
+      rightArm.rotation.z += profile ? profile.rightArmRoll * weight : 0;
+      leftLeg.rotation.x += profile ? profile.leftLegPitch * weight : 0;
+      rightLeg.rotation.x += profile ? profile.rightLegPitch * weight : 0;
+      group.rotation.x = profile ? profile.torsoPitch * weight : 0;
+      group.rotation.z += profile ? profile.torsoRoll * weight : 0;
+    },
     setStride(timeSec: number, speedNorm: number, aimRaised = false): void {
       const speed = THREE.MathUtils.clamp(speedNorm, 0, 1);
       const moving = speed > 0.035;
