@@ -364,7 +364,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       }
 
       const lighting = gameplay.getLighting();
-      const postRainDamp = lighting.progress >= 0.48 && lighting.progress < 0.56;
+      const postRainDamp = lighting.progress >= 0.48 && lighting.progress < 0.62;
       const groundRainSoaked = lighting.rainIntensity > 0.12 || postRainDamp;
 
       // Surface-aware footsteps (all 8 surfaces mapped cleanly via audioRegistry).
@@ -383,7 +383,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
           if (player.moveState === 'swim' || surf === 'river' || surf === 'shallowWater' || surf === 'deepWater') {
             surfaceAudio = 'water';
           } else if (surf === 'beach') {
-            surfaceAudio = py < SEA_LEVEL + 0.55 ? 'wetSand' : 'drySand';
+            surfaceAudio = py < SEA_LEVEL + 0.55 || groundRainSoaked ? 'wetSand' : 'drySand';
           } else if (distRiver < 16 && py < RIVER_LEVEL + 0.7) {
             surfaceAudio = 'mud';
           } else if (groundRainSoaked && (surf === 'grass' || surf === 'forest' || surf === 'hill')) {
