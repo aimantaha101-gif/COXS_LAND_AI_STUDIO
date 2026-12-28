@@ -211,7 +211,9 @@ function buildTerrainMesh(
   track: <T extends { dispose: () => void }>(item: T) => T,
 ): THREE.Mesh {
   const size = 1040;
-  const segments = 192;
+  // 256 subdivisions provide ~4.06m terrain cells (vs 5.42m at 192),
+  // materially improving ridge silhouettes and foot-contact visual fidelity without an excessive mobile vertex budget.
+  const segments = 256;
   const geo = track(new THREE.PlaneGeometry(size, size, segments, segments));
   geo.rotateX(-Math.PI / 2);
 
@@ -241,8 +243,16 @@ function buildTerrainMesh(
 
     const surface = world.surfaceAt(x, z);
     const slope = world.slopeAt(x, z);
-    const macro = Math.sin(x * 0.045) * Math.cos(z * 0.05) * 0.032;
-    const micro = Math.sin(x * 0.21 + z * 0.17) * 0.016;
+    // World-space multi-frequency color breakup avoids broad, uniform terrain patches.
+    // Keep variation deterministic and low amplitude so it reads as natural soil, not camouflage noise.
+    const macro = (
+      Math.sin(x * 0.021 + Math.cos(z * 0.013) * 1.7) *
+      Math.cos(z * 0.024 - Math.sin(x * 0.017) * 1.3)
+    ) * 0.055;
+    const medium = Math.sin(x * 0.083 + z * 0.061) * Math.cos(z * 0.071 - x * 0.047) * 0.026;
+    const micro = Math.sin(x * 0.21 + z * 0.17) * 0.014 + Math.sin(x * 0.37 - z * 0.29) * 0.008;
+    const strata = Math.sin(y * 0.82 + x * 0.018 - z * 0.014) * 0.018;
+    const slopeExposure = THREE.MathUtils.clamp((slope - 0.22) / 0.9, 0, 1);
 
     if (surface === 'campPad') c.copy(campPad);
     else if (surface === 'road') c.copy(roadShoulder);
@@ -257,11 +267,15 @@ function buildTerrainMesh(
     else if (surface === 'forest') c.lerpColors(lushGrass, forestFloor, 0.58);
     else c.lerpColors(coastGrass, lushGrass, THREE.MathUtils.clamp((y - 2.6) / 9.5, 0, 1));
 
-    if (slope > 0.34 && y > 2.0 && surface !== 'road' && surface !== 'campPad') {
-      c.lerp(rockGray, THREE.MathUtils.clamp((slope - 0.34) / 0.36, 0, 0.8));
+    if (slope > 0.28 && y > 2.0 && surface !== 'road' && surface !== 'campPad') {
+      // Exposed convex slopes reveal mineral soil/rock; sheltered slopes retain more vegetation.
+      c.lerp(rockGray, slopeExposure * THREE.MathUtils.clamp((y - 3.0) / 24, 0.08, 0.72));
     }
+    if (surface === 'hill' || surface === 'rock') c.offsetHSL(0, -0.025, strata);
 
-    c.offsetHSL(0, 0, macro + micro);
+    // Subtle elevation-aware tonal separation makes ridges, shoulders and hollows readable at distance.
+    const elevationShade = THREE.MathUtils.clamp((y - 3.0) / 42, -0.18, 0.18) * 0.11;
+    c.offsetHSL(0, 0, macro + medium + micro + elevationShade);
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
     colors[i * 3 + 2] = c.b;
