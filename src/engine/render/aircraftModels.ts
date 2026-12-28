@@ -62,6 +62,17 @@ export function createCommercialAircraft(finish: AircraftFinish = {}): THREE.Gro
     add(intake, side * 7.0, 3.55, 2.02);
     const spinner = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), metal);
     add(spinner, side * 7.0, 3.55, 2.08);
+    const intakeLip = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.075, 10, 32), metal);
+    intakeLip.rotation.x = Math.PI / 2;
+    add(intakeLip, side * 7.0, 3.55, 2.055);
+    // Twelve individually modeled swept fan blades give the turbofan intake a visible rotor face.
+    for (let blade = 0; blade < 12; blade++) {
+      const angle = (blade / 12) * Math.PI * 2;
+      const fanBlade = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.52, 0.045), metal);
+      fanBlade.position.set(side * 7.0 + Math.cos(angle) * 0.39, 3.55 + Math.sin(angle) * 0.39, 2.075);
+      fanBlade.rotation.z = angle + 0.24;
+      root.add(fanBlade);
+    }
     const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.72, 1.5), metal);
     add(pylon, side * 7.0, 4.02, -0.1);
     // Wingtip navigation lights.
@@ -108,6 +119,18 @@ export function createCommercialAircraft(finish: AircraftFinish = {}): THREE.Gro
   for (const side of [-1, 1]) {
     strut(side * 3.1, 1.35, -3.2, 2.7);
     for (const z of [-4.05, -2.35]) wheel(side * 3.1, 0.48, z, 0.62);
+  }
+  // Reinforced wing-root fairings and maintenance access panels.
+  for (const side of [-1, 1]) {
+    const fairing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 4.8), accent);
+    fairing.position.set(side * 2.7, 4.82, -0.5);
+    fairing.rotation.y = side * -0.08;
+    root.add(fairing);
+    for (const z of [-7.5, -5.5, -3.5]) {
+      const access = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.025, 0.46), metal);
+      access.position.set(side * 3.0, 4.77, z);
+      root.add(access);
+    }
   }
   // Belly antennae, static wicks and subtle service panels.
   for (const z of [-9, -4, 2, 7]) {
