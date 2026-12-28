@@ -329,8 +329,13 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
 
     const beachLift = landMask * 2.65;
     const roll = fbm(x * 0.0062, z * 0.0062, this.seedNum + 53, 4);
-    const detail = (fbm(x * 0.022, z * 0.022, this.seedNum + 97, 3) - 0.5) * 1.15;
     const inlandMask = smoothstep(0.14, 0.48, 1 - dist);
+    // Multi-scale, deterministic natural relief: broad undulations, secondary ridges and
+    // fine walkable ground breakup. Keep amplitudes conservative so the terrain remains traversable.
+    const reliefBroad = (fbm(x * 0.012, z * 0.012, this.seedNum + 97, 4) - 0.5) * 2.0;
+    const reliefMedium = (fbm(x * 0.034, z * 0.034, this.seedNum + 127, 3) - 0.5) * 1.05;
+    const reliefFine = (fbm(x * 0.072, z * 0.072, this.seedNum + 163, 2) - 0.5) * 0.42;
+    const detail = (reliefBroad + reliefMedium + reliefFine) * inlandMask * riverHillSuppress;
     const hills = inlandMask * Math.pow(roll, 1.32) * 15.5 * riverHillSuppress;
 
     // Gentle walkable western highland hill flanking the jungle valley.
@@ -357,7 +362,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     const nwMassif = nwEnv * (12.0 + Math.pow(nwRidgeNoise, 1.4) * 18.0) * riverHillSuppress;
 
     const seabed = -8.8 * (1 - shelf) - 1.9 * (shelf * (1 - landMask));
-    let h = seabed + beachLift + hills + ridge + sitakundaMassif + nwMassif + detail * inlandMask * riverHillSuppress;
+    let h = seabed + beachLift + hills + ridge + sitakundaMassif + nwMassif + detail;
 
     // Gently level the Cox's Bazar coastal district strip so mid-rise hotels, roads & Dolphin Mor sit cleanly.
     if (x >= -225 && x <= -70 && z >= 42 && z <= 176) {
