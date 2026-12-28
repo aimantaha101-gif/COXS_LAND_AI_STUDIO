@@ -10,9 +10,9 @@ export function MapOverlay({ playerX, playerZ }: Props) {
   const player = worldToMap({ x: playerX, z: playerZ }, CURRENT_MAP_VIEWPORT, size);
   const pois = CURRENT_MAP_POIS.map((p) => ({ ...p, point: worldToMap(p, CURRENT_MAP_VIEWPORT, size) }));
   const panelStyle: CSSProperties = {
-    position: 'fixed', top: 14, right: 14, zIndex: 30, width: 164,
+    position: 'fixed', top: 'max(10px, env(safe-area-inset-top))', left: 'max(10px, env(safe-area-inset-left))', zIndex: 9, width: 112,
     padding: 7, borderRadius: 12, color: '#f4f7f4',
-    background: 'rgba(8,18,22,.82)', border: '1px solid rgba(205,225,218,.35)',
+    background: 'rgba(8,18,22,.72)', border: '1px solid rgba(205,225,218,.35)',
     boxShadow: '0 6px 22px rgba(0,0,0,.35)', font: '11px/1.35 system-ui,sans-serif',
   };
   const mapSvg = (large: boolean) => (
@@ -46,7 +46,7 @@ export function MapOverlay({ playerX, playerZ }: Props) {
         <button type="button" onClick={() => setExpanded(true)} style={{ width: '100%', border: 0, background: 'transparent', color: 'inherit', padding: 0, cursor: 'pointer' }}>
           {mapSvg(false)}
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 2px 0' }}>
-            <strong>MAP</strong><span>OPEN FULL MAP ↗</span>
+            <strong>MAP</strong><span>OPEN ↗</span>
           </div>
         </button>
       </div>
