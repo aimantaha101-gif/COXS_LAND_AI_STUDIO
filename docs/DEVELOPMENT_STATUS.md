@@ -115,3 +115,9 @@ Pending/unverified:
 
 
 Additional source added: `src/systems/gameplay/weaponHandlingProfiles.ts` contains individual 35-weapon fire-mode/ADS/recoil/equip/animation/audio-event contracts. Actual animation clips and recorded audio remain pending. Test coverage added for all 35 handling profiles.
+
+
+### Verification update (2026-12-29)
+- GitHub Actions run #200 for source/test commit `fdc37fc379eeca75b2aa85864e36110b6e230245` completed successfully: Type-check, Unit tests, and Production build all passed.
+- Later commits after that are documentation-only updates. Their own CI runs were still in progress at the last check.
+- No Google AI Studio Preview or physical mobile visual/functional verification has been performed.
