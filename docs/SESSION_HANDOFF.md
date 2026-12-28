@@ -77,3 +77,9 @@ Resume from the current branch head, inspect these files before changing them, a
 - Corrected `src/engine/render/displayResolution.ts` so LOW bypasses both the 1920 long-edge ratio floor and unconditional 1920 width floor; medium/high/ultra keep the prior HD policy.
 - Latest fix commit: `7d5397e000f3baa9b97fdb660f605d0d7642d5dc`.
 - Latest CI run was queued; first action tomorrow is inspect that run and fix any remaining failure.
+
+
+### Latest validation update
+- CI on `7d5397e000f3baa9b97fdb660f605d0d7642d5dc` completed successfully: Type-check, Unit tests, Production build all passed.
+- The subsequent device-memory default commit `907a2d7cbabfa82642bfdb2eee006936228197d3` was queued for CI; check this newer run before continuing.
+- Fresh install default quality: LOW for reported device memory <=3 GB, MEDIUM for unknown/standard, HIGH for >=6 GB. A saved user-selected preset overrides the device default.
