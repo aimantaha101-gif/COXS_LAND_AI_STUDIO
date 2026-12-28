@@ -683,7 +683,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 4. Broadleaf tropical trees (Mango, Jackfruit, Rain Tree, Koroi, Arjun).
-    for (let i = 0; i < 4200 && broadleaf.length < 260; i++) {
+    for (let i = 0; i < 7200 && broadleaf.length < 360; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -691,7 +691,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       if (h < 2.6 || h > 25.5 || this.slopeAt(x, z) > 0.52) continue;
       const forestDensity = mountainForestDensityAt(x, z);
       if (forestDensity < 0.2 && rand() > 0.12) continue;
-      if (!hasSpacing(x, z, forestDensity > 0.62 ? 5.8 : 7.6)) continue;
+      if (!hasSpacing(x, z, forestDensity > 0.72 ? 4.9 : forestDensity > 0.42 ? 6.0 : 7.2)) continue;
       const prop = makeProp(x, h - 0.2, z, rand, 0.82, 1.44, 0.05);
       broadleaf.push(prop);
       trees.push(prop);
@@ -719,7 +719,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 6. Iconic Banyan (Bot) trees & Bamboo (Baash) clumps.
-    for (let i = 0; i < 240 && banyans.length < 14; i++) {
+    for (let i = 0; i < 420 && banyans.length < 22; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -732,13 +732,13 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       obstacles.push({ x, z, radius: 1.05 * prop.scale });
     }
 
-    for (let i = 0; i < 360 && bamboo.length < 28; i++) {
+    for (let i = 0; i < 760 && bamboo.length < 48; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
       const h = this.terrainHeightAt(x, z);
       if (h < 2.2 || h > 13.0 || this.slopeAt(x, z) > 0.4) continue;
-      if (!hasSpacing(x, z, 9.0)) continue;
+      if (!hasSpacing(x, z, 7.2)) continue;
       const prop = makeProp(x, h - 0.14, z, rand, 0.85, 1.28, 0.05);
       bamboo.push(prop);
       trees.push(prop);
@@ -791,8 +791,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 9. Biome-accurate Bangladesh 54-species ground vegetation (denser grass blades, runners, sedges, ferns).
-    const targetVeg = 5600;
-    for (let i = 0; i < 36000 && vegetation.length < targetVeg; i++) {
+    const targetVeg = 7600;
+    for (let i = 0; i < 52000 && vegetation.length < targetVeg; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (this.isRoad(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) continue;
