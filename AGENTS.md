@@ -115,3 +115,16 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Keep puddle distribution irregular and restrained; avoid uniform glossy coating, oversized puddles, exaggerated mirror reflections or animated water that looks like flowing paint. Wetness should respond to the existing match-clock rain intensity and time.
 - Inspect road appearance in dry daylight, active rain, after-rain damp conditions, low-angle sunlight and night lighting. Do not claim visual completion without an actual rendered/device inspection.
 - Keep all road materials and effects mobile-friendly through shared PBR maps, controlled shader complexity, mipmaps, anisotropy limits and scalable quality settings.
+
+
+## Dynamic monsoon weather, wet ground, mud, footsteps and rain audio
+
+- Rain is a whole-world state, not only falling particle sprites. The match weather state must drive ground saturation, terrain albedo/roughness, asphalt wetness, foliage response, puddles, mud and ambience together.
+- Soil and low-lying ground progressively darken and become saturated during rain. Mud appears in irregular lowland patches and natural depressions; puddles are shallow, broken up, non-uniform and reflective without turning the terrain into a mirror.
+- Ground retains moisture after rain stops. Use a gradual drying reservoir influenced by wind, exposure and elapsed time; never snap immediately from wet to dry.
+- Rainy movement must produce subtle wet-footstep/mud splash visuals and a distinct damp squelch sound. Footstep effects should be stride-paced, grounded at terrain height and stop when the player is idle, swimming or airborne.
+- Rain ambience should respond smoothly to rain intensity and wind, with mobile-safe audio and graceful fallback when browser audio is unavailable or not yet unlocked by a user gesture.
+- After a shower, clouds and overcast lighting should linger while the terrain remains damp and dries gradually. Preserve clear, cloudy, rainy and post-rain visual differences.
+- Wet foliage should darken subtly, leaves should carry restrained highlights and occasional droplets, and forest floor litter/moss should become damp without changing species colors unnaturally.
+- Do not represent mud by making all terrain uniformly brown or all surfaces glossy. Use height, slope, drainage/depression masks, surface type and irregular noise to localize effects.
+- Verify dry, active-rain, post-rain, forest, road, beach, night and mobile-performance cases in the running game before declaring the feature complete.
