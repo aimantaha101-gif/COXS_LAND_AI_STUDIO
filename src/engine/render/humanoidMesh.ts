@@ -256,7 +256,7 @@ export function createHumanoidRig(opts: {
     group, bodyMat: suit, visorMat, muzzleFlash, leftLeg, rightLeg, leftArm, rightArm, headPivot,
     setHitReaction(profile: HitReactionProfile | null, elapsedSeconds: number): void {
       const envelope = profile ? sampleHitReactionEnvelope(profile, elapsedSeconds) : 0;
-      const weight = envelope * (profile?.intensity ?? 0);
+      const weight = envelope;
       headPivot.rotation.x = profile ? profile.headPitch * weight : 0;
       headPivot.rotation.y = profile ? profile.headYaw * weight : 0;
       leftArm.rotation.x += profile ? profile.leftArmPitch * weight : 0;
