@@ -8,6 +8,7 @@ import { SurvivalToolsSystem } from './survivalTools.ts';
 import { createWeaponState, findWeapon, WEAPON_CATALOG, type WeaponInstanceState } from './weaponCatalog.ts';
 
 export type LocalVitals = {
+  health: number; // 0..100
   hunger: number; // 0..100
   thirst: number; // 0..100
   stamina: number; // 0..100
@@ -26,7 +27,7 @@ export class GameplayManager implements GameSystem {
   readonly clock: MatchClock;
   readonly tools: SurvivalToolsSystem;
   readonly armyCamp: ArmyCampRaidSystem;
-  readonly vitals: LocalVitals = { hunger: 100, thirst: 100, stamina: 100 };
+  readonly vitals: LocalVitals = { health: 100, hunger: 100, thirst: 100, stamina: 100 };
 
   loadout: WeaponInstanceState[] = [];
   activeSlot = 0;
@@ -58,6 +59,21 @@ export class GameplayManager implements GameSystem {
       { id: 'hyena-1', x: 60, z: -25, state: 'hidden', targetRemainsId: null },
       { id: 'hyena-2', x: -55, z: -40, state: 'hidden', targetRemainsId: null },
     );
+  }
+
+  damagePlayer(amount: number): number {
+    if (!Number.isFinite(amount) || amount <= 0 || this.vitals.health <= 0) return 0;
+    const before = this.vitals.health;
+    this.vitals.health = Math.max(0, before - amount);
+    if (this.vitals.health === 0) this.setFeedback('Player down — respawn system required.');
+    return before - this.vitals.health;
+  }
+
+  healPlayer(amount: number): number {
+    if (!Number.isFinite(amount) || amount <= 0 || this.vitals.health <= 0) return 0;
+    const before = this.vitals.health;
+    this.vitals.health = Math.min(100, before + amount);
+    return this.vitals.health - before;
   }
 
   getActiveWeapon(): { state: WeaponInstanceState; name: string } | null {
@@ -190,6 +206,7 @@ export class GameplayManager implements GameSystem {
       // Gentle survival hunger/thirst progression (~100 -> 0 over ~18 min if ignored).
       this.vitals.hunger = Math.max(0, this.vitals.hunger - dtSeconds * 0.09);
       this.vitals.thirst = Math.max(0, this.vitals.thirst - dtSeconds * 0.11);
+      if (this.vitals.hunger <= 0 || this.vitals.thirst <= 0) this.damagePlayer(dtSeconds * 1.5);
 
       // Stamina drains while swimming or running, recovers when idle/walking.
       if (info.moveState === 'swim') {
