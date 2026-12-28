@@ -6,6 +6,8 @@ import { evaluateTeamVictory, type MatchOutcome, type TeamStandingInput } from '
 import { ArmyCampRaidSystem } from './armyCampRaid.ts';
 import { SurvivalToolsSystem } from './survivalTools.ts';
 import { createWeaponState, findWeapon, WEAPON_CATALOG, type WeaponInstanceState } from './weaponCatalog.ts';
+import { VehicleInteractionSystem, type VehicleVisualState } from './vehicleInteraction.ts';
+import type { AbandonedVehicleDef } from '../world/worldStructures.ts';
 
 export type LocalVitals = {
   health: number; // 0..100
@@ -21,6 +23,7 @@ export type WorldEnvQuery = {
   isRoad: (x: number, z: number) => boolean;
   fishingZoneAt: (x: number, z: number) => 'nearShore' | 'reef' | 'deepSea' | 'islet' | null;
   armyCampCenter: { x: number; z: number };
+  vehicles?: readonly AbandonedVehicleDef[];
 };
 
 export class GameplayManager implements GameSystem {
@@ -28,6 +31,8 @@ export class GameplayManager implements GameSystem {
   readonly clock: MatchClock;
   readonly tools: SurvivalToolsSystem;
   readonly armyCamp: ArmyCampRaidSystem;
+  readonly vehicles: VehicleInteractionSystem;
+  readonly vehicleLoot: Array<{ id: string; count: number }> = [];
   readonly vitals: LocalVitals = { health: 100, hunger: 100, thirst: 100, stamina: 100, ep: 0 };
   /** One guaranteed starter injection; future hunting/crafting may replenish this inventory. */
   epInjectionCount = 1;
@@ -55,6 +60,7 @@ export class GameplayManager implements GameSystem {
     this.clock = new MatchClock(durationMinutes);
     this.tools = new SurvivalToolsSystem();
     this.armyCamp = new ArmyCampRaidSystem(env.armyCampCenter);
+    this.vehicles = new VehicleInteractionSystem(env.vehicles ?? []);
     this.getTeamStandings = getTeamStandings;
     this.getPlayerInfo = getPlayerInfo;
 
@@ -139,11 +145,29 @@ export class GameplayManager implements GameSystem {
     this.setFeedback(`Reloading ${def.name}…`);
   }
 
-  /** Single context action button: Fish near water/river, Dig on valid ground, or interact with Army Camp. */
+  getVehicleVisualStates(): VehicleVisualState[] {
+    return this.vehicles.visualStates();
+  }
+
+  damageVehicleWindow(x: number, z: number, forwardX: number, forwardZ: number): boolean {
+    const result = this.vehicles.damageNearestWindow(x, z, forwardX, forwardZ);
+    if (!result.handled) return false;
+    this.setFeedback(result.message);
+    return true;
+  }
+
+  /** Single context action: vehicle door/cabin first, then Army Camp, fishing or digging. */
   performContextAction(): void {
     const info = this.getPlayerInfo();
     if (!info) return;
     const { x, z } = info.pos;
+
+    const vehicleAction = this.vehicles.interact(x, z);
+    if (vehicleAction.handled) {
+      if (vehicleAction.loot) this.vehicleLoot.push(...vehicleAction.loot);
+      this.setFeedback(vehicleAction.message);
+      return;
+    }
 
     // 1. Army camp checkpoint & interior objectives.
     const distCamp = Math.hypot(x - this.armyCamp.center.x, z - this.armyCamp.center.z);
