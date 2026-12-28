@@ -241,3 +241,12 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Pool particles and decals, use shared materials/instancing, cap active wounds and marks, deduplicate network/prediction events, and scale effects by camera distance and quality profile.
 - Verify local player, enemy and bot behavior through shared contracts while preserving each rig's anatomy and animation. Do not claim runtime visuals until the actual renderer and gameplay event path are connected and visually inspected.
 - Preserve the GLOBAL ULTRA-DETAIL STANDARD in this file for the entire game. Future coding agents must read and retain it; quality applies to every system, not only the current feature.
+
+
+## Body-part hit reaction and character animation integration
+- Use authoritative successfully-applied hit events only; never animate rejected/zero-damage hits.
+- Distinguish head/neck, chest, abdomen, pelvis, each arm/hand and each leg/foot. Preserve hit side and source direction.
+- Long-range/sniper and heavy hits may be stronger/longer; close-range SMG responses should be faster. Do not force headshots through a generic chest-clutch animation.
+- Layer reactions additively over locomotion and ADS; call stride/locomotion pose first, then hit reaction. Death/ragdoll has higher priority and must not be overwritten by a hit flinch.
+- Rig profile data is not a finished animation clip. Verify actual runtime player, enemy and bot rigs before claiming visual completion.
+- Preserve reaction timing, cleanup and pooling within mobile performance budgets; no graphic gore.
