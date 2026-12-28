@@ -368,3 +368,6 @@ body { font: 13px system-ui, sans-serif; color: #fff; touch-action: none; user-s
   .match-clock {font-size:10px;padding-left:6px}
   .bottom-vitals {width:190px}
 }
+
+.action-btn.utility-btn { min-width:52px;min-height:40px;width:52px;height:40px;border-radius:12px;font-size:8px;letter-spacing:.02em;background:rgba(12,25,35,.58);border-color:#ffffff66; }
+.action-btn.utility-btn.active { background:rgba(52,151,125,.82);border-color:#b9ffe8;box-shadow:0 0 10px #54d6ae66; }
