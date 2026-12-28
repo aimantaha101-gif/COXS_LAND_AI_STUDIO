@@ -158,3 +158,76 @@ New code foundations committed:
 
 ### CI verification — animal/horse data foundation
 GitHub Actions run #209 for code/test commit `ccafe0f0a66b582d043ea7cb237ab9501d236c73` completed successfully: Type-check, Unit tests and Production build passed. This verifies the TypeScript data/profile/test package only; it does not verify in-game animal meshes, skeletal animation, AI, horse riding or mobile visuals.
+
+
+## Combat VFX and tomorrow's ordered master queue — 2026-12-29
+
+### Current branch / backup
+- Active development branch: `feature/body-hit-reaction`
+- Pre-phase-4 backup: `backup/pre-hit-reaction-2026-12-29`
+- Phase 4 base: `feature/blood-vfx-foundation`
+- Latest known Phase 4 code commit: `4ec12e2c5e2314c67bddda3d54d091498cdc4c3e`
+- Check CI run `52401017831` for the preceding rig commit and re-check latest commit after the intensity fix.
+- Phase 3 backup: `backup/pre-blood-vfx-2026-12-29`
+- Inspect branch HEAD before every edit; do not recreate committed work.
+
+### Already coded foundations — verify, then continue integration
+1. Phase 1 combat event contracts/factory and deduplication.
+2. Phase 2 surface-specific impact profiles, explosion direction resolver and target blast presentation contract.
+3. Phase 3 blood profiles, wound/drip scheduler, surface-aware ground-mark lifecycle.
+4. Phase 4 body-part hit reaction profiles, weapon/range scaling, smooth reaction envelope, humanoid head pivot and additive pose API.
+5. Weapon catalog, seeded 15–20 firearm match pool, handling/presentation contracts.
+6. Existing procedural aircraft builders, match flyover, vehicle interaction foundations, Bangladesh bus operator names, mobile HUD and graphics settings. Verify source before claiming any specific feature is fully integrated.
+
+### Unfinished Combat VFX — strict order
+1. **Phase 4 integration:** connect authoritative resolved-hit events to actual player/enemy/bot rig instances; call setStride before additive setHitReaction each frame; clear reactions on expiry/death/respawn; preserve ADS/weapon grip and animation priority; add event-pipeline tests.
+2. **Phase 5 directional death:** resolve fall direction from authoritative incoming vector and target orientation; front/back/left/right and headshot-specific profiles.
+3. **Phase 6 advanced death animation:** heavy long-range/sniper hit may clutch chest, descend to knees, then fall; close-range SMG/headshot response is faster; held-weapon drop must be tied to inventory state.
+4. **Phase 7 grenade/explosion runtime:** connect detonation to targets, cover/line-of-sight and mass-aware bounded physics; front blast pushes backward, side blast pushes away, direct overlap collapse and tasteful soot/charred presentation; pooled flash/fire/dust/debris/smoke.
+5. **Phase 8 footsteps:** surface-aware sand, dry soil, wet mud, grass and rock effects, stride-paced and absent while idle/airborne/swimming; quality LOD and pooling.
+6. **Phase 9 weapon VFX:** weapon-specific muzzle flash, bullet trail/tracer, shell ejection and impact; match the actual projectile/hitscan architecture.
+7. **Phase 10 integration/optimization:** player/enemy/bot parity, event authority/deduplication, mobile FPS/memory/draw-call budgets, tests, Preview/device verification, final docs and backup.
+8. Each phase: inspect → plan → implement → test/typecheck/build → commit → update handoff. Do not skip phases or claim runtime integration prematurely.
+
+### After Phase 10 — owner's audio, menu, aircraft and parachute specification
+
+#### A. Audio boot and menu flow
+- Start one continuous main-menu background music/ambience track on game entry as soon as browser audio policy permits. If autoplay is blocked, retain a clear user-gesture start/unmute affordance; never falsely claim it is playing.
+- Keep the same background bed seamless from game entry through menu and lobby; do not restart or layer duplicate loops during transitions.
+- Add original/licensed UI click, selection, confirm, back and tab sounds, with polished familiar mobile battle-royale feedback.
+- Preserve separate Music, SFX and Ambience volume/mute settings and persistence.
+- Transition cleanly from menu music to match ambience/music without abrupt overlap.
+- Aircraft audio: spatial transport-engine rumble, turbine/wind wash, interior/exterior attenuation and stronger wind after ramp exit; seamless loops and correct fade/cleanup.
+- Maintain audio asset manifest, licenses/attribution, compression, mobile memory limits and audio focus. Do not copy copyrighted Free Fire/PUBG audio.
+
+#### B. Main Menu / Lobby flow
+- Build a polished mobile battle-royale menu inspired by familiar interaction conventions, not copied protected artwork/branding.
+- Flow: launch → menu UI with persistent background sound → tap controls with audible click → match/loading → lobby → aircraft deployment.
+- Buttons, selection, loading and back navigation must work, not be decorative.
+- Preserve landscape safe areas, readable typography, touch targets and current HUD/control layout.
+
+#### C. Match aircraft, jump and parachute
+- Audit existing aircraft flyover and aircraft builder first. Upgrade match transport geometry: believable fuselage, cockpit/nose, wings, tail, engines, landing gear and rear ramp, realistic proportions and mobile LOD.
+- Exact side livery text: **TESLA AIR BANGLADESH**, legible on both sides and properly integrated with fuselage materials.
+- Rear cargo ramp visibly opens mechanically. Camera begins at a cinematic distant view, approaches smoothly, then frames the open ramp and player jump.
+- Jump from rear ramp with stable exit orientation, freefall pose, camera transition, wind and aircraft-relative velocity; no standing-player teleport.
+- Show live altitude in feet from actual world altitude/terrain reference with consistent conversion.
+- Repeated readable warnings at configured safe deployment altitude; clear mobile parachute-deploy control with available/pressed/deployed states.
+- **No automatic parachute deployment if the player does not press deploy.** Continue warnings; if ground is reached without deployment, hard landing and 75% of maximum health as impact damage, subject to authoritative damage rules. Do not silently auto-open.
+- Manual deployment: realistic canopy inflation, suspension lines, harness attachment, drag/terminal-speed reduction and steerable descent with gentle forward drift and limited horizontal travel.
+- Canopy: Bangladesh flag-inspired green canopy with accurate red disc, clean seams/panels and visible suspension lines; readable in third-person and at distance.
+- Landing: feet-first contact, leg compression/recovery, collision-safe movement handoff; prevent ground clipping/sliding.
+- Use authoritative deterministic simulation if multiplayer exists; do not fabricate network replication.
+- Do not place airport terminal/runway without a confirmed map anchor. Match transport plane is separate from airport passenger aircraft.
+
+### Tomorrow morning verification checklist
+1. Read this handoff and DEVELOPMENT_STATUS; inspect current branch HEAD.
+2. Check latest CI; fix failures before new feature work.
+3. Separate committed code from runtime integration and untested visuals; do not duplicate.
+4. Continue Phase 4 integration, then phases 5, 6, 7, 8, 9, 10 in exact order.
+5. Only after Phase 10, begin audio/menu/aircraft/parachute sections A–C.
+6. Create and verify backups at substantial milestones; update both handoff files and AGENTS.md.
+7. Do not claim Preview/mobile testing unless actually performed.
+
+### Persistent global standard
+Preserve the GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md. Entire game must remain highly detailed, realistic, functional, visually polished and mobile-optimized. Append this requirement at the bottom of every future development prompt.
