@@ -178,3 +178,15 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 
 - Aircraft turbofan intakes now include individual fan blades, intake lips, wing-root fairings and maintenance access panels.
 - Bangladesh bus fronts now include a destination board, layered grille, wiper arms, registration plate and separate headlamp/tail-lamp clusters.
+
+
+## COX'S LAND mountain jungle, temple clearing, waterfall and wildlife direction
+
+- The two northern mountain masses must read as a connected, large primary massif and a smaller secondary ridge, with a genuinely dense forested valley between them.
+- Increase tree canopy density substantially in the mountain interiors and connecting valley; target approximately double the previous broadleaf tree placement budget while preserving traversable irregular clearings, correct ground contact, collision, LOD and mobile instancing.
+- Preserve natural forest cover on mountain slopes and ridges. Keep only the actual temple/monument compound immediate footprint open; do not clear the entire mountain or valley around it.
+- The temple surroundings should transition into a deliberate open grassland meadow with varied short and tall native grasses, flowering ground plants and visible bird activity. Do not use the meadow treatment as a substitute for dense forest outside the clearing.
+- Add groups of believable local monkeys around the temple approach and nearby forest canopy only after anchoring them to the real temple location in the world definitions. Do not invent a temple coordinate if no temple anchor exists.
+- Waterfall and river must share one physically continuous water path. The waterfall lip, falling sheet, plunge pool, banks, river surface and terrain must meet without gaps or z-fighting. Water must not appear to pass through soil. Sample the same terrain height field for the bed and bank collision; keep water surfaces above the bed with a small stable offset, and use bounded spray/foam effects.
+- The owner has authorized choosing a sensible aircraft placement at the existing aircraft flyover/arrival area; use the existing flight route and terrain sampling, do not place an airport terminal or runway without a separate map-layout audit.
+- Any deliberate mobile joystick movement while auto-run is active must immediately cancel auto-run and switch to manual walking. Releasing the joystick must not silently resume auto-run; the player must tap RUN again.
