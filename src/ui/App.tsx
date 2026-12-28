@@ -222,7 +222,7 @@ export function App() {
           {state.matchTime} ({state.dayPhase}) · {state.teams} teams · {state.aliveParticipants} alive
           {state.activeRaids > 0 ? ` · ${state.activeRaids} raid` : ''}
           <br />
-          Food {state.hunger}% · Water {state.thirst}% · Stamina {state.stamina}%
+          HP {state.health}% · Food {state.hunger}% · Water {state.thirst}% · Stamina {state.stamina}%
           <br />
           {state.moveState} · {state.weaponLabel}
         </div>
