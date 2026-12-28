@@ -1682,6 +1682,7 @@ export function createIslandScene(
       roadSurface.updateWeather(lighting.rainIntensity, timeSec);
       wind.uWindTime.value = timeSec;
       wind.uWindPower.value = lighting.windStrength;
+      wind.uFoliageWetness.value = Math.max(weatherSurface.uniforms.uRainWetness.value, weatherSurface.uniforms.uGroundSaturation.value * 0.72);
 
       clouds.update(timeSec, lighting);
       wildlife.update(timeSec);
