@@ -51,3 +51,7 @@ Status legend: **Specification ready** = a distinct design brief exists in `src/
 - Asset import validation, memory budget, mobile texture/mipmap settings and visual Preview review.
 
 **Important:** The source now contains detailed visual design specifications for every firearm, but the final production 3D models, PBR texture assets, animations and individual audio recordings are not yet integrated. Do not mark any asset as complete until it exists in the repository, has its license recorded, and is visually verified in-game.
+
+
+## Handling and audio-event integration contracts
+All 35 firearms now have typed per-weapon handling data in `src/systems/gameplay/weaponHandlingProfiles.ts`: fire mode, ADS FOV target, abstract recoil/recovery, spread multipliers, equip duration, fire/reload animation event IDs, and fire/reload/dry-fire sound event IDs. These IDs are hooks only; actual animation clips and audio files are not present yet.
