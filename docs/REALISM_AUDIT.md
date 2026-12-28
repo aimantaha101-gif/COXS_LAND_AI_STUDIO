@@ -4,6 +4,8 @@
 - Stack: React 19, TypeScript 6, Three.js 0.180, Vite 7, Capacitor 9.
 - The world has a procedural 380 m radius island, ocean, river/estuary, bridge, vegetation, beach rocks, roads, Dolphin Mor and Army Camp.
 - Player movement includes walk/run/jump/fall/land/swim, collision and camera-relative mobile input.
+- Local player health is now tracked in the HUD; Army Camp guard fire reduces health, and hunger/thirst depletion causes gradual health loss. A complete downed/respawn flow is still required.
+- FPS/performance overlay can now be hidden from the new Display settings tab; saved settings migrate safely to the new schema.
 - Mobile controls expose joystick, auto-run, jump, use and fire; controls can be dragged/resized.
 - Audio manager, category controls and event registry exist. The registry marks supplied audio files missing until each file is verified in its expected path.
 - Team/bot logic and weapon catalog exist, but project status says several bot/vehicle/weapon visuals and real multiplayer are not wired.
