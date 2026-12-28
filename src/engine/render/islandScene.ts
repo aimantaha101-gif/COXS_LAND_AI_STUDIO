@@ -873,9 +873,9 @@ function buildCompositeVehicle(
     hub.position.set(x, y, z);
     g.add(hub);
   };
-  const addWindow = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => {
+  const addWindow = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0, role: 'side' | 'windshield' = 'side') => {
     const pane = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), glassMat);
-    pane.name = 'vehicle-side-glass';
+    pane.name = role === 'windshield' ? 'vehicle-windshield' : 'vehicle-side-glass';
     pane.position.set(x, y, z);
     pane.rotation.y = ry;
     pane.castShadow = false;
@@ -918,10 +918,10 @@ function buildCompositeVehicle(
       addBox(0.12, 0.32, 0.12, side * 1.48, 2.78, 4.55, chromeMat);
     }
     // Panoramic front windshield, divided into two panes with a central mullion.
-    addWindow(1.28, 0.88, 0.055, -0.68, 2.55, 5.05);
-    addWindow(1.28, 0.88, 0.055, 0.68, 2.55, 5.05);
+    addWindow(1.28, 0.88, 0.055, -0.68, 2.55, 5.05, 0, 'windshield');
+    addWindow(1.28, 0.88, 0.055, 0.68, 2.55, 5.05, 0, 'windshield');
     addBox(0.075, 0.96, 0.08, 0, 2.55, 5.09, darkMat);
-    addWindow(2.42, 0.72, 0.055, 0, 2.48, -5.12);
+    addWindow(2.42, 0.72, 0.055, 0, 2.48, -5.12, 0, 'windshield');
     // Driver cockpit and passenger cabin furniture visible through the glass.
     addBox(1.55, 0.12, 1.1, 0, 1.58, 4.12, interiorMat);
     addBox(0.08, 0.68, 0.08, -0.62, 1.98, 4.15, darkMat);
@@ -941,6 +941,17 @@ function buildCompositeVehicle(
       addBox(0.48, 0.2, 0.09, x, 1.35, 5.19, headMat);
       addBox(0.42, 0.24, 0.09, x, 1.08, -5.19, tailMat);
     }
+    const busDoor = new THREE.Group();
+    busDoor.name = 'vehicle-door';
+    busDoor.position.set(-1.38, 1.72, 4.62);
+    const busDoorPanel = new THREE.Mesh(track(new THREE.BoxGeometry(0.07, 1.52, 0.82)), bodyMat);
+    busDoorPanel.position.set(0, 0, -0.41);
+    busDoor.add(busDoorPanel);
+    const busDoorGlass = new THREE.Mesh(track(new THREE.BoxGeometry(0.035, 0.62, 0.68)), glassMat);
+    busDoorGlass.position.set(-0.045, 0.38, -0.41);
+    busDoorGlass.name = 'vehicle-side-glass';
+    busDoor.add(busDoorGlass);
+    g.add(busDoor);
     addBox(0.08, 0.32, 0.08, -1.2, 1.82, 4.85, darkMat); // front door seam
     addBox(0.08, 0.32, 0.08, -1.2, 1.82, 3.85, darkMat);
     addBox(2.35, 0.08, 0.65, 0, 3.38, -0.35, darkMat); // rooftop AC pod
@@ -963,12 +974,24 @@ function buildCompositeVehicle(
     addBox(2.18, 0.48, length, 0, 0.78, 0, darkMat); // underbody/chassis
     addBox(2.28, 0.62, length - 0.12, 0, 1.08, 0, bodyMat);
     addBox(2.02, 0.08, 2.55, 0, 1.48, -0.22, bodyMat); // roof
-    addWindow(1.88, 0.66, 0.055, 0, 1.82, 1.1);
-    addWindow(1.78, 0.58, 0.055, 0, 1.78, -1.08);
+    addWindow(1.88, 0.66, 0.055, 0, 1.82, 1.1, 0, 'windshield');
+    addWindow(1.78, 0.58, 0.055, 0, 1.78, -1.08, 0, 'windshield');
     for (const side of [-1, 1]) {
       addWindow(0.05, 0.54, 1.12, side * 1.15, 1.77, 0.05);
       addBox(0.06, 0.12, 4.05, side * 1.16, 1.43, 0, chromeMat);
       addBox(0.1, 0.1, 0.38, side * 1.34, 1.82, 1.25, darkMat);
+      const doorPivot = new THREE.Group();
+      doorPivot.name = 'vehicle-door';
+      doorPivot.position.set(side * 1.13, 1.42, 0.78);
+      const doorPanel = new THREE.Mesh(track(new THREE.BoxGeometry(0.07, 0.66, 1.05)), bodyMat);
+      doorPanel.position.set(side * 0.025, 0, -0.52);
+      doorPivot.add(doorPanel);
+      const doorGlass = new THREE.Mesh(track(new THREE.BoxGeometry(0.035, 0.48, 0.9)), glassMat);
+      doorGlass.position.set(side * 0.065, 0.12, -0.52);
+      doorGlass.name = 'vehicle-side-glass';
+      doorPivot.add(doorGlass);
+      g.add(doorPivot);
+
     }
     addBox(2.25, 0.22, 0.28, 0, 0.55, 2.17, darkMat);
     addBox(2.25, 0.22, 0.28, 0, 0.55, -2.17, darkMat);
