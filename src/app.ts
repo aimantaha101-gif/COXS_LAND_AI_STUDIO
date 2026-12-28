@@ -477,6 +477,12 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       renderer.setQuality(QUALITY[quality]);
     },
     setMoveInput(x: number, z: number, run: boolean): void {
+      if (gameplay.isInsideVehicle()) {
+        inputX = 0;
+        inputZ = 0;
+        inputRun = false;
+        return;
+      }
       inputX = x;
       inputZ = z;
       inputRun = run;
@@ -578,6 +584,12 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
     },
     contextAction(): void {
       gameplay.performContextAction();
+      const vehicleAnchor = gameplay.consumeVehiclePlayerAnchor();
+      if (vehicleAnchor && localPlayerRef) {
+        localPlayerRef.position.x = vehicleAnchor.x;
+        localPlayerRef.position.y = vehicleAnchor.y;
+        localPlayerRef.position.z = vehicleAnchor.z;
+      }
       renderer.setVehicleStates(gameplay.getVehicleVisualStates());
       audio.playEvent('interact.loot', { allowSynthFallback: true });
       pushHud(false);
