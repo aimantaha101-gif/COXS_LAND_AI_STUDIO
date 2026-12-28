@@ -624,8 +624,8 @@ export function buildWorldStructures(
 
   for (const v of vehicles) {
     if (v.kind === 'boat') continue;
-    const hw = v.kind === 'bus' ? 4.8 : v.kind === 'tank' ? 2.6 : v.kind === 'cng' ? 1.15 : 1.5;
-    const hd = v.kind === 'bus' ? 1.45 : v.kind === 'tank' ? 3.5 : v.kind === 'cng' ? 1.65 : 2.3;
+    const hw = v.kind === 'bus' ? 1.58 : v.kind === 'tank' ? 2.6 : v.kind === 'cng' ? 1.15 : 1.5;
+    const hd = v.kind === 'bus' ? 5.45 : v.kind === 'tank' ? 3.5 : v.kind === 'cng' ? 1.65 : 2.3;
     collisionBoxes.push({
       id: v.id,
       minX: v.cx - hw,
@@ -633,7 +633,7 @@ export function buildWorldStructures(
       minZ: v.cz - hd,
       maxZ: v.cz + hd,
       minY: v.baseY - 0.5,
-      maxY: v.baseY + (v.kind === 'bus' ? 3.0 : v.kind === 'tank' ? 2.6 : 1.9),
+      maxY: v.baseY + (v.kind === 'bus' ? 3.65 : v.kind === 'tank' ? 2.6 : 1.9),
       tag: 'vehicle',
     });
   }
