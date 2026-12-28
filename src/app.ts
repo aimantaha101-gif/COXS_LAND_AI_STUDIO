@@ -1,0 +1,543 @@
+// Game initialization: connects core, engine, systems and platform.
+import { defaultQuality, QUALITY, type QualityName } from './core/config.ts';
+import type { MoveState } from './core/contracts.ts';
+import { Game } from './core/game.ts';
+import { createStore } from './core/store.ts';
+import { ASSET_MANIFEST } from './data/assets.ts';
+import { AudioManager } from './engine/audio.ts';
+import { idbStore } from './engine/idbStore.ts';
+import { PerfMonitor, shouldDraw } from './engine/perf.ts';
+import { createRenderer } from './engine/render/renderer.ts';
+import type { GuardVisualState } from './engine/render/islandScene.ts';
+import { watchLifecycle } from './platform/lifecycle.ts';
+import { GameplayManager } from './systems/gameplay/gameplayManager.ts';
+import { formatMatchTime, type DayPhase } from './systems/match/matchClock.ts';
+import type { MatchOutcome, TeamStandingInput } from './systems/match/teamVictory.ts';
+import {
+  DEFAULT_CAMERA_SETTINGS,
+  type GameSettings,
+} from './systems/settings/gameSettings.ts';
+import { loadGameSettings } from './systems/settings/settingsStorage.ts';
+import { footstepKeyForSurface, type SurfaceAudioType } from './data/audioRegistry.ts';
+import { getEssentialAudioAssets, getPresentAudioUrl } from './data/audioAssetMap.ts';
+import { findWeapon } from './systems/gameplay/weaponCatalog.ts';
+import { PlayerSystem } from './systems/player/playerSystem.ts';
+import { TeamSurvivalSystem } from './systems/teamwar/teamSurvivalSystem.ts';
+import { ARMY_CAMP_POI, IslandWorld, RIVER_LEVEL, SEA_LEVEL, riverCenterX } from './systems/world/islandWorld.ts';
+import { rotateInputByYaw } from './ui/input.ts';
+
+const MIN_PITCH = -0.88;
+const MAX_PITCH = 1.38;
+
+type GuardRuntime = {
+  id: string;
+  homeX: number;
+  homeZ: number;
+  patrolSpan: number;
+  phase: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  hp: number;
+  alive: boolean;
+  alerted: boolean;
+  fireCooldown: number;
+  flashTimer: number;
+  speedNorm: number;
+};
+
+export const hud = createStore({
+  ready: false,
+  fps: 0,
+  worstMs: 0,
+  drawCalls: 0,
+  triangles: 0,
+  moveState: 'idle' as MoveState,
+  teams: 0,
+  aliveParticipants: 0,
+  activeRaids: 0,
+  matchTime: '15:00',
+  dayPhase: 'night' as DayPhase,
+  hunger: 100,
+  thirst: 100,
+  stamina: 100,
+  weaponLabel: '',
+  feedback: '',
+  armyAlert: 'unaware',
+  outcome: null as MatchOutcome | null,
+  quality: defaultQuality((navigator as Navigator & { deviceMemory?: number }).deviceMemory) as QualityName,
+  contextLost: false,
+  error: '',
+});
+
+export function reportError(where: string, error: unknown): void {
+  const message = `${where}: ${error instanceof Error ? error.message : String(error)}`;
+  console.error(message, error);
+  hud.set({ error: message });
+}
+
+export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
+  const game = new Game(idbStore, reportError);
+  const world = new IslandWorld();
+  const playerSystem = new PlayerSystem(game, world, world.obstacles, {
+    position: world.spawnPoint,
+    yaw: world.spawnYaw,
+    worldBound: world.oceanBound,
+    waterSurfaceAt: (x, z) => (world.isRiverWater(x, z) ? RIVER_LEVEL : SEA_LEVEL),
+    collisionBoxesProvider: () => world.getActiveCollisionBoxes(),
+  });
+  const teamWar = new TeamSurvivalSystem(game, world, world.radius, undefined, {
+    localCampAnchor: { x: world.spawnPoint.x, z: world.spawnPoint.z - 8 },
+  });
+
+  let localPlayerRef: ReturnType<PlayerSystem['ensureLocalPlayer']> | null = null;
+
+  const gameplay: GameplayManager = new GameplayManager(
+    {
+      isWater: (x, z) => world.isWater(x, z),
+      isRiverWater: (x, z) => world.isRiverWater(x, z),
+      isRoad: (x, z) => world.isRoad(x, z),
+      fishingZoneAt: (x, z) => world.fishingZoneAt(x, z),
+      armyCampCenter: { x: ARMY_CAMP_POI.x, z: ARMY_CAMP_POI.z },
+    },
+    15,
+    (): TeamStandingInput[] =>
+      teamWar.teams.getAllTeams().map((team): TeamStandingInput => {
+        const camp = teamWar.camps.getCampByTeam(team.id);
+        return {
+          teamId: team.id,
+          teamName: team.name,
+          livingMembers: teamWar.teams.getAliveMembers(team.id).map((m) => ({
+            id: m.id,
+            displayName: m.displayName,
+          })),
+          objectiveProgress: team.id === 'team-1' ? gameplay.armyCamp.getObjectiveProgressCount() : 0,
+          foodReserve: camp?.storage.food ?? 0,
+          waterReserve: camp?.storage.water ?? 0,
+        };
+      }),
+    () => (localPlayerRef ? { pos: localPlayerRef.position, moveState: localPlayerRef.moveState } : null),
+  );
+
+  game.add(world);
+  game.add(playerSystem);
+  game.add(teamWar);
+  game.add(gameplay);
+
+  const initialSettings = loadGameSettings();
+  const audio = new AudioManager(
+    (id) => ASSET_MANIFEST.find((a) => a.id === id && a.type === 'sound')?.url ?? getPresentAudioUrl(id),
+    reportError,
+  );
+  audio.applySettings(initialSettings.audio);
+  const renderer = createRenderer(canvas, QUALITY[hud.get().quality], (contextLost) => hud.set({ contextLost }), world);
+  renderer.setCameraSettings(initialSettings.camera);
+  renderer.setCharacterAppearance(initialSettings.character);
+  const perf = new PerfMonitor();
+  let frame = 0;
+  let last = 0;
+  let lastHud = 0;
+  let stopped = false;
+  let localPlayerId = '';
+  let stepAccum = 0;
+  let playedEndMusic = false;
+  let playerFlashTimer = 0;
+  let guardClock = 0;
+
+  const guards: GuardRuntime[] = world.structures.armyGuards.map((g, idx) => ({
+    id: g.id,
+    homeX: g.cx,
+    homeZ: g.cz,
+    patrolSpan: g.patrolSpan,
+    phase: idx * 2.1,
+    x: g.cx,
+    y: g.baseY,
+    z: g.cz,
+    yaw: g.yaw,
+    hp: g.hp,
+    alive: true,
+    alerted: false,
+    fireCooldown: 1.1 + idx * 0.45,
+    flashTimer: 0,
+    speedNorm: 0,
+  }));
+  const guardVisuals: GuardVisualState[] = guards.map((g) => ({
+    id: g.id,
+    x: g.x,
+    y: g.y,
+    z: g.z,
+    yaw: g.yaw,
+    alive: g.alive,
+    alerted: g.alerted,
+    firing: false,
+    speedNorm: 0,
+  }));
+
+  let cameraYaw = 0;
+  let cameraPitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, initialSettings.camera.verticalAngle ?? DEFAULT_CAMERA_SETTINGS.verticalAngle));
+  let orbitKeyRate = 0;
+  let inputX = 0;
+  let inputZ = 0;
+  let inputRun = false;
+  let lastSentZero = true;
+
+  let lastMoveState: MoveState = 'idle';
+  const offMoveState = game.events.on('player:moveState', ({ player, state }) => {
+    if (player !== localPlayerId) return;
+    hud.set({ moveState: state });
+    if (state === 'jump') audio.playEvent('player.jump');
+    else if (state === 'land') audio.playEvent('player.land');
+    else if (state === 'swim' && lastMoveState !== 'swim') audio.playEvent('water.enter');
+    else if (state !== 'swim' && lastMoveState === 'swim') audio.playEvent('water.exit');
+    lastMoveState = state;
+  });
+
+  let preloadedAudio = false;
+  const unlock = (): void => {
+    audio.unlock();
+    if (!preloadedAudio) {
+      preloadedAudio = true;
+      void audio.preload(getEssentialAudioAssets().map((entry) => entry.eventKey));
+    }
+  };
+  window.addEventListener('pointerdown', unlock);
+
+  const clearInput = (): void => {
+    inputX = 0;
+    inputZ = 0;
+    inputRun = false;
+    orbitKeyRate = 0;
+    playerSystem.clearInputs();
+    if (localPlayerId) {
+      game.commands.send({ type: 'move', player: localPlayerId, x: 0, z: 0, run: false });
+      lastSentZero = true;
+    }
+  };
+
+  const pushHud = (includePerf = false): void => {
+    const summary = teamWar.getSummary();
+    const activeWpn = gameplay.getActiveWeapon();
+    const weaponLabel = activeWpn
+      ? `${activeWpn.name}${activeWpn.state.magazine > 0 || activeWpn.state.reserve > 0 ? ` ${activeWpn.state.magazine}/${activeWpn.state.reserve}` : ''}`
+      : '';
+    hud.set({
+      ...(includePerf ? { ...perf.read(), ...renderer.stats() } : {}),
+      teams: summary.teams,
+      aliveParticipants: summary.aliveParticipants,
+      activeRaids: summary.activeRaids,
+      matchTime: formatMatchTime(gameplay.clock.remainingSeconds()),
+      dayPhase: gameplay.getLighting().phase,
+      hunger: Math.round(gameplay.vitals.hunger),
+      thirst: Math.round(gameplay.vitals.thirst),
+      stamina: Math.round(gameplay.vitals.stamina),
+      weaponLabel,
+      feedback: gameplay.lastFeedback,
+      armyAlert: gameplay.armyCamp.alertState,
+      outcome: gameplay.outcome,
+    });
+  };
+
+  const stopWatching = watchLifecycle({
+    onPause: () => {
+      clearInput();
+      onResetInput?.();
+      game.setPaused(true);
+      audio.suspend();
+      void game.save();
+    },
+    onResume: () => {
+      game.setPaused(false);
+      audio.resume();
+      last = 0;
+    },
+    onExit: () => game.save(),
+  });
+
+  void game.start().then(() => {
+    if (stopped) return;
+    const player = playerSystem.ensureLocalPlayer();
+    localPlayerRef = player;
+    localPlayerId = player.id;
+    world.setPlayerPositionReader(() => player.position);
+    teamWar.bindLocalPlayerReader(() => ({ position: player.position, yaw: player.yaw }));
+    hud.set({ ready: true, moveState: player.moveState });
+    pushHud(false);
+
+    const draw = (now: number): void => {
+      frame = requestAnimationFrame(draw);
+      if (game.paused) return;
+      if (last === 0) last = now;
+      else if (!shouldDraw(now, last, QUALITY[hud.get().quality].targetFps)) return;
+      const elapsed = Math.min((now - last) / 1000, 0.25);
+      last = now;
+
+      if (orbitKeyRate !== 0) {
+        cameraYaw += orbitKeyRate * elapsed;
+      }
+
+      const moving = Math.hypot(inputX, inputZ) > 0.01;
+      if (moving) {
+        // Camera-relative rotation applied EXACTLY ONCE here before PlayerSystem physics.
+        const worldDir = rotateInputByYaw(inputX, inputZ, cameraYaw);
+        game.commands.send({ type: 'move', player: localPlayerId, x: worldDir.x, z: worldDir.z, run: inputRun });
+        lastSentZero = false;
+      } else if (!lastSentZero) {
+        game.commands.send({ type: 'move', player: localPlayerId, x: 0, z: 0, run: false });
+        lastSentZero = true;
+      }
+
+      try {
+        game.tick(elapsed);
+        // Army Camp main gate stays open by default so players can encounter guards & explore.
+        world.setGateOpen(world.structures.armyGate.id, true);
+
+        // Update Army Camp armed guard patrol, detection & defensive fire.
+        guardClock += elapsed;
+        if (playerFlashTimer > 0) playerFlashTimer = Math.max(0, playerFlashTimer - elapsed);
+        for (let i = 0; i < guards.length; i++) {
+          const g = guards[i];
+          const v = guardVisuals[i];
+          if (!g.alive) {
+            v.alive = false;
+            v.firing = false;
+            continue;
+          }
+          const dx = player.position.x - g.x;
+          const dz = player.position.z - g.z;
+          const dist = Math.hypot(dx, dz);
+          g.alerted = dist < 34;
+          if (g.flashTimer > 0) g.flashTimer = Math.max(0, g.flashTimer - elapsed);
+          if (g.fireCooldown > 0) g.fireCooldown = Math.max(0, g.fireCooldown - elapsed);
+
+          if (g.alerted) {
+            // Track player with rifle raised (rig faces -Z when yaw = 0).
+            g.yaw = Math.atan2(-dx, -dz);
+            g.speedNorm = 0;
+            if (dist < 28 && g.fireCooldown <= 0) {
+              g.fireCooldown = 1.65;
+              g.flashTimer = 0.14;
+              gameplay.vitals.stamina = Math.max(0, gameplay.vitals.stamina - 3.5);
+              audio.playEvent('combat.rifleFire', { allowSynthFallback: true });
+              hud.set({ feedback: 'Army guard fired at you!' });
+            }
+          } else {
+            const targetX = g.homeX + Math.sin(guardClock * 0.65 + g.phase) * g.patrolSpan;
+            const stepX = targetX - g.x;
+            g.x += Math.sign(stepX) * Math.min(Math.abs(stepX), elapsed * 1.45);
+            g.y = world.terrainHeightAt(g.x, g.z);
+            g.yaw = Math.abs(stepX) > 0.08 ? Math.atan2(-Math.sign(stepX), 0) : 0;
+            g.speedNorm = Math.abs(stepX) > 0.12 ? 0.52 : 0;
+          }
+
+          v.x = g.x;
+          v.y = g.y;
+          v.z = g.z;
+          v.yaw = g.yaw;
+          v.alive = g.alive;
+          v.alerted = g.alerted;
+          v.firing = g.flashTimer > 0;
+          v.speedNorm = g.speedNorm;
+        }
+
+        renderer.render(player, cameraYaw, cameraPitch, elapsed, gameplay.getLighting(), guardVisuals, playerFlashTimer > 0);
+      } catch (error) {
+        cancelAnimationFrame(frame);
+        reportError('frame', error);
+        return;
+      }
+
+      if (gameplay.outcome?.ended) {
+        clearInput();
+        onResetInput?.();
+        if (!playedEndMusic) {
+          playedEndMusic = true;
+          const won = gameplay.outcome.winnerTeamId === 'team-1';
+          audio.playCategory(won ? 'musicVictory' : 'musicDefeat');
+        }
+      }
+
+      // Surface-aware footsteps (all 8 surfaces mapped cleanly via audioRegistry).
+      if (player.moveState === 'walk' || player.moveState === 'run' || player.moveState === 'swim') {
+        const interval = player.moveState === 'run' ? 0.34 : player.moveState === 'swim' ? 0.62 : 0.48;
+        stepAccum += elapsed;
+        if (stepAccum >= interval) {
+          stepAccum = 0;
+          const px = player.position.x;
+          const pz = player.position.z;
+          const py = world.terrainHeightAt(px, pz);
+          const surf = world.surfaceAt(px, pz);
+          const distRiver = Math.abs(px - riverCenterX(pz));
+
+          let surfaceAudio: SurfaceAudioType = 'grass';
+          if (player.moveState === 'swim' || surf === 'river' || surf === 'shallowWater' || surf === 'deepWater') {
+            surfaceAudio = 'water';
+          } else if (surf === 'beach') {
+            surfaceAudio = py < SEA_LEVEL + 0.55 ? 'wetSand' : 'drySand';
+          } else if (distRiver < 16 && py < RIVER_LEVEL + 0.7) {
+            surfaceAudio = 'mud';
+          } else if (surf === 'road') {
+            surfaceAudio = 'road';
+          } else if (surf === 'campPad') {
+            surfaceAudio = 'gravel';
+          } else if (surf === 'rock') {
+            surfaceAudio = 'rock';
+          }
+
+          const cueFallback =
+            surfaceAudio === 'water' ? 'water' :
+            surfaceAudio === 'wetSand' || surfaceAudio === 'drySand' || surfaceAudio === 'mud' ? 'sand' :
+            surfaceAudio === 'road' || surfaceAudio === 'gravel' ? 'road' :
+            surfaceAudio === 'rock' ? 'rock' : 'grass';
+
+          if (player.moveState === 'swim') {
+            audio.playEvent('water.swim');
+          } else {
+            audio.playEvent(footstepKeyForSurface(surfaceAudio), {
+              allowSynthFallback: true,
+              surfaceFallback: cueFallback,
+            });
+          }
+        }
+      } else {
+        stepAccum = 0;
+      }
+
+      // Distance-attenuated looping environmental audio (active only when real assets exist).
+      const lighting = gameplay.getLighting();
+      const riverX = riverCenterX(player.position.z);
+      const riverDist = Math.abs(player.position.x - riverX);
+      const riverGain = riverDist < 68 && player.position.z > -165 && player.position.z < 260 ? 1 - riverDist / 68 : 0;
+      const riverPan = AudioManager.computePan(riverX, player.position.z, player.position.x, player.position.z, cameraYaw);
+      audio.updateLoop('water.riverFlow', riverGain * 0.75, riverPan);
+      audio.updateLoop('env.rainStorm', lighting.rainIntensity * 0.8, 0);
+      audio.updateLoop('env.jungleAmbience', lighting.dayRatio > 0.2 ? 0.45 : 0.2, 0);
+
+      perf.frame(elapsed);
+      if (now - lastHud > 400) {
+        lastHud = now;
+        pushHud(true);
+      }
+    };
+    frame = requestAnimationFrame(draw);
+  }, (error: unknown) => reportError('start', error));
+
+  return {
+    setQuality(quality: QualityName): void {
+      hud.set({ quality });
+      renderer.setQuality(QUALITY[quality]);
+    },
+    setMoveInput(x: number, z: number, run: boolean): void {
+      inputX = x;
+      inputZ = z;
+      inputRun = run;
+    },
+    setOrbitKeyRate(rateRadPerSec: number): void {
+      orbitKeyRate = rateRadPerSec;
+    },
+    orbitCamera(deltaYaw: number, deltaPitch: number): void {
+      cameraYaw += deltaYaw;
+      cameraPitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, cameraPitch + deltaPitch));
+    },
+    jump(): void {
+      if (localPlayerId) {
+        game.commands.send({ type: 'jump', player: localPlayerId });
+      }
+    },
+    fire(): void {
+      const active = gameplay.getActiveWeapon();
+      const def = active ? findWeapon(active.state.defId) : undefined;
+      if (active && def && def.magazineSize > 0 && active.state.magazine <= 0) {
+        audio.playEvent('combat.emptyClick', { allowSynthFallback: true });
+        gameplay.reloadActiveWeapon();
+        pushHud(false);
+        return;
+      }
+      if (gameplay.fireActiveWeapon() && def) {
+        playerFlashTimer = 0.11;
+        const key =
+          def.weaponClass === 'pistol'
+            ? 'combat.pistolFire'
+            : def.weaponClass === 'shotgun'
+              ? 'combat.shotgunFire'
+              : def.weaponClass === 'closeRange' && def.magazineSize === 0
+                ? 'combat.knifeSwing'
+                : 'combat.rifleFire';
+        audio.playEvent(key, { allowSynthFallback: true });
+
+        // Hit-check live Army Camp guards along camera look direction (or close proximity facing player).
+        if (localPlayerRef) {
+          const px = localPlayerRef.position.x;
+          const pz = localPlayerRef.position.z;
+          const fwdX = -Math.sin(cameraYaw);
+          const fwdZ = -Math.cos(cameraYaw);
+          const maxRange = Math.max(4, Math.min(72, def.rangeMeters));
+          let bestIdx = -1;
+          let bestDist = Infinity;
+          for (let i = 0; i < guards.length; i++) {
+            const g = guards[i];
+            if (!g.alive) continue;
+            const gx = g.x - px;
+            const gz = g.z - pz;
+            const d = Math.hypot(gx, gz);
+            if (d > maxRange || d < 0.01) continue;
+            const dot = (gx / d) * fwdX + (gz / d) * fwdZ;
+            if ((dot > 0.86 || d < 3.6) && d < bestDist) {
+              bestDist = d;
+              bestIdx = i;
+            }
+          }
+          if (bestIdx >= 0) {
+            const target = guards[bestIdx];
+            target.hp -= def.damage;
+            target.alerted = true;
+            if (target.hp <= 0) {
+              target.hp = 0;
+              target.alive = false;
+              hud.set({ feedback: 'Army guard defeated!' });
+            } else {
+              hud.set({ feedback: `Guard hit! (${Math.ceil(target.hp)} HP)` });
+            }
+          }
+        }
+      }
+      pushHud(false);
+    },
+    reload(): void {
+      gameplay.reloadActiveWeapon();
+      audio.playEvent('combat.reload', { allowSynthFallback: true });
+      pushHud(false);
+    },
+    cycleWeapon(): void {
+      gameplay.cycleWeapon();
+      audio.playEvent('interact.loot', { allowSynthFallback: true });
+      pushHud(false);
+    },
+    contextAction(): void {
+      gameplay.performContextAction();
+      audio.playEvent('interact.loot', { allowSynthFallback: true });
+      pushHud(false);
+    },
+    applySettings(next: GameSettings): void {
+      renderer.setCameraSettings(next.camera);
+      cameraPitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, next.camera.verticalAngle));
+      renderer.setCharacterAppearance(next.character);
+      audio.applySettings(next.audio);
+    },
+    previewAudioCue(): void {
+      audio.unlock();
+      audio.playCategory('sfxInteractLoot');
+    },
+    clearInput,
+    stop(): void {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      offMoveState();
+      window.removeEventListener('pointerdown', unlock);
+      stopWatching();
+      audio.dispose();
+      game.dispose();
+      renderer.dispose();
+    },
+  };
+}

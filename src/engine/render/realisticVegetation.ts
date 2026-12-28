@@ -1,0 +1,459 @@
+// Realistic Procedural Tropical Vegetation & Coastal Rock Builders for COX'S LAND:
+// - GPU vertex-shader wind sway (onBeforeCompile) with per-instance world-space phase
+//   so tips bend naturally while roots stay anchored firmly in the ground.
+// - 6 genuinely distinct 3D ground plant geometries mapped to all 54 Bangladesh species:
+//     1. coastalGrass (short V-folded curved blades)
+//     2. duneRunner   (creeping beach vines & dune grass runners)
+//     3. roadsideTuft (asymmetric twisted multi-height tufts)
+//     4. tallReed     (tall slender arching reeds / wild grass / sedge)
+//     5. fern         (sculpted pinnate radial fern fronds)
+//     6. jungleClump  (layered broad curving understory blades)
+// - Natural Coconut Palms (3 trunk/crown variants with root flare, irregular rings,
+//   asymmetrical 14-frond 3-tier feathered crowns, drooping tips & coconut clusters)
+// - Separate Realistic Jhau (Casuarina) Trees (slender forked limbs & needle sprays)
+// - 4 distinct multi-octave eroded coastal boulder geometries + scattered pebble clusters
+// Only src/engine/render imports Three.js.
+import * as THREE from 'three';
+import type { VegetationForm } from '../../systems/world/bangladeshGroundVegetation.ts';
+
+export type WindUniforms = {
+  uWindTime: { value: number };
+  uWindPower: { value: number };
+};
+
+export function createWindUniforms(): WindUniforms {
+  return {
+    uWindTime: { value: 0 },
+    uWindPower: { value: 0.5 },
+  };
+}
+
+/**
+ * Injects smooth world-space desynchronized wind sway into any MeshStandardMaterial.
+ * Root stays pinned at height 0; upper blades/fronds bend quadratically with wind gusts.
+ */
+export function applyWindSway(
+  material: THREE.MeshStandardMaterial,
+  wind: WindUniforms,
+  opts: { heightRef: number; amplitude: number; speed: number; key: string },
+): THREE.MeshStandardMaterial {
+  material.customProgramCacheKey = () => opts.key;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uWindTime = wind.uWindTime;
+    shader.uniforms.uWindPower = wind.uWindPower;
+    shader.uniforms.uWindHRef = { value: opts.heightRef };
+    shader.uniforms.uWindAmp = { value: opts.amplitude };
+    shader.uniforms.uWindSpeed = { value: opts.speed };
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         uniform float uWindTime;
+         uniform float uWindPower;
+         uniform float uWindHRef;
+         uniform float uWindAmp;
+         uniform float uWindSpeed;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+         {
+           vec3 wSeed = vec3(0.0);
+           #ifdef USE_INSTANCING
+             wSeed = instanceMatrix[3].xyz;
+           #endif
+           float hFlex = clamp(transformed.y / max(0.05, uWindHRef), 0.0, 1.35);
+           float bend = hFlex * hFlex;
+           float phase = dot(wSeed.xz, vec2(0.19, 0.23)) + dot(transformed.xz, vec2(0.65, 0.45));
+           float gust = sin(uWindTime * uWindSpeed + phase)
+                      + 0.42 * sin(uWindTime * (uWindSpeed * 1.93) + phase * 1.7);
+           transformed.x += gust * bend * uWindAmp * (0.45 + uWindPower * 0.9);
+           transformed.z += cos(uWindTime * (uWindSpeed * 0.87) + phase * 1.3) * bend * uWindAmp * 0.55 * (0.45 + uWindPower * 0.9);
+         }`,
+      );
+  };
+  return material;
+}
+
+function mergeSimple(geos: THREE.BufferGeometry[], includeUv = false, includeColor = false): THREE.BufferGeometry {
+  let totalVerts = 0;
+  const nonIndexed = geos.map((g) => (g.index ? g.toNonIndexed() : g));
+  for (const g of nonIndexed) totalVerts += g.attributes.position.count;
+
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const uvs = includeUv ? new Float32Array(totalVerts * 2) : null;
+  const colors = includeColor ? new Float32Array(totalVerts * 3) : null;
+
+  let offset = 0;
+  for (const g of nonIndexed) {
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const count = g.attributes.position.count;
+    positions.set(g.attributes.position.array as Float32Array, offset * 3);
+    normals.set(g.attributes.normal.array as Float32Array, offset * 3);
+    if (uvs && g.attributes.uv) uvs.set(g.attributes.uv.array as Float32Array, offset * 2);
+    if (colors && g.attributes.color) colors.set(g.attributes.color.array as Float32Array, offset * 3);
+    offset += count;
+    g.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  if (uvs) merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  if (colors) merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return merged;
+}
+
+/**
+ * Single curved, tapered, V-folded 3D grass blade (central vein crease gives realistic
+ * light catch and avoids flat paper-triangle appearance).
+ */
+function buildCurvedBlade(
+  width: number,
+  height: number,
+  bend: number,
+  twist: number,
+  keelDepth: number,
+  baseCol: THREE.Color,
+  tipCol: THREE.Color,
+  segsY = 4,
+): THREE.BufferGeometry {
+  const geo = new THREE.PlaneGeometry(width, height, 2, segsY);
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const tmp = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    const lx = pos.getX(i);
+    const ly = pos.getY(i) + height * 0.5;
+    const t = Math.max(0, Math.min(1, ly / Math.max(0.01, height)));
+    const taper = Math.pow(1 - t, 0.85) * 0.94 + 0.06;
+    const xNorm = width > 0 ? Math.abs(lx) / (width * 0.5) : 0;
+    // Central vein keel crease folds edges slightly back/up for true 3D thickness.
+    const keelZ = (1 - xNorm) * keelDepth * (1 - t * 0.7);
+    const archZ = t * t * bend + keelZ;
+    const archY = ly * (1 - t * t * Math.min(0.32, bend * 0.25));
+    const tx = lx * taper;
+    const cs = Math.cos(twist * t);
+    const sn = Math.sin(twist * t);
+    pos.setXYZ(i, tx * cs - archZ * sn, archY, tx * sn + archZ * cs);
+
+    tmp.lerpColors(baseCol, tipCol, Math.pow(t, 0.8));
+    colors[i * 3] = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Build 6 genuinely distinct 3D ground plant geometries matching Bangladesh vegetation forms. */
+export function createGroundSpeciesGeometries(): Record<VegetationForm, THREE.BufferGeometry> {
+  const darkRoot = new THREE.Color(0x28401d);
+  const midGreen = new THREE.Color(0x63883f);
+  const warmTip = new THREE.Color(0x9cb35b);
+  const vineRoot = new THREE.Color(0x2f4d24);
+  const vineTip = new THREE.Color(0x6f994a);
+  const fernRoot = new THREE.Color(0x21441b);
+  const fernTip = new THREE.Color(0x5f943c);
+
+  // 1. tuft — asymmetric coastal/roadside grass tuft (15 narrow curved blades)
+  const tuftParts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 15; i++) {
+    const h = 0.55 + ((i * 29) % 10) * 0.06;
+    const w = 0.038 + (i % 3) * 0.011;
+    const bend = 0.16 + ((i * 17) % 7) * 0.048;
+    const b = buildCurvedBlade(w, h, bend, ((i % 2 === 0 ? 1 : -1) * 0.28), 0.012, darkRoot, warmTip, 4);
+    const a = (i / 15) * Math.PI * 2 + (i % 3) * 0.19;
+    const r = (i % 4) * 0.048;
+    b.rotateX(0.08 + (i % 3) * 0.11);
+    b.rotateY(a);
+    b.translate(Math.cos(a) * r, 0, Math.sin(a) * r);
+    tuftParts.push(b);
+  }
+
+  // 2. runner — creeping beach vines & spreading low dune runners (ground-hugging leaves!)
+  const runnerParts: THREE.BufferGeometry[] = [];
+  for (let arm = 0; arm < 4; arm++) {
+    const armAngle = (arm / 4) * Math.PI * 2 + 0.3;
+    const steps = 4;
+    for (let s = 0; s < steps; s++) {
+      const dist = 0.14 + s * 0.22;
+      const side = s % 2 === 0 ? 1 : -1;
+      const leaf = buildCurvedBlade(0.14 - s * 0.015, 0.24 - s * 0.02, 0.12, side * 0.22, 0.018, vineRoot, vineTip, 2);
+      leaf.rotateX(0.95 + s * 0.08);
+      leaf.rotateY(armAngle + side * 0.58);
+      leaf.translate(Math.cos(armAngle) * dist, 0.02, Math.sin(armAngle) * dist);
+      runnerParts.push(leaf);
+    }
+  }
+
+  // 3. clump — dense layered jungle understory clump (broad curved arching leaves)
+  const clumpParts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 12; i++) {
+    const inner = i < 5;
+    const h = inner ? 0.85 + (i % 3) * 0.14 : 0.62 + (i % 4) * 0.12;
+    const w = inner ? 0.075 : 0.095;
+    const bend = inner ? 0.24 : 0.42;
+    const b = buildCurvedBlade(w, h, bend, (i % 2 === 0 ? 1 : -1) * 0.24, 0.02, darkRoot, midGreen, 4);
+    const a = (i / 12) * Math.PI * 2 + (inner ? 0.2 : 0.55);
+    const r = inner ? 0.04 : 0.11;
+    b.rotateX(inner ? 0.08 : 0.28);
+    b.rotateY(a);
+    b.translate(Math.cos(a) * r, 0, Math.sin(a) * r);
+    clumpParts.push(b);
+  }
+
+  // 4. tallGrass — tall slender wild grass (Saccharum/Imperata) with drooping graceful plumes
+  const tallParts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 11; i++) {
+    const h = 0.92 + ((i * 31) % 8) * 0.085;
+    const w = 0.036 + (i % 2) * 0.012;
+    const bend = 0.28 + ((i * 13) % 6) * 0.065;
+    const b = buildCurvedBlade(w, h, bend, (i % 2 === 0 ? 1 : -1) * 0.35, 0.014, darkRoot, warmTip, 5);
+    const a = (i / 11) * Math.PI * 2;
+    const r = (i % 3) * 0.055;
+    b.rotateX(0.06 + (i % 2) * 0.08);
+    b.rotateY(a);
+    b.translate(Math.cos(a) * r, 0, Math.sin(a) * r);
+    tallParts.push(b);
+  }
+
+  // 5. sedge — tight wetland / marsh reed blades growing upright
+  const sedgeParts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 14; i++) {
+    const h = 0.72 + ((i * 23) % 7) * 0.08;
+    const b = buildCurvedBlade(0.026, h, 0.14 + (i % 3) * 0.05, 0.18, 0.014, darkRoot, midGreen, 4);
+    const a = (i / 14) * Math.PI * 2;
+    const r = (i % 3) * 0.04;
+    b.rotateY(a);
+    b.translate(Math.cos(a) * r, 0, Math.sin(a) * r);
+    sedgeParts.push(b);
+  }
+
+  // 6. fern — sculpted pinnate radial fronds fanning outward with distinct leaflets!
+  const fernParts: THREE.BufferGeometry[] = [];
+  const frondCount = 7;
+  for (let f = 0; f < frondCount; f++) {
+    const yaw = (f / frondCount) * Math.PI * 2 + (f % 2) * 0.22;
+    const len = 0.72 + (f % 2) * 0.16;
+    const rachis = buildCurvedBlade(0.022, len, 0.45, 0, 0.008, fernRoot, fernTip, 3);
+    rachis.rotateX(0.55 + (f % 2) * 0.14);
+    rachis.rotateY(yaw);
+    fernParts.push(rachis);
+
+    for (let pair = 1; pair <= 5; pair++) {
+      const t = pair / 5.5;
+      const leafletLen = (0.24 - Math.abs(t - 0.42) * 0.22) * (len / 0.8);
+      const yPos = t * len * 0.72;
+      const zOut = t * len * 0.56;
+      for (const side of [-1, 1]) {
+        const pin = buildCurvedBlade(0.042, Math.max(0.08, leafletLen), 0.04, 0, 0.006, fernRoot, fernTip, 2);
+        pin.rotateZ(-side * 1.15);
+        pin.rotateX(0.45);
+        pin.translate(0, yPos, zOut);
+        pin.rotateY(yaw);
+        fernParts.push(pin);
+      }
+    }
+  }
+
+  return {
+    tuft: mergeSimple(tuftParts, false, true),
+    runner: mergeSimple(runnerParts, false, true),
+    clump: mergeSimple(clumpParts, false, true),
+    tallGrass: mergeSimple(tallParts, false, true),
+    sedge: mergeSimple(sedgeParts, false, true),
+    fern: mergeSimple(fernParts, false, true),
+  };
+}
+
+/**
+ * Builds a tapered, curved, ringed coconut palm trunk with visible root flare.
+ */
+export function buildNaturalPalmTrunk(variant: number): { geometry: THREE.BufferGeometry; crownTip: THREE.Vector3 } {
+  const height = variant === 0 ? 8.8 : variant === 1 ? 10.4 : 7.8;
+  const leanX = variant === 0 ? 1.45 : variant === 1 ? -0.95 : 1.95;
+  const leanZ = variant === 0 ? 0.35 : variant === 1 ? 0.75 : -0.5;
+
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.15, 0),
+    new THREE.Vector3(leanX * 0.28, height * 0.24, leanZ * 0.25),
+    new THREE.Vector3(leanX * 0.72, height * 0.58, leanZ * 0.65),
+    new THREE.Vector3(leanX, height, leanZ),
+  ]);
+
+  const rings = 18;
+  const radial = 8;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  const tangent = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const fwd = new THREE.Vector3();
+  const p = new THREE.Vector3();
+
+  for (let i = 0; i <= rings; i++) {
+    const t = i / rings;
+    curve.getPointAt(t, p);
+    curve.getTangentAt(t, tangent);
+    right.crossVectors(tangent, up);
+    if (right.lengthSq() < 0.0001) right.set(1, 0, 0);
+    right.normalize();
+    fwd.crossVectors(right, tangent).normalize();
+
+    // Visible root flare at base + smooth taper + irregular bark ring bulges.
+    const rootFlare = Math.pow(1 - t, 4.5) * 0.24;
+    const baseRad = 0.26 * (1 - t * 0.44) + rootFlare;
+    const ringBulge = Math.sin(t * Math.PI * 22 + variant * 1.4) * 0.018;
+    const r = baseRad + ringBulge;
+
+    for (let j = 0; j <= radial; j++) {
+      const a = (j / radial) * Math.PI * 2;
+      const vx = p.x + (right.x * Math.cos(a) + fwd.x * Math.sin(a)) * r;
+      const vy = p.y + (right.y * Math.cos(a) + fwd.y * Math.sin(a)) * r;
+      const vz = p.z + (right.z * Math.cos(a) + fwd.z * Math.sin(a)) * r;
+      positions.push(vx, vy, vz);
+      uvs.push(j / radial, t * 5.0);
+    }
+  }
+
+  for (let i = 0; i < rings; i++) {
+    for (let j = 0; j < radial; j++) {
+      const a = i * (radial + 1) + j;
+      const b = a + radial + 1;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return { geometry: geo, crownTip: new THREE.Vector3(leanX, height, leanZ) };
+}
+
+/**
+ * Builds an asymmetrical 14-frond 3-tier feathered coconut palm crown pivoted at trunk crown tip.
+ */
+export function buildNaturalPalmCrown(crownTip: THREE.Vector3, variant: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const total = 14;
+  for (let i = 0; i < total; i++) {
+    const tier = i < 4 ? 0 : i < 9 ? 1 : 2;
+    const angle =
+      (i / total) * Math.PI * 2 +
+      Math.sin(i * 2.1 + variant) * 0.24 +
+      tier * 0.31;
+    const len = tier === 0 ? 3.2 : tier === 1 ? 4.35 : 4.65;
+    const width = tier === 0 ? 1.05 : 1.38;
+    const droop = tier === 0 ? 0.38 : tier === 1 ? 1.05 : 1.72;
+    const lift = tier === 0 ? 1.85 : tier === 1 ? 1.25 : 0.72;
+
+    const geo = new THREE.PlaneGeometry(width, len, 2, 6);
+    const pos = geo.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      const lx = pos.getX(v);
+      const ly = pos.getY(v) + len * 0.5;
+      const t = ly / len;
+      const archY = Math.sin(t * Math.PI * 0.82) * lift - t * t * droop * 1.35;
+      const leafletFold = Math.abs(lx) * 0.24 + t * Math.abs(lx) * 0.12;
+      pos.setXYZ(v, lx, archY - leafletFold, ly);
+    }
+    geo.rotateY(angle);
+    geo.translate(crownTip.x, crownTip.y - 0.12, crownTip.z);
+    geo.computeVertexNormals();
+    parts.push(geo);
+  }
+  return mergeSimple(parts, true, false);
+}
+
+export function buildPalmCoconutCluster(crownTip: THREE.Vector3): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 6; i++) {
+    const nut = new THREE.SphereGeometry(0.18 + (i % 2) * 0.03, 7, 6);
+    const a = (i / 6) * Math.PI * 2 + 0.2;
+    const drop = i < 3 ? -0.34 : -0.52;
+    nut.translate(crownTip.x + Math.cos(a) * 0.28, crownTip.y + drop, crownTip.z + Math.sin(a) * 0.28);
+    parts.push(nut);
+  }
+  return mergeSimple(parts);
+}
+
+/**
+ * Distinct slender branched trunk + irregular feathery needle canopy for Jhau (Casuarina) trees.
+ */
+export function buildRealisticJhauTree(): { trunkGeo: THREE.BufferGeometry; canopyGeo: THREE.BufferGeometry } {
+  const trunkParts: THREE.BufferGeometry[] = [];
+  const mainCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.1, 0),
+    new THREE.Vector3(0.18, 3.2, 0.06),
+    new THREE.Vector3(-0.08, 6.8, -0.05),
+    new THREE.Vector3(0.14, 10.6, 0.08),
+  ]);
+  trunkParts.push(new THREE.TubeGeometry(mainCurve, 12, 0.16, 7, false));
+
+  // Add 6 slender secondary ascending branches for natural coastal pine silhouette.
+  const branchTips: THREE.Vector3[] = [new THREE.Vector3(0.14, 10.2, 0.08)];
+  for (let b = 0; b < 6; b++) {
+    const t = 0.36 + b * 0.095;
+    const base = mainCurve.getPointAt(t);
+    const yaw = (b / 6) * Math.PI * 2 + 0.55;
+    const reach = 1.85 - t * 1.1;
+    const tip = new THREE.Vector3(
+      base.x + Math.cos(yaw) * reach,
+      base.y + 1.1 + (1 - t) * 0.9,
+      base.z + Math.sin(yaw) * reach,
+    );
+    const mid = base.clone().lerp(tip, 0.5);
+    mid.y += 0.28;
+    const br = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([base, mid, tip]), 5, 0.055, 5, false);
+    trunkParts.push(br);
+    branchTips.push(tip);
+  }
+
+  // Irregular feathery needle spray cards clustered around each branch tip.
+  const canopyParts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < branchTips.length; i++) {
+    const tip = branchTips[i];
+    const cards = i === 0 ? 4 : 3;
+    const cardScale = i === 0 ? 1.8 : 2.35 - (i * 0.14);
+    for (let k = 0; k < cards; k++) {
+      const card = new THREE.PlaneGeometry(cardScale * 1.5, cardScale * 1.4, 1, 2);
+      card.rotateX(-0.28 + (k % 2) * 0.26);
+      card.rotateY((k / cards) * Math.PI + i * 0.85);
+      card.translate(tip.x, tip.y + 0.35, tip.z);
+      canopyParts.push(card);
+    }
+  }
+
+  return {
+    trunkGeo: mergeSimple(trunkParts),
+    canopyGeo: mergeSimple(canopyParts, true, false),
+  };
+}
+
+/**
+ * Multi-octave weathered coastal boulder geometry (irregular eroded strata, grounded bottom).
+ */
+export function buildErodedCoastalRock(seed: number, sx: number, sy: number, sz: number): THREE.BufferGeometry {
+  const geo = new THREE.IcosahedronGeometry(1.0, 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const n1 = Math.sin(x * 2.9 + seed) * Math.cos(y * 2.4 - seed * 0.7) * Math.sin(z * 2.7 + seed * 1.1);
+    const n2 = Math.cos(x * 5.8 - y * 4.5 + seed * 1.9) * 0.13;
+    const strata = Math.sin(y * 6.5 + n1 * 1.4) * 0.055;
+    const flatten = y < -0.2 ? 0.56 : 1.0;
+    const r = 0.82 + n1 * 0.22 + n2 + strata;
+    pos.setXYZ(i, x * r * sx, y * r * sy * flatten, z * r * sz);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}

@@ -1,0 +1,218 @@
+// Orchestrates match timer, 50/50 day/night cycle, team victory, survival vitals,
+// weapon switching/firing/reload, context tool interactions, and Army Camp raid.
+import type { GameSystem, Vec3 } from '../../core/contracts.ts';
+import { MatchClock, type LightingSnapshot } from '../match/matchClock.ts';
+import { evaluateTeamVictory, type MatchOutcome, type TeamStandingInput } from '../match/teamVictory.ts';
+import { ArmyCampRaidSystem } from './armyCampRaid.ts';
+import { SurvivalToolsSystem } from './survivalTools.ts';
+import { createWeaponState, findWeapon, WEAPON_CATALOG, type WeaponInstanceState } from './weaponCatalog.ts';
+
+export type LocalVitals = {
+  hunger: number; // 0..100
+  thirst: number; // 0..100
+  stamina: number; // 0..100
+};
+
+export type WorldEnvQuery = {
+  isWater: (x: number, z: number) => boolean;
+  isRiverWater: (x: number, z: number) => boolean;
+  isRoad: (x: number, z: number) => boolean;
+  fishingZoneAt: (x: number, z: number) => 'nearShore' | 'reef' | 'deepSea' | 'islet' | null;
+  armyCampCenter: { x: number; z: number };
+};
+
+export class GameplayManager implements GameSystem {
+  readonly id = 'gameplay.core';
+  readonly clock: MatchClock;
+  readonly tools: SurvivalToolsSystem;
+  readonly armyCamp: ArmyCampRaidSystem;
+  readonly vitals: LocalVitals = { hunger: 100, thirst: 100, stamina: 100 };
+
+  loadout: WeaponInstanceState[] = [];
+  activeSlot = 0;
+  outcome: MatchOutcome | null = null;
+  lastFeedback = '';
+  feedbackTimer = 0;
+
+  private env: WorldEnvQuery;
+  private getTeamStandings: () => TeamStandingInput[];
+  private getPlayerInfo: () => { pos: Vec3; moveState: string } | null;
+
+  constructor(
+    env: WorldEnvQuery,
+    durationMinutes: number,
+    getTeamStandings: () => TeamStandingInput[],
+    getPlayerInfo: () => { pos: Vec3; moveState: string } | null,
+  ) {
+    this.env = env;
+    this.clock = new MatchClock(durationMinutes);
+    this.tools = new SurvivalToolsSystem();
+    this.armyCamp = new ArmyCampRaidSystem(env.armyCampCenter);
+    this.getTeamStandings = getTeamStandings;
+    this.getPlayerInfo = getPlayerInfo;
+
+    // Starter loadout: common pistol + utility knife-class hatchet.
+    this.loadout.push(createWeaponState(WEAPON_CATALOG[0])); // Harbor Sidearm
+    this.loadout.push(createWeaponState(WEAPON_CATALOG[4])); // Driftwood Carbine
+    this.tools.hyenas.push(
+      { id: 'hyena-1', x: 60, z: -25, state: 'hidden', targetRemainsId: null },
+      { id: 'hyena-2', x: -55, z: -40, state: 'hidden', targetRemainsId: null },
+    );
+  }
+
+  getActiveWeapon(): { state: WeaponInstanceState; name: string } | null {
+    const state = this.loadout[this.activeSlot];
+    if (!state) return null;
+    const def = findWeapon(state.defId);
+    return { state, name: def?.name ?? state.defId };
+  }
+
+  cycleWeapon(): void {
+    if (this.loadout.length <= 1) return;
+    this.activeSlot = (this.activeSlot + 1) % this.loadout.length;
+    const active = this.getActiveWeapon();
+    if (active) this.setFeedback(`Equipped ${active.name}`);
+  }
+
+  fireActiveWeapon(): boolean {
+    const item = this.loadout[this.activeSlot];
+    if (!item) return false;
+    const def = findWeapon(item.defId);
+    if (!def || item.cooldownSec > 0 || item.reloadingSec > 0) return false;
+    if (def.magazineSize > 0) {
+      if (item.magazine <= 0) {
+        this.reloadActiveWeapon();
+        return false;
+      }
+      item.magazine -= 1;
+    }
+    item.cooldownSec = 1 / Math.max(0.2, def.fireRatePerSec);
+    this.setFeedback(`${def.name} fired`);
+    return true;
+  }
+
+  reloadActiveWeapon(): void {
+    const item = this.loadout[this.activeSlot];
+    if (!item || item.reloadingSec > 0) return;
+    const def = findWeapon(item.defId);
+    if (!def || def.magazineSize <= 0 || item.reserve <= 0 || item.magazine >= def.magazineSize) return;
+    item.reloadingSec = def.reloadSec;
+    this.setFeedback(`Reloading ${def.name}…`);
+  }
+
+  /** Single context action button: Fish near water/river, Dig on valid ground, or interact with Army Camp. */
+  performContextAction(): void {
+    const info = this.getPlayerInfo();
+    if (!info) return;
+    const { x, z } = info.pos;
+
+    // 1. Army camp checkpoint & interior objectives.
+    const distCamp = Math.hypot(x - this.armyCamp.center.x, z - this.armyCamp.center.z);
+    if (distCamp < 48) {
+      if (!this.armyCamp.alarmDisabled) {
+        this.armyCamp.disableAlarm();
+        this.setFeedback('Gate unlocked & Army Camp alarm disabled!');
+        return;
+      }
+      const nextCrate = this.armyCamp.crates.find((c) => !c.looted && !c.locked);
+      if (nextCrate) {
+        this.armyCamp.lootCrate(nextCrate.id);
+        if (nextCrate.facility === 'foodDepot') {
+          this.vitals.hunger = Math.min(100, this.vitals.hunger + 35);
+          this.vitals.thirst = Math.min(100, this.vitals.thirst + 35);
+        }
+        this.setFeedback(`Looted: ${nextCrate.rewardSummary}`);
+        return;
+      }
+      if (this.armyCamp.completeExtraction(x, z)) {
+        this.setFeedback('Army Camp supplies extracted!');
+        return;
+      }
+    }
+
+    // 2. Fishing near ocean/river/islet.
+    const zone = this.env.fishingZoneAt(x, z);
+    if (zone || this.env.isRiverWater(x, z)) {
+      const lighting = this.clock.getLighting();
+      const caught = this.tools.catchFish(zone ?? 'nearShore', lighting.phase === 'night');
+      this.vitals.hunger = Math.min(100, this.vitals.hunger + caught.foodValue);
+      this.setFeedback(`Caught ${caught.name} (+${caught.foodValue} food)`);
+      return;
+    }
+
+    // 3. Dig bounded hole with shovel.
+    const res = this.tools.digHole(x, z, {
+      isWater: this.env.isWater(x, z),
+      isRoad: this.env.isRoad(x, z),
+      isProtected: distCamp < 36,
+    });
+    this.setFeedback(res.reason);
+  }
+
+  getLighting(): LightingSnapshot {
+    return this.clock.getLighting();
+  }
+
+  private setFeedback(msg: string): void {
+    this.lastFeedback = msg;
+    this.feedbackTimer = 2.8;
+  }
+
+  update(dtSeconds: number): void {
+    if (!(dtSeconds > 0)) return;
+    if (this.outcome?.ended) return;
+
+    this.clock.advance(dtSeconds);
+    if (this.feedbackTimer > 0) {
+      this.feedbackTimer = Math.max(0, this.feedbackTimer - dtSeconds);
+      if (this.feedbackTimer === 0) this.lastFeedback = '';
+    }
+
+    // Update weapon cooldowns & reloads.
+    for (const item of this.loadout) {
+      if (item.cooldownSec > 0) item.cooldownSec = Math.max(0, item.cooldownSec - dtSeconds);
+      if (item.reloadingSec > 0) {
+        item.reloadingSec = Math.max(0, item.reloadingSec - dtSeconds);
+        if (item.reloadingSec === 0) {
+          const def = findWeapon(item.defId);
+          if (def) {
+            const need = def.magazineSize - item.magazine;
+            const load = Math.min(need, item.reserve);
+            item.magazine += load;
+            item.reserve -= load;
+          }
+        }
+      }
+    }
+
+    const info = this.getPlayerInfo();
+    if (info) {
+      // Gentle survival hunger/thirst progression (~100 -> 0 over ~18 min if ignored).
+      this.vitals.hunger = Math.max(0, this.vitals.hunger - dtSeconds * 0.09);
+      this.vitals.thirst = Math.max(0, this.vitals.thirst - dtSeconds * 0.11);
+
+      // Stamina drains while swimming or running, recovers when idle/walking.
+      if (info.moveState === 'swim') {
+        this.vitals.stamina = Math.max(0, this.vitals.stamina - dtSeconds * 5.2);
+      } else if (info.moveState === 'run') {
+        this.vitals.stamina = Math.max(0, this.vitals.stamina - dtSeconds * 2.8);
+      } else {
+        this.vitals.stamina = Math.min(100, this.vitals.stamina + dtSeconds * 8.5);
+      }
+
+      const lighting = this.clock.getLighting();
+      this.tools.update(dtSeconds, lighting.phase === 'night', { x: info.pos.x, z: info.pos.z });
+      this.armyCamp.update(dtSeconds, info.pos.x, info.pos.z);
+    }
+
+    // Check Last Team Standing rules (minute-10 floor + tiebreakers).
+    const evalResult = evaluateTeamVictory(
+      this.getTeamStandings(),
+      this.clock.elapsedSeconds,
+      this.clock.durationSeconds,
+    );
+    if (evalResult.ended) {
+      this.outcome = evalResult;
+    }
+  }
+}

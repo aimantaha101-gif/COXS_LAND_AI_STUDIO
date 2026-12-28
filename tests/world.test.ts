@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Game } from '../src/core/game.ts';
+import { STEP } from '../src/core/loop.ts';
+import { MemoryStore } from '../src/core/save.ts';
+import { PLAYER_CONFIG, PlayerSystem } from '../src/systems/player/playerSystem.ts';
+import { IslandWorld, OFFSHORE_ISLET, SEA_LEVEL, riverCenterX } from '../src/systems/world/islandWorld.ts';
+
+const noopReport = () => {};
+
+test('island generation is deterministic for the same seed', () => {
+  const a = new IslandWorld('coxs-land');
+  const b = new IslandWorld('coxs-land');
+  assert.deepEqual(a.spawnPoint, b.spawnPoint);
+  assert.equal(a.heightAt(0, 0), b.heightAt(0, 0));
+  assert.equal(a.heightAt(50, -40), b.heightAt(50, -40));
+  assert.equal(a.props.palms.length, b.props.palms.length);
+  assert.equal(a.obstacles.length, b.obstacles.length);
+});
+
+test('island has surrounding ocean, dry beach spawn, hills, and rocky high ground', () => {
+  const world = new IslandWorld('coxs-land');
+  // Outer ocean is submerged.
+  assert.equal(world.isWater(400, 0), true);
+  assert.equal(world.isWater(0, -400), true);
+  assert.ok(world.heightAt(400, 0) < SEA_LEVEL);
+
+  // Spawn is dry, on gentle terrain, and clear of obstacles.
+  assert.equal(world.isWater(world.spawnPoint.x, world.spawnPoint.z), false);
+  assert.ok(world.spawnPoint.y >= 0.9 && world.spawnPoint.y <= 2.3);
+  for (const obs of world.obstacles) {
+    const dist = Math.hypot(world.spawnPoint.x - obs.x, world.spawnPoint.z - obs.z);
+    assert.ok(dist > obs.radius + 1.0);
+  }
+
+  // Interior rises above beach into hills/high ground.
+  let maxH = -Infinity;
+  for (let z = -180; z <= 180; z += 15) {
+    for (let x = -180; x <= 180; x += 15) {
+      const h = world.heightAt(x, z);
+      if (h > maxH) maxH = h;
+    }
+  }
+  assert.ok(maxH > 18, `expected highland peak > 18m, got ${maxH}`);
+  assert.ok(world.props.palms.length > 20);
+  assert.ok(world.props.trees.length > 40);
+  assert.ok(world.props.rocks.length > 20);
+  assert.ok(world.props.grass.length > 100);
+});
+
+test('player spawns safely on island beach and floats at ocean surface when swimming', async () => {
+  const world = new IslandWorld('coxs-land');
+  const game = new Game(new MemoryStore(), noopReport);
+  const playerSystem = new PlayerSystem(game, world, world.obstacles, {
+    position: world.spawnPoint,
+    yaw: world.spawnYaw,
+    worldBound: world.oceanBound,
+  });
+  game.add(world);
+  game.add(playerSystem);
+  await game.start();
+  const player = playerSystem.ensureLocalPlayer();
+  assert.equal(player.position.y, world.spawnPoint.y);
+
+  // Place player into deep ocean inside world bounds and confirm they float near sea level.
+  player.position.x = 460;
+  player.position.z = 0;
+  player.position.y = 0;
+  for (let i = 0; i < 60; i++) game.tick(STEP);
+  assert.equal(player.moveState, 'swim');
+  assert.ok(
+    Math.abs(player.position.y - (SEA_LEVEL + PLAYER_CONFIG.swimDepthOffset)) < 0.25,
+    `expected swim Y near ${SEA_LEVEL + PLAYER_CONFIG.swimDepthOffset}, got ${player.position.y}`,
+  );
+});
+
+test('chunk provider emits load and unload notifications as player moves', () => {
+  const world = new IslandWorld('coxs-land');
+  let pos = { x: 0, y: 0, z: 0 };
+  world.setPlayerPositionReader(() => pos);
+  let loaded = 0;
+  let unloaded = 0;
+  world.subscribe({
+    onChunkLoaded: () => void loaded++,
+    onChunkUnloaded: () => void unloaded++,
+  });
+  world.update(STEP);
+  assert.equal(loaded, 49); // 7x7 grid
+  pos = { x: 200, y: 0, z: 0 };
+  world.update(STEP);
+  assert.ok(unloaded > 0);
+});
+
+test('overhaul features: estuary river mouth, beach rocks, Sitakunda peak, Dolphin Mor, and 3 guards', () => {
+  const world = new IslandWorld('coxs-land');
+  // River estuary extends straight into the southern sea (z = 320).
+  assert.equal(world.isRiverWater(riverCenterX(320), 320), true);
+  // Coastal & intertidal beach rocks present.
+  assert.ok(world.props.beachRocks.length > 20, `expected beachRocks > 20, got ${world.props.beachRocks.length}`);
+  // Dolphin Mor roundabout & paved roads defined.
+  assert.ok(world.structures.dolphinMor.outerRadius > world.structures.dolphinMor.innerRadius);
+  assert.ok(world.structures.pavedRoads.length >= 4);
+  // Army Camp main gate open by default with 3 armed guards.
+  assert.equal(world.isGateOpen(world.structures.armyGate.id), true);
+  assert.equal(world.structures.armyGuards.length, 3);
+  // Integrated Sitakunda-inspired massif reaches high elevation directly on terrain.
+  let maxPeak = -Infinity;
+  for (let z = -230; z <= -175; z += 5) {
+    for (let x = 75; x <= 145; x += 5) {
+      const h = world.terrainHeightAt(x, z);
+      if (h > maxPeak) maxPeak = h;
+    }
+  }
+  assert.ok(maxPeak > 30, `expected Sitakunda peak > 30m, got ${maxPeak}`);
+});
+
+test('swimming allows reaching Saint Martin offshore islet unobstructed with buoyant bobbing', async () => {
+  const world = new IslandWorld('coxs-land');
+  const isletCenterDist = Math.hypot(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z);
+  assert.ok(
+    world.oceanBound > isletCenterDist + OFFSHORE_ISLET.radius,
+    `oceanBound ${world.oceanBound} must enclose offshore islet outer edge (${isletCenterDist + OFFSHORE_ISLET.radius})`,
+  );
+
+  const game = new Game(new MemoryStore(), noopReport);
+  const playerSystem = new PlayerSystem(game, world, [], {
+    position: { x: 220, y: 0, z: 180 },
+    worldBound: world.oceanBound,
+  });
+  game.add(world);
+  game.add(playerSystem);
+  await game.start();
+  const player = playerSystem.ensureLocalPlayer();
+  const dx = OFFSHORE_ISLET.x - player.position.x;
+  const dz = OFFSHORE_ISLET.z - player.position.z;
+  const len = Math.hypot(dx, dz);
+  game.commands.send({ type: 'move', player: player.id, x: dx / len, z: dz / len, run: false });
+  let sawSwim = false;
+  let reachedIsletOnFoot = false;
+  for (let i = 0; i < 60 * 35; i++) {
+    game.tick(STEP);
+    const dist = Math.hypot(player.position.x - OFFSHORE_ISLET.x, player.position.z - OFFSHORE_ISLET.z);
+    if (player.moveState === 'swim') sawSwim = true;
+    if (sawSwim && dist < OFFSHORE_ISLET.radius && !world.isWater(player.position.x, player.position.z)) {
+      reachedIsletOnFoot = true;
+      break;
+    }
+  }
+  assert.ok(sawSwim, 'expected player to swim across open ocean channel');
+  assert.ok(reachedIsletOnFoot, 'expected player to exit ocean and walk onto Saint Martin offshore islet');
+});
+

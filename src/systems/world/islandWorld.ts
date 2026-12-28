@@ -1,0 +1,803 @@
+// Package 03 + Environment Correction v0.6.0:
+// Deterministic Cox's Bazar-inspired tropical island world with:
+// - Clean central freshwater river (no mounds/spikes in or near channel)
+// - Preserved walkable bridge with smooth approach ramps
+// - Walkable rolling hills (problematic spikes smoothed out)
+// - Wide flat Army Camp foundation (58m plateau radius — zero floating corners)
+// - Full 54-entry Bangladesh ground vegetation catalog + 10 local tree archetypes
+// - Single-source-of-truth solid structures & AABB collision boxes
+// Pure TypeScript only: no React, DOM, or Three.js.
+import type {
+  ChunkCoord,
+  ChunkListener,
+  ChunkProvider,
+  EntityId,
+  GameSystem,
+  Vec3,
+  WorldQuery,
+} from '../../core/contracts.ts';
+import { createRandom, hashSeed } from '../../core/random.ts';
+import {
+  getVegetationByBiome,
+  type TreeArchetypeId,
+  type VegetationBiome,
+  type VegetationForm,
+} from './bangladeshGroundVegetation.ts';
+import {
+  buildWorldStructures,
+  type CollisionBox,
+  type WorldStructures,
+} from './worldStructures.ts';
+
+export type WorldObstacle = { x: number; z: number; radius: number };
+
+export const SEA_LEVEL = 0;
+export const EXPANDED_ISLAND_RADIUS = 380;
+export const OCEAN_SWIM_BOUND = 540;
+
+export const RIVER_LEVEL = 0.65;
+
+export const BRIDGE_DEF = {
+  centerX: 0,
+  centerZ: 88,
+  lengthX: 36, // spans east-west across the central north-south river
+  widthZ: 7.5,
+  deckY: 3.15,
+} as const;
+
+export const OFFSHORE_ISLET = {
+  x: 340,
+  z: 270,
+  radius: 56,
+} as const;
+
+// Wide 58m flat plateau comfortably encloses the 72m x 68m Army Camp compound (corner dist 49.5m).
+export const ARMY_CAMP_POI = {
+  x: 56,
+  z: -120,
+  plateauRadius: 58,
+  elevation: 14.0,
+} as const;
+
+export type FishingZoneType = 'nearShore' | 'reef' | 'deepSea' | 'islet';
+
+export type SurfaceType =
+  | 'deepWater'
+  | 'shallowWater'
+  | 'river'
+  | 'beach'
+  | 'road'
+  | 'campPad'
+  | 'grass'
+  | 'forest'
+  | 'hill'
+  | 'rock';
+
+export type PropPlacement = {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  scale: number;
+  leanX: number;
+  leanZ: number;
+  tint: number;
+};
+
+export type VegetationPlacement = PropPlacement & {
+  speciesId: number;
+  biome: VegetationBiome;
+  form: VegetationForm;
+  height: number;
+  width: number;
+  colorHex: number;
+};
+
+export type TreePlacement = PropPlacement & {
+  archetype: TreeArchetypeId;
+};
+
+export type IslandProps = {
+  palms: PropPlacement[];
+  casuarinas: PropPlacement[];
+  broadleaf: PropPlacement[];
+  banyans: PropPlacement[];
+  bamboo: PropPlacement[];
+  keya: PropPlacement[];
+  trees: PropPlacement[]; // combined legacy reference for tests/counts
+  rocks: PropPlacement[];
+  beachRocks: PropPlacement[];
+  bushes: PropPlacement[];
+  grass: PropPlacement[]; // combined legacy reference for tests/counts
+  vegetation: VegetationPlacement[];
+  reeds: PropPlacement[];
+  riverStones: PropPlacement[];
+};
+
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function hash2D(ix: number, iz: number, seed: number): number {
+  let h = (ix * 374761393 + iz * 668265263 + seed * 1442695041) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function valueNoise2D(x: number, z: number, seed: number): number {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fz = z - iz;
+  const u = fx * fx * (3 - 2 * fx);
+  const v = fz * fz * (3 - 2 * fz);
+
+  const a = hash2D(ix, iz, seed);
+  const b = hash2D(ix + 1, iz, seed);
+  const c = hash2D(ix, iz + 1, seed);
+  const d = hash2D(ix + 1, iz + 1, seed);
+
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+function fbm(x: number, z: number, seed: number, octaves = 4): number {
+  let sum = 0;
+  let amp = 0.5;
+  let freq = 1;
+  let norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    sum += valueNoise2D(x * freq, z * freq, seed + i * 1013) * amp;
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2.02;
+  }
+  return sum / norm;
+}
+
+function makeProp(
+  x: number,
+  y: number,
+  z: number,
+  rand: () => number,
+  minScale: number,
+  maxScale: number,
+  maxLean = 0,
+): PropPlacement {
+  return {
+    x,
+    y,
+    z,
+    yaw: rand() * Math.PI * 2,
+    scale: minScale + rand() * (maxScale - minScale),
+    leanX: (rand() - 0.5) * 2 * maxLean,
+    leanZ: (rand() - 0.5) * 2 * maxLean,
+    tint: rand(),
+  };
+}
+
+/** Preserved deterministic central jungle river centerline X for any world Z. */
+export function riverCenterX(z: number): number {
+  return Math.sin(z * 0.014) * 26 + Math.cos(z * 0.008) * 10;
+}
+
+export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
+  readonly id = 'world.island';
+  readonly seed: string;
+  readonly seedNum: number;
+  readonly radius: number;
+  readonly oceanBound: number;
+  readonly chunkSize: number;
+  readonly spawnPoint: Vec3;
+  readonly spawnYaw: number;
+  readonly structures: WorldStructures;
+  readonly props: IslandProps;
+  readonly obstacles: WorldObstacle[];
+
+  private openGates = new Set<string>();
+  private listeners = new Set<ChunkListener>();
+  private loadedChunks = new Set<string>();
+  private lastChunkKey = '';
+  private getPlayerPos: (() => Vec3 | null) | null = null;
+
+  constructor(seed = 'coxs-land', radius = EXPANDED_ISLAND_RADIUS, chunkSize = 64) {
+    this.seed = seed;
+    this.seedNum = hashSeed(seed);
+    this.radius = radius;
+    this.oceanBound = OCEAN_SWIM_BOUND;
+    this.chunkSize = chunkSize;
+
+    const spawn = this.computeSafeSpawn();
+    this.spawnPoint = spawn.position;
+    this.spawnYaw = spawn.yaw;
+
+    this.structures = buildWorldStructures(
+      { x: ARMY_CAMP_POI.x, z: ARMY_CAMP_POI.z, elevation: ARMY_CAMP_POI.elevation },
+      { x: OFFSHORE_ISLET.x, z: OFFSHORE_ISLET.z },
+      (x, z) => this.terrainHeightAt(x, z),
+      {
+        centerX: riverCenterX(BRIDGE_DEF.centerZ),
+        centerZ: BRIDGE_DEF.centerZ,
+        lengthX: BRIDGE_DEF.lengthX,
+        widthZ: BRIDGE_DEF.widthZ,
+        deckY: BRIDGE_DEF.deckY,
+      },
+    );
+
+    const generated = this.generatePropsAndObstacles();
+    this.props = generated.props;
+    this.obstacles = generated.obstacles;
+    // Army Camp main entrance gate starts open so the player can enter naturally after fighting guards.
+    this.openGates.add(this.structures.armyGate.id);
+  }
+
+  setPlayerPositionReader(reader: () => Vec3 | null): void {
+    this.getPlayerPos = reader;
+  }
+
+  setGateOpen(gateId: string, open: boolean): void {
+    if (open) this.openGates.add(gateId);
+    else this.openGates.delete(gateId);
+  }
+
+  isGateOpen(gateId: string): boolean {
+    return this.openGates.has(gateId);
+  }
+
+  getActiveCollisionBoxes(): CollisionBox[] {
+    if (this.openGates.size === 0) return this.structures.collisionBoxes;
+    return this.structures.collisionBoxes.filter((b) => !b.gateId || !this.openGates.has(b.gateId));
+  }
+
+  /** True when (x, z) lies on the walkable bridge deck above the central river. */
+  isOnBridge(x: number, z: number): boolean {
+    const cx = riverCenterX(BRIDGE_DEF.centerZ);
+    return (
+      Math.abs(x - cx) <= BRIDGE_DEF.lengthX * 0.5 &&
+      Math.abs(z - BRIDGE_DEF.centerZ) <= BRIDGE_DEF.widthZ * 0.5
+    );
+  }
+
+  /** True inside the carved central freshwater river channel & sea estuary (excluding bridge deck). */
+  isRiverWater(x: number, z: number): boolean {
+    if (this.isOnBridge(x, z)) return false;
+    if (z < -175 || z > 385) return false;
+    const dist = Math.abs(x - riverCenterX(z));
+    const estuaryFlare = z > 190 ? smoothstep(190, 340, z) * 20.5 : 0;
+    const halfWidth = 9.2 + Math.sin(z * 0.04) * 1.1 + estuaryFlare;
+    if (dist > halfWidth) return false;
+    return this.terrainHeightAt(x, z) < (z > 240 ? Math.max(SEA_LEVEL, RIVER_LEVEL * (1 - smoothstep(235, 310, z))) : RIVER_LEVEL);
+  }
+
+  /** True along main coastal asphalt loop, Cox's Bazar town avenue, Dolphin Mor roundabout, or camp road. */
+  isRoad(x: number, z: number): boolean {
+    // Dolphin Mor circular roundabout ring.
+    const dmDist = Math.hypot(x - (-112), z - 135);
+    if (dmDist >= 6.4 && dmDist <= 14.5) return true;
+    // East-west jungle road passing cleanly across the bridge.
+    if (Math.abs(z - BRIDGE_DEF.centerZ) < 3.8 && Math.abs(x) < this.radius * 0.72) return true;
+    // North-south Army Camp access road connecting cleanly to the open southern gate.
+    const distCampX = Math.abs(x - (ARMY_CAMP_POI.x + Math.sin((z + 30) * 0.025) * 4.0));
+    if (distCampX < 4.5 && z >= ARMY_CAMP_POI.z + 32 && z <= BRIDGE_DEF.centerZ) return true;
+    // Kolatoli Beach Road running through Dolphin Mor & Sugandha Point.
+    if (Math.abs(z - 135) < 4.8 && x >= -210 && x <= -68) return true;
+    // Marine Drive coastal strip running past Laboni/Sugandha/Dolphin Mor.
+    if (Math.abs(x - (-190 + (z - 54) * 0.72)) < 4.5 && z >= 52 && z <= 174) return true;
+    // Coastal loop band.
+    const d = Math.hypot(x * 0.94, z * 0.88) / this.radius;
+    return d >= 0.71 && d <= 0.745;
+  }
+
+  /** True inside any building footprint or Army Camp compound exclusion zone. */
+  isInsideStructureFootprint(x: number, z: number): boolean {
+    const rects = this.structures.exclusionRects;
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      if (x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) return true;
+    }
+    return false;
+  }
+
+  /** Raw ground height WITHOUT bridge deck override (used for riverbed, piers, and terrain mesh). */
+  terrainHeightAt(x: number, z: number): number {
+    // Main island silhouette.
+    const wx = x * 0.92;
+    const wz = z * 0.86;
+    const baseDist = Math.hypot(wx, wz) / this.radius;
+    const coastNoise = (fbm(x * 0.0045, z * 0.0045, this.seedNum + 17, 3) - 0.5) * 0.28;
+    // Curved Cox's Bazar-inspired Bay of Bengal coastline (asymmetric natural bay, not a straight line).
+    const southCurve = z > 40 ? smoothstep(40, 290, z) * 0.055 + Math.sin(x * 0.011) * 0.045 : 0;
+    const dist = baseDist + coastNoise + southCurve;
+
+    const landMask = 1 - smoothstep(0.68, 1.01, dist);
+    const shelf = 1 - smoothstep(0.88, 1.24, dist);
+
+    // River corridor suppression: keeps river channel & estuary clean while hills rise naturally beyond banks.
+    const rDist = z >= -185 && z <= 385 ? Math.abs(x - riverCenterX(z)) : 999;
+    const riverHillSuppress = smoothstep(20, 52, rDist);
+
+    const beachLift = landMask * 2.65;
+    const roll = fbm(x * 0.0062, z * 0.0062, this.seedNum + 53, 4);
+    const detail = (fbm(x * 0.022, z * 0.022, this.seedNum + 97, 3) - 0.5) * 1.15;
+    const inlandMask = smoothstep(0.14, 0.48, 1 - dist);
+    const hills = inlandMask * Math.pow(roll, 1.32) * 15.5 * riverHillSuppress;
+
+    // Gentle walkable western highland hill flanking the jungle valley.
+    const ridgeDist = Math.hypot(x + 155, z + 55) / (this.radius * 0.42);
+    const ridge =
+      (1 - smoothstep(0.08, 1.0, ridgeDist)) *
+      (13.5 + fbm(x * 0.012, z * 0.012, this.seedNum + 211, 4) * 12.0) *
+      riverHillSuppress;
+
+    // Large Sitakunda-inspired mountain range along the north/northeast massif (integrated into real terrain!).
+    const massifDx = (x - 108) / 145;
+    const massifDz = (z + 205) / 108;
+    const massifDist = Math.hypot(massifDx, massifDz);
+    const massifEnv = 1 - smoothstep(0.18, 1.12, massifDist);
+    const ridgeNoiseA = 1 - Math.abs(fbm(x * 0.0095, z * 0.0095, this.seedNum + 701, 4) * 2 - 1);
+    const ridgeNoiseB = fbm(x * 0.018, z * 0.018, this.seedNum + 809, 3);
+    const sitakundaMassif =
+      massifEnv * (18.0 + Math.pow(ridgeNoiseA, 1.45) * 26.0 + ridgeNoiseB * 9.0) * smoothstep(26, 62, rDist);
+
+    // Secondary northwest green ridge connected to the Sitakunda massif (zero detached floating cones!).
+    const nwDist = Math.hypot((x + 110) / 120, (z + 200) / 96);
+    const nwEnv = 1 - smoothstep(0.15, 1.05, nwDist);
+    const nwRidgeNoise = 1 - Math.abs(fbm(x * 0.011, z * 0.011, this.seedNum + 911, 3) * 2 - 1);
+    const nwMassif = nwEnv * (12.0 + Math.pow(nwRidgeNoise, 1.4) * 18.0) * riverHillSuppress;
+
+    const seabed = -8.8 * (1 - shelf) - 1.9 * (shelf * (1 - landMask));
+    let h = seabed + beachLift + hills + ridge + sitakundaMassif + nwMassif + detail * inlandMask * riverHillSuppress;
+
+    // Gently level the Cox's Bazar coastal district strip so mid-rise hotels, roads & Dolphin Mor sit cleanly.
+    if (x >= -225 && x <= -70 && z >= 42 && z <= 176) {
+      const tx = Math.min(smoothstep(-225, -198, x), 1 - smoothstep(-92, -70, x));
+      const tz = Math.min(smoothstep(42, 68, z), 1 - smoothstep(154, 176, z));
+      const townFlatten = tx * tz * 0.78;
+      h = h * (1 - townFlatten) + 2.9 * townFlatten;
+    }
+
+    // Offshore Saint Martin-inspired tropical islet.
+    const isoDist = Math.hypot(x - OFFSHORE_ISLET.x, z - OFFSHORE_ISLET.z) / OFFSHORE_ISLET.radius;
+    if (isoDist < 1.35) {
+      const isoMask = 1 - smoothstep(0.45, 1.05, isoDist);
+      const isoBump = fbm(x * 0.025, z * 0.025, this.seedNum + 577, 3) * 3.8;
+      const isoH = -6 + isoMask * (8.4 + isoBump);
+      if (isoH > h) h = isoH;
+    }
+
+    // Cleanly carve central freshwater river ALL THE WAY into the Bay of Bengal with a flaring estuary mouth!
+    if (z >= -178 && z <= 385) {
+      const estuaryT = smoothstep(190, 345, z);
+      const innerHalf = 7.6 + estuaryT * 18.5;
+      const outerHalf = 20.8 + estuaryT * 28.0;
+      const rBlend = 1 - smoothstep(innerHalf, outerHalf, rDist);
+      const riverStart = smoothstep(-178, -140, z);
+      const carve = rBlend * riverStart;
+      if (carve > 0) {
+        const bankT = smoothstep(innerHalf, outerHalf, rDist);
+        const rippleBed = (fbm(x * 0.07, z * 0.07, this.seedNum + 419, 2) - 0.5) * 0.35;
+        // Bed slopes smoothly from -1.05m inland down to -3.8m where the estuary meets open ocean floor.
+        const bedDepth = -1.05 - estuaryT * 2.75 + rippleBed;
+        const bankHeight = (1 - estuaryT) * 3.35 + estuaryT * 1.4;
+        const target = bedDepth + bankT * bankHeight;
+        h = h * (1 - carve) + target * carve;
+      }
+    }
+
+    // Smooth bridge approach ramps so terrain connects evenly with the east & west bridge ends!
+    const bridgeCx = riverCenterX(BRIDGE_DEF.centerZ);
+    const dzBridge = Math.abs(z - BRIDGE_DEF.centerZ);
+    if (dzBridge < BRIDGE_DEF.widthZ * 1.15) {
+      const dxEnd = Math.abs(x - bridgeCx) - BRIDGE_DEF.lengthX * 0.5;
+      if (dxEnd >= -1.0 && dxEnd <= 16.0) {
+        const rampX = 1 - smoothstep(0, 16, Math.max(0, dxEnd));
+        const rampZ = 1 - smoothstep(BRIDGE_DEF.widthZ * 0.5, BRIDGE_DEF.widthZ * 1.15, dzBridge);
+        const rampBlend = rampX * rampZ;
+        h = h * (1 - rampBlend) + (BRIDGE_DEF.deckY - 0.08) * rampBlend;
+      }
+    }
+
+    // Wide flat Army Camp foundation plateau (58m radius, gentle skirt to 88m — zero floating corners!).
+    const campDist = Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z);
+    if (campDist < ARMY_CAMP_POI.plateauRadius + 30) {
+      const t = 1 - smoothstep(ARMY_CAMP_POI.plateauRadius, ARMY_CAMP_POI.plateauRadius + 30, campDist);
+      h = h * (1 - t) + ARMY_CAMP_POI.elevation * t;
+    }
+
+    return h;
+  }
+
+  /** Walkable height including bridge deck so PlayerSystem walks smoothly across the river. */
+  heightAt(x: number, z: number): number {
+    if (this.isOnBridge(x, z)) {
+      return Math.max(BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
+    }
+    return this.terrainHeightAt(x, z);
+  }
+
+  slopeAt(x: number, z: number): number {
+    const e = 1.6;
+    const hx = this.terrainHeightAt(x + e, z) - this.terrainHeightAt(x - e, z);
+    const hz = this.terrainHeightAt(x, z + e) - this.terrainHeightAt(x, z - e);
+    return Math.hypot(hx, hz) / (2 * e);
+  }
+
+  surfaceAt(x: number, z: number): SurfaceType {
+    if (Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z) < ARMY_CAMP_POI.plateauRadius - 2) {
+      return 'campPad';
+    }
+    const h = this.terrainHeightAt(x, z);
+    if (this.isRiverWater(x, z)) return 'river';
+    if (h < -2.4) return 'deepWater';
+    if (h < SEA_LEVEL - 0.04) return 'shallowWater';
+    if (this.isRoad(x, z)) return 'road';
+    const slope = this.slopeAt(x, z);
+    if (h < 2.4 && slope < 0.36) return 'beach';
+    if (slope > 0.65 || h > 20.5) return 'rock';
+    if (h > 11.5) return 'hill';
+    const grove = fbm(x * 0.012, z * 0.012, this.seedNum + 313, 2);
+    return grove > 0.48 ? 'forest' : 'grass';
+  }
+
+  isWater(x: number, z: number): boolean {
+    if (this.isOnBridge(x, z)) return false;
+    if (this.isRiverWater(x, z)) return true;
+    return this.terrainHeightAt(x, z) < SEA_LEVEL - 0.04;
+  }
+
+  fishingZoneAt(x: number, z: number): FishingZoneType | null {
+    const isoDist = Math.hypot(x - OFFSHORE_ISLET.x, z - OFFSHORE_ISLET.z);
+    if (isoDist >= OFFSHORE_ISLET.radius - 6 && isoDist <= OFFSHORE_ISLET.radius + 45) return 'islet';
+    const h = this.terrainHeightAt(x, z);
+    if (h >= SEA_LEVEL + 0.6) return null;
+    if (h < -4.5) return 'deepSea';
+    if (h < -1.8) return 'reef';
+    return 'nearShore';
+  }
+
+  nearby(_position: Vec3, _radius: number): EntityId[] {
+    return [];
+  }
+
+  hasLineOfSight(from: Vec3, to: Vec3): boolean {
+    const steps = 12;
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const sx = from.x + (to.x - from.x) * t;
+      const sy = from.y + (to.y - from.y) * t;
+      const sz = from.z + (to.z - from.z) * t;
+      if (this.terrainHeightAt(sx, sz) > sy) return false;
+    }
+    return true;
+  }
+
+  subscribe(listener: ChunkListener): () => void {
+    this.listeners.add(listener);
+    for (const key of this.loadedChunks) {
+      const [cx, cz] = key.split(',').map(Number);
+      listener.onChunkLoaded({ cx, cz });
+    }
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  update(_dtSeconds: number): void {
+    const pos = this.getPlayerPos?.();
+    if (!pos) return;
+    const cx = Math.floor(pos.x / this.chunkSize);
+    const cz = Math.floor(pos.z / this.chunkSize);
+    const key = `${cx},${cz}`;
+    if (key === this.lastChunkKey) return;
+    this.lastChunkKey = key;
+
+    const range = 3;
+    const next = new Set<string>();
+    for (let dz = -range; dz <= range; dz++) {
+      for (let dx = -range; dx <= range; dx++) {
+        const ck = `${cx + dx},${cz + dz}`;
+        next.add(ck);
+        if (!this.loadedChunks.has(ck)) {
+          const coord: ChunkCoord = { cx: cx + dx, cz: cz + dz };
+          for (const l of this.listeners) l.onChunkLoaded(coord);
+        }
+      }
+    }
+    for (const old of this.loadedChunks) {
+      if (!next.has(old)) {
+        const [ux, uz] = old.split(',').map(Number);
+        for (const l of this.listeners) l.onChunkUnloaded({ cx: ux, cz: uz });
+      }
+    }
+    this.loadedChunks = next;
+  }
+
+  private computeSafeSpawn(): { position: Vec3; yaw: number } {
+    // Southern beach overlooking ocean, palms, river bridge & town avenue.
+    const x = 42;
+    let chosenZ = 240;
+    for (let z = this.radius * 1.15; z >= 80; z -= 2) {
+      const h = this.terrainHeightAt(x, z);
+      const slope = this.slopeAt(x, z);
+      if (h >= 0.9 && h <= 2.4 && slope < 0.28 && !this.isRiverWater(x, z)) {
+        chosenZ = z;
+        break;
+      }
+    }
+    return { position: { x, y: this.terrainHeightAt(x, chosenZ), z: chosenZ }, yaw: 0 };
+  }
+
+  private generatePropsAndObstacles(): { props: IslandProps; obstacles: WorldObstacle[] } {
+    const rand = createRandom(this.seedNum ^ 0x9e3779b9);
+    const palms: PropPlacement[] = [];
+    const casuarinas: PropPlacement[] = [];
+    const broadleaf: PropPlacement[] = [];
+    const banyans: PropPlacement[] = [];
+    const bamboo: PropPlacement[] = [];
+    const keya: PropPlacement[] = [];
+    const trees: PropPlacement[] = [];
+    const rocks: PropPlacement[] = [];
+    const beachRocks: PropPlacement[] = [];
+    const bushes: PropPlacement[] = [];
+    const grass: PropPlacement[] = [];
+    const vegetation: VegetationPlacement[] = [];
+    const reeds: PropPlacement[] = [];
+    const riverStones: PropPlacement[] = [];
+    const obstacles: WorldObstacle[] = [];
+
+    const beachCatalog = getVegetationByBiome('beach');
+    const roadsideCatalog = getVegetationByBiome('roadside');
+    const jungleCatalog = getVegetationByBiome('jungle');
+
+    const clearOfZones = (x: number, z: number): boolean => {
+      if (Math.hypot(x - this.spawnPoint.x, z - this.spawnPoint.z) < 10) return false;
+      if (Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z) < ARMY_CAMP_POI.plateauRadius + 4) return false;
+      if (this.isInsideStructureFootprint(x, z)) return false;
+      if (this.isRoad(x, z) || this.isOnBridge(x, z) || this.isRiverWater(x, z)) return false;
+      // Keep direct sightline right above/around the bridge approaches open.
+      if (Math.abs(z - BRIDGE_DEF.centerZ) < 10 && Math.abs(x - riverCenterX(BRIDGE_DEF.centerZ)) < 26) return false;
+      return true;
+    };
+
+    const hasSpacing = (x: number, z: number, minDist: number): boolean => {
+      const sq = minDist * minDist;
+      for (let i = 0; i < obstacles.length; i++) {
+        const o = obstacles[i];
+        const dx = x - o.x;
+        const dz = z - o.z;
+        if (dx * dx + dz * dz < sq) return false;
+      }
+      return true;
+    };
+
+    const span = this.radius * 0.96;
+
+    // 1. Coconut palms (main beach + Saint Martin islet).
+    for (let i = 0; i < 950 && palms.length < 95; i++) {
+      const useIslet = i < 180;
+      const x = useIslet
+        ? OFFSHORE_ISLET.x + (rand() * 2 - 1) * (OFFSHORE_ISLET.radius * 0.72)
+        : (rand() * 2 - 1) * span;
+      const z = useIslet
+        ? OFFSHORE_ISLET.z + (rand() * 2 - 1) * (OFFSHORE_ISLET.radius * 0.72)
+        : (rand() * 2 - 1) * span;
+      if (!clearOfZones(x, z)) continue;
+      const h = this.terrainHeightAt(x, z);
+      if (h < 1.0 || h > 5.8 || this.slopeAt(x, z) > 0.35) continue;
+      if (!hasSpacing(x, z, 6.8)) continue;
+      const prop = makeProp(x, h - 0.16, z, rand, 0.9, 1.38, 0.18);
+      palms.push(prop);
+      obstacles.push({ x, z, radius: 0.45 * prop.scale });
+    }
+
+    // 2. Jhau Bon (Casuarina pine belt along Cox's Bazar shore & riverbanks).
+    for (let i = 0; i < 650 && casuarinas.length < 68; i++) {
+      const isJhauBon = i < 240;
+      const x = isJhauBon ? -195 + rand() * 140 : (rand() * 2 - 1) * span;
+      const z = isJhauBon ? 164 + rand() * 44 : (rand() * 2 - 1) * span;
+      if (!clearOfZones(x, z)) continue;
+      const h = this.terrainHeightAt(x, z);
+      if (h < 1.4 || h > 8.5 || this.slopeAt(x, z) > 0.38) continue;
+      if (!hasSpacing(x, z, 7.2)) continue;
+      const prop = makeProp(x, h - 0.16, z, rand, 0.92, 1.42, 0.06);
+      casuarinas.push(prop);
+      trees.push(prop);
+      obstacles.push({ x, z, radius: 0.4 * prop.scale });
+    }
+
+    // 3. Keya / Pandanus coastal clusters (beach dunes + Saint Martin islet).
+    for (let i = 0; i < 420 && keya.length < 44; i++) {
+      const useIslet = i < 120;
+      const x = useIslet
+        ? OFFSHORE_ISLET.x + (rand() * 2 - 1) * (OFFSHORE_ISLET.radius * 0.78)
+        : (rand() * 2 - 1) * span;
+      const z = useIslet
+        ? OFFSHORE_ISLET.z + (rand() * 2 - 1) * (OFFSHORE_ISLET.radius * 0.78)
+        : (rand() * 2 - 1) * span;
+      if (!clearOfZones(x, z)) continue;
+      const h = this.terrainHeightAt(x, z);
+      if (h < 1.0 || h > 3.6 || this.slopeAt(x, z) > 0.32) continue;
+      if (!hasSpacing(x, z, 4.6)) continue;
+      keya.push(makeProp(x, h - 0.08, z, rand, 0.85, 1.35, 0.08));
+    }
+
+    // 4. Broadleaf tropical trees (Mango, Jackfruit, Rain Tree, Koroi, Arjun).
+    for (let i = 0; i < 1600 && broadleaf.length < 130; i++) {
+      const x = (rand() * 2 - 1) * span;
+      const z = (rand() * 2 - 1) * span;
+      if (!clearOfZones(x, z)) continue;
+      const h = this.terrainHeightAt(x, z);
+      if (h < 2.6 || h > 19.0 || this.slopeAt(x, z) > 0.45) continue;
+      if (!hasSpacing(x, z, 8.6)) continue;
+      const prop = makeProp(x, h - 0.2, z, rand, 0.82, 1.44, 0.05);
+      broadleaf.push(prop);
+      trees.push(prop);
+      obstacles.push({ x, z, radius: 0.62 * prop.scale });
+    }
+
+    // 5. Lush riverbank jungle grove lining BOTH sides of the central river (keeping bridge visible!).
+    for (let z = -148; z <= 220; z += 13) {
+      if (Math.abs(z - BRIDGE_DEF.centerZ) < 15) continue;
+      const cx = riverCenterX(z);
+      for (const side of [-1, 1]) {
+        const bx = cx + side * (16 + rand() * 14);
+        const bz = z + (rand() - 0.5) * 6;
+        if (!clearOfZones(bx, bz)) continue;
+        const bh = this.terrainHeightAt(bx, bz);
+        if (bh < 1.2 || bh > 9.0) continue;
+        if (!hasSpacing(bx, bz, 6.2)) continue;
+        const prop = makeProp(bx, bh - 0.16, bz, rand, 0.88, 1.3, 0.08);
+        if (rand() < 0.35) casuarinas.push(prop);
+        else if (rand() < 0.55) bamboo.push(prop);
+        else broadleaf.push(prop);
+        trees.push(prop);
+        obstacles.push({ x: bx, z: bz, radius: 0.55 * prop.scale });
+      }
+    }
+
+    // 6. Iconic Banyan (Bot) trees & Bamboo (Baash) clumps.
+    for (let i = 0; i < 240 && banyans.length < 14; i++) {
+      const x = (rand() * 2 - 1) * span;
+      const z = (rand() * 2 - 1) * span;
+      if (!clearOfZones(x, z)) continue;
+      const h = this.terrainHeightAt(x, z);
+      if (h < 3.4 || h > 14.5 || this.slopeAt(x, z) > 0.3) continue;
+      if (!hasSpacing(x, z, 18.0)) continue;
+      const prop = makeProp(x, h - 0.25, z, rand, 0.92, 1.25, 0.03);
+      banyans.push(prop);
+      trees.push(prop);
+      obstacles.push({ x, z, radius: 1.05 * prop.scale });
+    }
+
+    for (let i = 0; i < 360 && bamboo.length < 28; i++) {
+      const x = (rand() * 2 - 1) * span;
+      const z = (rand() * 2 - 1) * span;
+      if (!clearOfZones(x, z)) continue;
+      const h = this.terrainHeightAt(x, z);
+      if (h < 2.2 || h > 13.0 || this.slopeAt(x, z) > 0.4) continue;
+      if (!hasSpacing(x, z, 9.0)) continue;
+      const prop = makeProp(x, h - 0.14, z, rand, 0.85, 1.28, 0.05);
+      bamboo.push(prop);
+      trees.push(prop);
+      obstacles.push({ x, z, radius: 0.72 * prop.scale });
+    }
+
+    // 7. Rocks & hillside boulders (never inside river channel or building pads).
+    for (let i = 0; i < 1500 && rocks.length < 110; i++) {
+      const x = (rand() * 2 - 1) * span;
+      const z = (rand() * 2 - 1) * span;
+      if (!clearOfZones(x, z)) continue;
+      const h = this.terrainHeightAt(x, z);
+      const slope = this.slopeAt(x, z);
+      if (!(h >= 9.0 || slope > 0.34)) continue;
+      if (!hasSpacing(x, z, 5.8)) continue;
+      const prop = makeProp(x, h - 0.28, z, rand, 0.85, 2.35, 0.1);
+      rocks.push(prop);
+      obstacles.push({ x, z, radius: 1.05 * prop.scale });
+    }
+
+    // 7b. Coastal beach rocks & intertidal shoreline boulders (half-buried in sand and water edge).
+    for (let i = 0; i < 2400 && beachRocks.length < 130; i++) {
+      const angle = rand() * Math.PI * 2;
+      const rr = this.radius * (0.76 + rand() * 0.24);
+      const x = Math.cos(angle) * rr;
+      const z = Math.sin(angle) * rr * 1.08;
+      if (Math.hypot(x - this.spawnPoint.x, z - this.spawnPoint.z) < 9.5) continue;
+      if (this.isRoad(x, z) || this.isOnBridge(x, z) || this.isInsideStructureFootprint(x, z)) continue;
+      const h = this.terrainHeightAt(x, z);
+      if (h < -0.85 || h > 1.85) continue;
+      if (!hasSpacing(x, z, 4.2)) continue;
+      const prop = makeProp(x, h - 0.26, z, rand, 0.55, 2.1, 0.12);
+      beachRocks.push(prop);
+      if (prop.scale > 1.15 && h > -0.15) {
+        obstacles.push({ x, z, radius: 0.78 * prop.scale });
+      }
+    }
+
+    // 8. Shrubs / bushes (dense natural jungle understory & riverbank edges).
+    for (let i = 0; i < 2000 && bushes.length < 320; i++) {
+      const x = (rand() * 2 - 1) * span;
+      const z = (rand() * 2 - 1) * span;
+      if (!clearOfZones(x, z)) continue;
+      const h = this.terrainHeightAt(x, z);
+      if (h < 1.8 || h > 26.0 || this.slopeAt(x, z) > 0.55) continue;
+      bushes.push(makeProp(x, h - 0.1, z, rand, 0.75, 1.55, 0.06));
+    }
+
+    // 9. Biome-accurate Bangladesh 54-species ground vegetation (denser grass blades, runners, sedges, ferns).
+    const targetVeg = 1350;
+    for (let i = 0; i < 6800 && vegetation.length < targetVeg; i++) {
+      const x = (rand() * 2 - 1) * span;
+      const z = (rand() * 2 - 1) * span;
+      if (this.isRoad(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) continue;
+      if (Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z) < ARMY_CAMP_POI.plateauRadius) continue;
+      const h = this.terrainHeightAt(x, z);
+      if (h < 0.85 || h > 24.0 || this.slopeAt(x, z) > 0.56) continue;
+
+      const surface = this.surfaceAt(x, z);
+      const nearRiver = Math.abs(x - riverCenterX(z)) < 24 && z > -165 && z < 265;
+      const biome: VegetationBiome =
+        surface === 'beach' ? 'beach' : surface === 'forest' || nearRiver ? 'jungle' : 'roadside';
+      const catalog = biome === 'beach' ? beachCatalog : biome === 'jungle' ? jungleCatalog : roadsideCatalog;
+      const entry = catalog[Math.floor(rand() * catalog.length)];
+
+      const height = entry.minHeight + rand() * (entry.maxHeight - entry.minHeight);
+      const width = entry.widthScale * (0.85 + rand() * 0.45);
+      const base = makeProp(x, h - 0.04, z, rand, height, height, 0.09);
+      grass.push(base);
+      vegetation.push({
+        ...base,
+        speciesId: entry.id,
+        biome: entry.biome,
+        form: entry.form,
+        height,
+        width,
+        colorHex: entry.colorHex,
+      });
+    }
+
+    // 10. Riverbank reeds & submerged riverbed stones resting solidly on terrainHeightAt (all the way to estuary!).
+    for (let z = -165; z <= 275; z += 4.2) {
+      const cx = riverCenterX(z);
+      const estuaryFlare = z > 190 ? smoothstep(190, 340, z) * 18.0 : 0;
+      for (const side of [-1, 1]) {
+        const rx = cx + side * (9.5 + estuaryFlare + rand() * 4.0);
+        const rh = this.terrainHeightAt(rx, z);
+        if (rh >= 0.0 && rh <= 2.3 && !this.isOnBridge(rx, z)) {
+          reeds.push(makeProp(rx, rh - 0.06, z, rand, 0.85, 1.52, 0.12));
+        }
+      }
+      if (rand() < 0.85) {
+        const sx = cx + (rand() - 0.5) * (12 + estuaryFlare * 0.7);
+        const sh = this.terrainHeightAt(sx, z);
+        if (sh < RIVER_LEVEL - 0.14) {
+          riverStones.push(makeProp(sx, sh + 0.02, z, rand, 0.35, 1.05, 0.05));
+        }
+      }
+    }
+
+    return {
+      props: {
+        palms,
+        casuarinas,
+        broadleaf,
+        banyans,
+        bamboo,
+        keya,
+        trees,
+        rocks,
+        beachRocks,
+        bushes,
+        grass,
+        vegetation,
+        reeds,
+        riverStones,
+      },
+      obstacles,
+    };
+  }
+}
