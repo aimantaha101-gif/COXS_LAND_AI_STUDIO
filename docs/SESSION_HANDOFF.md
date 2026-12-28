@@ -94,3 +94,29 @@ Resume from the current branch head, inspect these files before changing them, a
 - Next session: read the master plan, inspect actual source and current branch before coding; preserve existing systems; implement data-driven habitats/species AI, animations/audio hooks, corpse/burial integration, LOD/activation budgets and tests. Keep full GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md.
 - Additional species (wild boar, monitor lizard, snakes, frogs, crabs, coastal fish) are optional only after requested roster and core performance are handled.
 - Resume when user says “এখন থেকে শুরু করব” or asks for the animal prompt. Do not duplicate the existing HUD/graphics work.
+
+
+## Next development packages — Weapons + Wildlife source audit (2026-12-29)
+
+### Weapon Arsenal & Match Loadout
+- Complete specification and copy-ready Google AI Studio/Gemini prompt: `docs/WEAPON_ARSENAL_MASTER_PLAN.md`.
+- User requirement: 30 distinct weapon types total, including Desert Eagle; each match selects 15–20 different weapon types, always more than 10 unique types. High-detail models, materials, animations, handling, ADS, recoil feedback, VFX, audio and mobile optimization.
+- Current source audit: `src/systems/gameplay/weaponCatalog.ts` has 24 fictional archetypes; `GameplayManager` already supports basic cycling, fire cooldown, magazine consumption and reload. The inspected fire method consumes ammo and emits feedback; a complete bullet/hit/damage resolution path was not verified. Player renderer currently creates a generic rifle rig; weapon-specific model and ADS integration are not complete.
+- This package is NOT implemented yet. Do not report the 30-weapon roster, match randomization, weapon-specific models, or complete combat as already done.
+
+### Wildlife source audit correction
+- The wildlife package requirements remain in `docs/WILDLIFE_ANIMAL_AI_MASTER_PLAN.md`; full requested animal roster/AI is still pending.
+- Existing `src/engine/render/wildlifeAndWreck.ts` creates 18 generic procedural coastal birds plus a scenic wreck. These are not the requested species-specific bird population or full wildlife ecosystem.
+- Existing `src/systems/gameplay/survivalTools.ts` already contains remains records, timed shovel burial, and a night hyena state loop (prowling/investigating/scavenging/fleeing). `GameplayManager` seeds two hidden hyena state records. However, hyenas currently flee from a nearby living player; no requested corpse-triggered player attack loop is verified. Existing logic must be extended, not duplicated.
+- The requested species roster, habitat-specific animal AI, detailed species models/animations, full population spawning, and hyena attack mechanic are not complete.
+
+### Next session execution order
+1. Resume from current branch HEAD; inspect latest CI and source status.
+2. Implement the 30-weapon catalog and seeded 15–20 per-match pool; verify >10 distinct weapons.
+3. Extend existing weapon fire/reload/collision/damage/player-rig/audio/ADS systems rather than replacing them.
+4. Implement Wildlife by extending existing `wildlifeAndWreck.ts` and `survivalTools.ts` integration points; do not create duplicate hyena/remains/burial systems.
+5. Integrate the exact animal roster/habitats and the hyena attack-on-player mechanic after corpse detection/scavenging.
+6. Add tests, run typecheck/unit tests/build, inspect CI, then perform Preview and mobile checks separately.
+7. Update asset manifests and project docs. Preserve GLOBAL ULTRA-DETAIL STANDARD in `AGENTS.md`.
+
+User resume phrase: “এখন থেকে শুরু করব”. On resume, read this handoff and both master plans first. Be explicit about what is already scaffolded versus still pending. Do not claim code implementation from documentation-only commits.
