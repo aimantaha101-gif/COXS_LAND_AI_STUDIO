@@ -32,6 +32,10 @@ const CONTROL_LABELS: Record<ControlId, string> = {
   jump: 'JUMP',
   use: 'USE',
   fire: 'FIRE',
+  scope: 'SCOPE',
+  zoom: 'ZOOM',
+  crouch: 'CROUCH',
+  prone: 'PRONE',
 };
 
 export function SettingsPanel({
@@ -112,6 +116,10 @@ export function SettingsPanel({
                     jump: { ...DEFAULT_CONTROLS_SETTINGS.layout.jump },
                     use: { ...DEFAULT_CONTROLS_SETTINGS.layout.use },
                     fire: { ...DEFAULT_CONTROLS_SETTINGS.layout.fire },
+                    scope: { ...DEFAULT_CONTROLS_SETTINGS.layout.scope },
+                    zoom: { ...DEFAULT_CONTROLS_SETTINGS.layout.zoom },
+                    crouch: { ...DEFAULT_CONTROLS_SETTINGS.layout.crouch },
+                    prone: { ...DEFAULT_CONTROLS_SETTINGS.layout.prone },
                   },
                 },
               })
