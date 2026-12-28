@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NetworkDiagnostics } from '../src/systems/network/networkDiagnostics.ts';
-import { canHearVoice, createVoicePrivacyState, markUserReported, micStatus, setEnemyVoiceConsent, setUserBlocked, setUserMuted, upsertVoiceUser } from '../src/systems/voice/voicePrivacy.ts';
+import { canHearVoice, canTransmitVoice, createVoicePrivacyState, markUserReported, micStatus, setEnemyVoiceConsent, setUserBlocked, setUserMuted, upsertVoiceUser } from '../src/systems/voice/voicePrivacy.ts';
 import { worldToMap } from '../src/systems/world/mapCoordinates.ts';
 import { GameplayManager } from '../src/systems/gameplay/gameplayManager.ts';
 import { createDefaultSettings, sanitizeGameSettings } from '../src/systems/settings/gameSettings.ts';
@@ -26,7 +26,12 @@ test('network diagnostics calculate RTT, jitter and packet loss', () => {
 
 test('voice policy denies unknown and mic-off speakers and allows teammates', () => {
   let state = createVoicePrivacyState('local');
+  assert.equal(micStatus(state, 'local'), 'off');
+  assert.equal(canTransmitVoice(state, true, true), false);
   state = upsertVoiceUser(state, { id: 'local', teamId: 'blue', micEnabled: true, allowEnemyVoice: false });
+  assert.equal(canTransmitVoice(state, false, true), false);
+  assert.equal(canTransmitVoice(state, true, false), false);
+  assert.equal(canTransmitVoice(state, true, true), true);
   state = upsertVoiceUser(state, { id: 'mate', teamId: 'blue', micEnabled: true, allowEnemyVoice: false });
   state = upsertVoiceUser(state, { id: 'enemy', teamId: 'red', micEnabled: true, allowEnemyVoice: true });
   assert.equal(canHearVoice(state, 'unknown'), false);
