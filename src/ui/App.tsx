@@ -204,6 +204,14 @@ export function App() {
     }
   };
 
+  const toggleQuickAudio = (kind: 'musicEnabled' | 'sfxEnabled'): void => {
+    const next = { ...savedSettings, audio: { ...savedSettings.audio, [kind]: !savedSettings.audio[kind] } };
+    setSavedSettings(next);
+    setDraftSettings(next);
+    saveGameSettings(next);
+    app.current?.applySettings(next);
+  };
+
   return (
     <>
       <canvas
@@ -214,33 +222,58 @@ export function App() {
         onPointerUp={handleCanvasPointerUp}
         onPointerCancel={handleCanvasPointerUp}
       />
+
       {state.ready && <MapOverlay playerX={state.playerX} playerZ={state.playerZ} />}
-      <div className="hud">
-        <div>
-          {state.ready ? (activeSettings.display.showFps ? `${state.fps} FPS · ${state.drawCalls} draws · ${state.triangles} tris` : 'Game running') : 'Loading…'}
-          <br />
-          {state.matchTime} ({state.dayPhase}) · {state.teams} teams · {state.aliveParticipants} alive
-          {state.activeRaids > 0 ? ` · ${state.activeRaids} raid` : ''}
-          <br />
-          HP {state.health}% · EP {state.ep}% · Food {state.hunger}% · Water {state.thirst}% · Stamina {state.stamina}%
-          <br />
-          {state.moveState} · {state.weaponLabel}
-          {state.vehicleLootSummary && <><br />Vehicle loot · {state.vehicleLootSummary}</>}
+
+      <header className="match-topbar" aria-label="Match status">
+        <div className="match-performance">
+          <span className="live-dot" />
+          <strong>{state.ready ? state.fps : '--'} FPS</strong>
+          <span className="topbar-divider" />
+          <strong>PING --</strong>
         </div>
-        {QUALITIES.map((q) => (
-          <button key={q} aria-pressed={state.quality === q} onClick={() => app.current?.setQuality(q)}>
-            {q === 'ultra' ? 'ULTRA' : q.toUpperCase()}
-          </button>
-        ))}
-        <button type="button" disabled={state.epInjectionCount <= 0 || state.ep >= 100} onClick={() => app.current?.useEPInjection()}>
-          EP Injection ×{state.epInjectionCount}
-        </button>
-        <button type="button" onClick={handleOpenSettings}>
-          Settings
-        </button>
-        <div className="hud-hint">WASD · RUN/Shift · Space · F Use · G Fire · R Reload · Tab Swap · Drag/Q E Cam</div>
+        <div className="match-counters">
+          <span><small>ALIVE</small><strong>{state.aliveParticipants}</strong></span>
+          <span><small>TEAMS</small><strong>{state.teams}</strong></span>
+          <span><small>KILLS</small><strong>--</strong></span>
+          <span><small>HUNT</small><strong>--</strong></span>
+        </div>
+        <div className="match-clock">{state.matchTime} <small>{state.dayPhase}</small></div>
+      </header>
+
+      <div className="quick-audio" aria-label="Quick audio controls">
+        <button type="button" aria-label="Toggle music" aria-pressed={savedSettings.audio.musicEnabled}
+          onClick={() => toggleQuickAudio('musicEnabled')}>{savedSettings.audio.musicEnabled ? '♫' : '♫̸'}</button>
+        <button type="button" aria-label="Toggle sound effects" aria-pressed={savedSettings.audio.sfxEnabled}
+          onClick={() => toggleQuickAudio('sfxEnabled')}>{savedSettings.audio.sfxEnabled ? '◖))' : '◖×'}</button>
       </div>
+
+      <button className="settings-open" type="button" onClick={handleOpenSettings} aria-label="Open settings">
+        <span>⚙</span><small>SETTINGS</small>
+      </button>
+
+      <div className="weapon-reticle" aria-hidden="true">
+        <i /><i /><i /><i /><b />
+      </div>
+
+      <div className="bottom-vitals" aria-label="Player health and energy">
+        <div className="vital-row hp-row">
+          <span>HP</span><div className="vital-track"><i style={{ width: `${state.health}%` }} /></div><strong>{state.health}</strong>
+        </div>
+        <div className="vital-row ep-row">
+          <span>EP</span><div className="vital-track"><i style={{ width: `${state.ep}%` }} /></div><strong>{state.ep}</strong>
+        </div>
+        <div className="survival-mini">FOOD {state.hunger}% <span>·</span> WATER {state.thirst}% <span>·</span> STAMINA {state.stamina}%</div>
+      </div>
+
+      <div className="weapon-info">
+        <strong>{state.weaponLabel || 'UNARMED'}</strong>
+        <button type="button" disabled={state.epInjectionCount <= 0 || state.ep >= 100}
+          onClick={() => app.current?.useEPInjection()}>EP + ×{state.epInjectionCount}</button>
+      </div>
+
       {state.feedback && <div className="feedback-toast">{state.feedback}</div>}
+
       {state.ready && !state.outcome?.ended && (
         <MobileControls
           runActive={autoRunActive}
@@ -257,6 +290,7 @@ export function App() {
           onFire={handleFire}
         />
       )}
+
       {settingsOpen && (
         <SettingsPanel
           draft={draftSettings}
@@ -283,6 +317,5 @@ export function App() {
       )}
       {state.contextLost && <div className="banner">Graphics paused, restoring…</div>}
       {state.error && <div className="banner">{state.error}</div>}
-    </>
-  );
+    </>);
 }
