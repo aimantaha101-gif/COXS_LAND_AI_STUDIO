@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { NetworkDiagnostics } from '../src/systems/network/networkDiagnostics.ts';
 import { canHearVoice, createVoicePrivacyState, markUserReported, micStatus, setEnemyVoiceConsent, setUserBlocked, setUserMuted, upsertVoiceUser } from '../src/systems/voice/voicePrivacy.ts';
 import { worldToMap } from '../src/systems/world/mapCoordinates.ts';
+import { InputPredictionQueue, SnapshotBuffer } from '../src/systems/network/replication.ts';
 
 test('network diagnostics calculate RTT, jitter and packet loss', () => {
   const net = new NetworkDiagnostics();
@@ -57,8 +58,6 @@ test('world map projection maps viewport centre to map centre', () => {
   assert.equal(p.x, 160);
   assert.equal(p.y, 160);
 });
-
-import { InputPredictionQueue, SnapshotBuffer } from '../src/systems/network/replication.ts';
 
 test('snapshot buffer rejects stale packets and interpolates remote movement', () => {
   const buffer = new SnapshotBuffer();
