@@ -64,3 +64,14 @@ Not yet verified:
 - Added in `src/systems/settings/settingsStorage.ts`.
 - Latest code commit: `907a2d7cbabfa82642bfdb2eee006936228197d3`. Its CI run was queued when checked.
 - The previous LOW-resolution correction commit `7d5397e000f3baa9b97fdb660f605d0d7642d5dc` passed GitHub CI: type-check, unit tests and production build all succeeded.
+
+
+## Wildlife & Animal AI — requirements prepared, implementation pending (2026-12-29)
+
+The complete roster, approximate populations, habitat placement, behavior requirements, signature hyena/corpse/burial mechanic, architecture/performance requirements, acceptance criteria and copy-ready Google AI Studio/Gemini master prompt are saved in `docs/WILDLIFE_ANIMAL_AI_MASTER_PLAN.md`.
+
+**No wildlife AI code has been implemented or tested yet.** This entry records the planned package only. Do not describe animals as already functional in-game.
+
+Requested population: deer ~50; monkeys ~15; elephants 6 adult + 4 calves + 2–3 medium; foxes ~15; hyenas ~10; bears 4–5; tiger 1 and tigress 1; parrots 15; shalik/myna 15; crows 10; kites 10; “Elai moyna” 5. Bears and monkeys use the upper mountain woodland; localized snow/ice is required on the upper mountain; tiger/tigress inhabit dense jungle. Hyenas must detect and scavenge unburied enemy corpses and may attack the player; burying the corpse suppresses normal attraction. Implement via the real death/burial pipeline, not a fake demo.
+
+Next: inspect existing source and architecture before coding; use data-driven habitat spawning, species AI/state machines, animation/audio hooks, corpse scent/burial integration, LOD and active simulation budgets for mobile, then tests. Optional wildlife must not replace or reduce the requested roster.
