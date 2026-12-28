@@ -1092,6 +1092,10 @@ function buildRainSystem(track: <T extends { dispose: () => void }>(item: T) => 
 
   const streakGeo = track(new THREE.BufferGeometry());
   streakGeo.setAttribute('position', new THREE.BufferAttribute(streakPositions, 3));
+  // The emitter is player-relative and all recycled particles remain inside this fixed volume.
+  // Compute bounds once rather than recalculating two spheres on every frame.
+  pointGeo.computeBoundingSphere();
+  streakGeo.computeBoundingSphere();
   const streakMat = track(new THREE.LineBasicMaterial({
     color: 0xc6e4f5, transparent: true, opacity: 0.42, depthWrite: false,
   }));
@@ -1146,8 +1150,6 @@ function buildRainSystem(track: <T extends { dispose: () => void }>(item: T) => 
       }
       pointGeo.attributes.position.needsUpdate = true;
       streakGeo.attributes.position.needsUpdate = true;
-      pointGeo.computeBoundingSphere();
-      streakGeo.computeBoundingSphere();
     },
   };
 }
