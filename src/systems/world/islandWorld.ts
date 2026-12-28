@@ -213,11 +213,12 @@ export function mountainForestDensityAt(x: number, z: number): number {
     density *= 1 - waterfallViewCorridor * 0.48;
   }
 
-  // Army Camp remains visibly inside the forest edge, not swallowed by its densest interior.
+  // Keep the compound readable while making its outer perimeter feel embedded in jungle.
+  // A sparse interior clearance transitions into a natural, irregularly planted forest-edge belt.
   const campDistance = Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z);
-  const campTransition = smoothstep(ARMY_CAMP_POI.plateauRadius * 0.72, ARMY_CAMP_POI.plateauRadius + 34, campDistance);
-  const campForestFactor = 0.28 + campTransition * 0.72;
-  density *= campForestFactor;
+  const campClearance = smoothstep(ARMY_CAMP_POI.plateauRadius * 0.48, ARMY_CAMP_POI.plateauRadius + 6, campDistance);
+  const campEdgeBand = Math.exp(-Math.pow((campDistance - (ARMY_CAMP_POI.plateauRadius + 14)) / 26, 2)) * 0.46;
+  density = Math.max(density * (0.12 + campClearance * 0.88), campEdgeBand);
 
   return clamp(density, 0, 1);
 }
