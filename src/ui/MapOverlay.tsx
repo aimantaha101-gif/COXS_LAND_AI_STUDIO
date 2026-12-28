@@ -27,7 +27,7 @@ export function MapOverlay({ playerX, playerZ }: Props) {
       <path d="M47 102 Q92 116 130 99 T202 106 T272 111" fill="none" stroke="#9bc9d0" strokeWidth="3" opacity=".7"/>
       <path d="M155 41 C130 84 177 112 148 151 S171 206 146 267" fill="none" stroke="#3b9db8" strokeWidth="9" strokeLinecap="round"/>
       <path d="M155 41 C130 84 177 112 148 151 S171 206 146 267" fill="none" stroke="#a8dce3" strokeWidth="1.2" strokeDasharray="4 5"/>
-      <path d="M137 129 L166 132 L163 143 L134 140Z" fill="#c8b78b" stroke="#f0e3bc" strokeWidth="1.2"/>
+      <path d="M145 187 L175 187 L175 198 L145 198Z" fill="#c8b78b" stroke="#f0e3bc" strokeWidth="1.2"/>
       <path d="M255 255 C266 246 284 249 291 264 C285 281 268 287 253 276Z" fill="#7da76d" stroke="#d4dfa9" strokeWidth="2"/>
       {pois.map((p) => (
         <g key={p.id}>
