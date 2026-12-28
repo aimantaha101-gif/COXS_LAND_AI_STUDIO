@@ -13,7 +13,7 @@ export type CameraSettings = {
   shoulderOffset: number; // -1.4 .. +1.4 meters (left/right)
 };
 
-export type ControlId = 'joystick' | 'run' | 'jump' | 'use' | 'fire';
+export type ControlId = 'joystick' | 'run' | 'jump' | 'use' | 'fire' | 'scope' | 'zoom' | 'crouch' | 'prone';
 
 export type ControlPlacement = {
   /** Horizontal center as percentage of viewport width (0.06 .. 0.94). */
@@ -120,14 +120,14 @@ export const AUDIO_CATEGORIES: readonly AudioCategoryDef[] = [
   { id: 'sfxCampfireCook', bus: 'sfx', label: 'Campfire and Cooking Sounds', loop: true, maxDistance: 22, cooldownMs: 500, hasExternalAsset: false },
 ];
 
-export const CONTROL_IDS: readonly ControlId[] = ['joystick', 'run', 'jump', 'use', 'fire'];
+export const CONTROL_IDS: readonly ControlId[] = ['joystick', 'run', 'jump', 'use', 'fire', 'scope', 'zoom', 'crouch', 'prone'];
 
 export const DEFAULT_CAMERA_SETTINGS: CameraSettings = {
   zoom: 1.0,
   followDistance: 10.6,
   heightOffset: 1.65,
   verticalAngle: 0.48,
-  shoulderOffset: 0.0,
+  shoulderOffset: 0.38,
 };
 
 export const DEFAULT_CONTROLS_SETTINGS: MobileControlsSettings = {
@@ -172,6 +172,14 @@ export function createDefaultSettings(): GameSettings {
         jump: { ...DEFAULT_CONTROLS_SETTINGS.layout.jump },
         use: { ...DEFAULT_CONTROLS_SETTINGS.layout.use },
         fire: { ...DEFAULT_CONTROLS_SETTINGS.layout.fire },
+    scope: { ...DEFAULT_CONTROLS_SETTINGS.layout.scope },
+    zoom: { ...DEFAULT_CONTROLS_SETTINGS.layout.zoom },
+    crouch: { ...DEFAULT_CONTROLS_SETTINGS.layout.crouch },
+    prone: { ...DEFAULT_CONTROLS_SETTINGS.layout.prone },
+    scope: { ...DEFAULT_CONTROLS_SETTINGS.layout.scope },
+    zoom: { ...DEFAULT_CONTROLS_SETTINGS.layout.zoom },
+    crouch: { ...DEFAULT_CONTROLS_SETTINGS.layout.crouch },
+    prone: { ...DEFAULT_CONTROLS_SETTINGS.layout.prone },
       },
     },
     audio: { ...DEFAULT_AUDIO_SETTINGS },
@@ -226,6 +234,10 @@ export function resolveControlOverlap(
     jump: { ...layout.jump },
     use: { ...layout.use },
     fire: { ...layout.fire },
+    scope: { ...layout.scope },
+    zoom: { ...layout.zoom },
+    crouch: { ...layout.crouch },
+    prone: { ...layout.prone },
   };
   const moved = next[movedId];
   const minGap = movedId === 'joystick' ? 0.14 : 0.085;
