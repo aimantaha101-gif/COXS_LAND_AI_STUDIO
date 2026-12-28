@@ -135,6 +135,7 @@ export function createWildlifeAndWreck(parent: THREE.Group, world: IslandWorld):
   tailFin.rotation.z = -0.12;
   wreck.add(tailFin);
   const debrisGeo = new THREE.IcosahedronGeometry(0.55, 0);
+  shared.push(debrisGeo);
   for (let i = 0; i < 13; i++) {
     const debris = new THREE.Mesh(debrisGeo, i % 2 ? dark : metal);
     debris.position.set(-10 + (i * 1.73) % 19, 0.16, -5 + (i * 2.37) % 12);
@@ -163,21 +164,22 @@ export function createWildlifeAndWreck(parent: THREE.Group, world: IslandWorld):
     dispose(): void {
       parent.remove(wreck);
       birds.forEach((bird) => parent.remove(bird.group));
-      shared.forEach((item) => item.dispose());
+      const sharedSet = new Set<THREE.BufferGeometry | THREE.Material>(shared);
       birds.forEach((bird) => bird.group.traverse((o) => {
-        if (o instanceof THREE.Mesh && o.geometry !== bodyGeo && o.geometry !== headGeo && o.geometry !== wingGeo) {
-          o.geometry.dispose();
-          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
-          else if (o.material !== featherMat && o.material !== bellyMat) o.material.dispose();
+        if (o instanceof THREE.Mesh) {
+          if (!sharedSet.has(o.geometry)) o.geometry.dispose();
+          if (Array.isArray(o.material)) o.material.forEach((m) => { if (!sharedSet.has(m)) m.dispose(); });
+          else if (!sharedSet.has(o.material)) o.material.dispose();
         }
       }));
       wreck.traverse((o) => {
         if (o instanceof THREE.Mesh) {
-          o.geometry.dispose();
-          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
-          else if (o.material !== metal && o.material !== faded && o.material !== dark) o.material.dispose();
+          if (!sharedSet.has(o.geometry)) o.geometry.dispose();
+          if (Array.isArray(o.material)) o.material.forEach((m) => { if (!sharedSet.has(m)) m.dispose(); });
+          else if (!sharedSet.has(o.material)) o.material.dispose();
         }
       });
+      shared.forEach((item) => item.dispose());
     },
   };
 }
