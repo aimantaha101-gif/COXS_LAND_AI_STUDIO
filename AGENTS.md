@@ -54,3 +54,15 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Optimize with shared geometry/materials, instancing, LOD, culling and bounded counts. Do not trade mobile performance for uncontrolled polygon or draw-call growth.
 - Before claiming vegetation complete, inspect the in-game result at close, medium and distance views; report any unimplemented interaction such as fruit harvesting separately.
 
+## COX'S LAND realistic sunlight, character lighting and dynamic shadows
+
+- Drive all direct sunlight and shadow direction from the existing match-clock `LightingSnapshot.sunDirection`; do not hardcode a fixed sun direction.
+- The sun-facing side of characters, trees, vehicles and terrain must receive stronger direct illumination, while the opposite side receives natural, soft shadowing.
+- Cast shadows must extend away from the sun and continuously change direction as the sun moves.
+- With the sun high overhead, shadows must be short and close beneath objects. At low sunrise/sunset angles, shadows must become long and stretch away from the sun.
+- Keep character feet grounded with convincing contact shadows; avoid detached/floating shadows, shadow acne, jagged edges, unstable shimmering and excessive blur.
+- Improve the visible sun glow/atmospheric halo using a physically inspired smooth radial falloff and subtle bloom-like scattering. It should be more luminous but never cartoonish, oversized, harsh white, or a hard-edged glowing sphere.
+- Preserve natural exposure, ACES tone mapping, cloud/weather attenuation, sunrise/sunset color response and night behavior. Do not make overcast/rain lighting as bright as clear daylight.
+- Use quality-scaled shadow-map resolution, a sensible camera frustum that follows the player, limited dynamic shadow casters and lightweight glow to protect mobile performance.
+- Inspect the actual in-game result at high sun, low sun, side-lit sun and cloudy/rain conditions before claiming completion. Code-level tests alone do not prove visual correctness.
+
