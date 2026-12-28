@@ -4,6 +4,7 @@
 The current game is a local simulation. It has local team/bot simulation and multiplayer-style interfaces, but no authoritative online game server, matchmaking, WebSocket session, WebRTC signaling, STUN/TURN deployment or live voice transport.
 
 New modules:
+- src/systems/network/replication.ts provides bounded snapshot interpolation/extrapolation and a client input acknowledgement queue. It is transport-agnostic and does not open a socket.
 - src/systems/network/networkDiagnostics.ts measures RTT, jitter and packet loss from actual probe results. It does not fabricate an online state. A real health endpoint must be configured before it can report live latency.
 - src/systems/voice/voicePrivacy.ts provides fail-closed privacy rules for mic status, per-user mute/block/report and mutual enemy-voice consent. It is a policy module, not microphone capture or WebRTC audio.
 
