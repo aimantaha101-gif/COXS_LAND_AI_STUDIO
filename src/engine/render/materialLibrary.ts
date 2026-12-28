@@ -327,6 +327,7 @@ export function createTerrainWetSandMaterial(
 export function createWetCoastalRockMaterial(
   shoreline: ShorelineSystem,
   rockTextures: PBRTextureSet,
+  weather: { uniforms: { uRainWetness: { value: number }; uGroundSaturation: { value: number } } },
 ): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -340,6 +341,8 @@ export function createWetCoastalRockMaterial(
 
   mat.customProgramCacheKey = () => 'coxs-wet-rock-v1';
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uRainWetness = weather.uniforms.uRainWetness;
+    shader.uniforms.uGroundSaturation = weather.uniforms.uGroundSaturation;
     shader.uniforms.uShoreTime = shoreline.uniforms.uShoreTime;
     shader.uniforms.uShoreHeightMap = shoreline.uniforms.uShoreHeightMap;
     shader.uniforms.uShoreWorldSize = shoreline.uniforms.uShoreWorldSize;
@@ -366,6 +369,8 @@ export function createWetCoastalRockMaterial(
         '#include <common>',
         `#include <common>
          varying vec3 vRockWorldPos;
+         uniform float uRainWetness;
+         uniform float uGroundSaturation;
          ${SHORELINE_GLSL_HELPERS}`,
       )
       .replace(
@@ -374,7 +379,9 @@ export function createWetCoastalRockMaterial(
          {
            vec3 swRock = evalShoreSwash(vRockWorldPos.xz);
            float rockWet = smoothstep(swRock.y + 0.55, swRock.x - 0.15, vRockWorldPos.y);
+           float rainWet = clamp(max(uRainWetness, uGroundSaturation * 0.7), 0.0, 1.0);
            diffuseColor.rgb *= mix(1.0, 0.52, rockWet);
+           diffuseColor.rgb *= mix(1.0, 0.68, rainWet * 0.58);
          }`,
       )
       .replace(
@@ -383,7 +390,9 @@ export function createWetCoastalRockMaterial(
          {
            vec3 swRockR = evalShoreSwash(vRockWorldPos.xz);
            float rockWetR = smoothstep(swRockR.y + 0.55, swRockR.x - 0.15, vRockWorldPos.y);
+           float rainWetR = clamp(max(uRainWetness, uGroundSaturation * 0.7), 0.0, 1.0);
            roughnessFactor = mix(roughnessFactor, 0.22, rockWetR);
+           roughnessFactor = mix(roughnessFactor, 0.36, rainWetR * 0.58);
          }`,
       );
   };
