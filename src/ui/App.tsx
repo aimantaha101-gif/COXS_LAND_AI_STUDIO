@@ -9,7 +9,6 @@ import { MobileControls } from './MobileControls.tsx';
 import { SettingsPanel, type SettingsTab } from './SettingsPanel.tsx';
 import { MapOverlay } from './MapOverlay.tsx';
 
-const QUALITIES: QualityName[] = ['medium', 'high', 'ultra'];
 const ORBIT_SENSITIVITY = 0.006;
 const ORBIT_KEY_SPEED = 2.0;
 
@@ -21,7 +20,7 @@ export function App() {
   const [savedSettings, setSavedSettings] = useState<GameSettings>(() => loadGameSettings());
   const [draftSettings, setDraftSettings] = useState<GameSettings>(() => loadGameSettings());
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>('camera');
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('graphics');
   const [layoutEditActive, setLayoutEditActive] = useState(false);
   const [selectedControl, setSelectedControl] = useState<ControlId>('joystick');
 
@@ -131,10 +130,21 @@ export function App() {
   }, [syncInput]);
 
   const handleOpenSettings = (): void => {
+    setSettingsTab('graphics');
     setDraftSettings(savedSettings);
     setLayoutEditActive(false);
     setSettingsOpen(true);
   };
+
+  const handleQualityChange = useCallback((quality: QualityName): void => {
+    app.current?.setQuality(quality);
+    setSavedSettings((prev) => {
+      const next = { ...prev, display: { ...prev.display, quality } };
+      saveGameSettings(next);
+      setDraftSettings(next);
+      return next;
+    });
+  }, []);
 
   const handleDraftChange = useCallback((next: GameSettings): void => {
     setDraftSettings(next);
@@ -243,7 +253,7 @@ export function App() {
       <header className="match-topbar" aria-label="Match status">
         <div className="match-performance">
           <span className="live-dot" />
-          <strong>{state.ready ? state.fps : '--'} FPS</strong>
+          {savedSettings.display.showFps && <button type="button" className="fps-settings-trigger" onClick={handleOpenSettings} aria-label="Open graphics and FPS settings">{state.ready ? state.fps : '--'} FPS</button>}
           <span className="topbar-divider" />
           <strong>PING --</strong>
         </div>
@@ -314,6 +324,8 @@ export function App() {
       {settingsOpen && (
         <SettingsPanel
           draft={draftSettings}
+          quality={state.quality}
+          onQualityChange={handleQualityChange}
           activeTab={settingsTab}
           layoutEditActive={layoutEditActive}
           selectedControl={selectedControl}
