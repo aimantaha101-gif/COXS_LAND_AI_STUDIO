@@ -19,12 +19,14 @@ import type { VegetationForm } from '../../systems/world/bangladeshGroundVegetat
 export type WindUniforms = {
   uWindTime: { value: number };
   uWindPower: { value: number };
+  uFoliageWetness: { value: number };
 };
 
 export function createWindUniforms(): WindUniforms {
   return {
     uWindTime: { value: 0 },
     uWindPower: { value: 0.5 },
+    uFoliageWetness: { value: 0 },
   };
 }
 
@@ -44,6 +46,7 @@ export function applyWindSway(
     shader.uniforms.uWindHRef = { value: opts.heightRef };
     shader.uniforms.uWindAmp = { value: opts.amplitude };
     shader.uniforms.uWindSpeed = { value: opts.speed };
+    shader.uniforms.uFoliageWetness = wind.uFoliageWetness;
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -53,7 +56,8 @@ export function applyWindSway(
          uniform float uWindPower;
          uniform float uWindHRef;
          uniform float uWindAmp;
-         uniform float uWindSpeed;`,
+         uniform float uWindSpeed;
+         varying vec3 vWindWorldPos;`,
       )
       .replace(
         '#include <begin_vertex>',
@@ -71,6 +75,35 @@ export function applyWindSway(
            transformed.x += gust * bend * uWindAmp * (0.45 + uWindPower * 0.9);
            transformed.z += cos(uWindTime * (uWindSpeed * 0.87) + phase * 1.3) * bend * uWindAmp * 0.55 * (0.45 + uWindPower * 0.9);
          }`,
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+         vWindWorldPos = worldPosition.xyz;`,
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         uniform float uFoliageWetness;
+         varying vec3 vWindWorldPos;`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+         {
+           float wet = clamp(uFoliageWetness, 0.0, 1.0);
+           float leafVariation = fract(sin(dot(floor(vWindWorldPos.xz * 1.7), vec2(127.1, 311.7))) * 43758.5453);
+           float leafSheen = smoothstep(0.72, 0.96, leafVariation) * wet;
+           diffuseColor.rgb *= mix(1.0, 0.82, wet * 0.42);
+           diffuseColor.rgb *= 1.0 + leafSheen * 0.055;
+         }`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+         roughnessFactor = mix(roughnessFactor, 0.42, clamp(uFoliageWetness, 0.0, 1.0) * 0.34);`,
       );
   };
   return material;
