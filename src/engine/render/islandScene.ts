@@ -1422,6 +1422,8 @@ export function createIslandScene(
   deploymentAircraft.rotation.y = Math.PI * 0.5;
   group.add(deploymentAircraft);
   const vehicleVisuals = new Map<string, THREE.Group>();
+  const glassShardGeometry = new THREE.TetrahedronGeometry(0.065, 0);
+  const glassShardMaterial = new THREE.MeshPhysicalMaterial({ color: 0x9fc6d7, roughness: 0.08, metalness: 0.08, transparent: true, opacity: 0.72, transmission: 0.18, thickness: 0.035 });
   const wildlife = createWildlifeAndWreck(group, world);
   const disposables: Array<{ dispose: () => void }> = [];
   const track = <T extends { dispose: () => void }>(item: T): T => {
@@ -1796,12 +1798,35 @@ export function createIslandScene(
         const vehicle = vehicleVisuals.get(state.id);
         if (!vehicle) continue;
         let sideIndex = 0;
+        const addBreakShards = (pane: THREE.Mesh): void => {
+          if (pane.userData.shardsSpawned) return;
+          pane.userData.shardsSpawned = true;
+          const parent = pane.parent ?? vehicle;
+          const { width = 0.7, height = 0.7 } = (pane.geometry as THREE.BoxGeometry).parameters;
+          for (let shardIndex = 0; shardIndex < 5; shardIndex++) {
+            const shard = new THREE.Mesh(glassShardGeometry, glassShardMaterial);
+            const a = (shardIndex / 5) * Math.PI * 2;
+            shard.position.set(
+              pane.position.x + Math.cos(a) * width * 0.22,
+              pane.position.y + Math.sin(a) * height * 0.22,
+              pane.position.z + 0.045 + shardIndex * 0.006,
+            );
+            shard.rotation.set(a * 0.7, a, a * 0.35);
+            shard.scale.set(0.65 + shardIndex * 0.08, 0.7, 0.22);
+            shard.castShadow = false;
+            shard.name = 'vehicle-glass-shard';
+            parent.add(shard);
+          }
+        };
         vehicle.traverse((object) => {
           if (!(object instanceof THREE.Mesh)) return;
           if (object.name === 'vehicle-side-glass') {
-            object.visible = sideIndex >= state.sideWindowsBroken;
+            const broken = sideIndex < state.sideWindowsBroken;
+            if (broken) addBreakShards(object);
+            object.visible = !broken;
             sideIndex += 1;
           } else if (object.name === 'vehicle-windshield') {
+            if (state.windshieldBroken) addBreakShards(object);
             object.visible = !state.windshieldBroken;
           } else if (object.name === 'vehicle-door') {
             object.rotation.y = state.doorOpen ? -0.92 : 0;
@@ -1877,6 +1902,8 @@ export function createIslandScene(
       for (const entry of guardRigs.values()) entry.rig.dispose();
       guardRigs.clear();
       for (const d of disposables) d.dispose();
+      glassShardGeometry.dispose();
+      glassShardMaterial.dispose();
       deploymentAircraft.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
