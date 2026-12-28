@@ -166,3 +166,12 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Added an animated high-altitude military transport flyover across the island using `createMilitaryTransportAircraft`. This is a visible match-plane flyover only; jump timing, freefall, parachute steering/landing and match route synchronization are still pending.
 - Commercial aircraft builder exists, but no airport terminal/runway/stand anchor is present in current world definitions. Airport passenger aircraft cannot be correctly placed until the owner confirms the airport location/map anchor.
 - Vehicle interaction tests cover opening, entering, cabin loot once-only, exiting, directional glass damage, and player anchor placement.
+
+
+## Final detail pass update
+
+- Vehicle window break visuals now spawn persistent small refractive glass-shard debris; broken panes are hidden individually while shards remain visible.
+- Vehicle cabin loot summary is published to the survival HUD after collection.
+- Corrected bus collision footprints to match the long coach body axis and raised collider ceiling to clear the roof. Regression coverage checks all four Bangladesh operators.
+- The animated military transport flyover is integrated in the live island scene and disposed with the scene.
+- Maintain strict separation between the airborne match transport and future static airport passenger aircraft.
