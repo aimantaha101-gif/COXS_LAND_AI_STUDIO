@@ -1184,6 +1184,12 @@ function buildWetFootstepSplashSystem(
     return seed / 4294967296;
   };
   const spawn = (x: number, z: number, intensity: number): void => {
+    const surface = world.surfaceAt(x, z);
+    // Wet pavement and compact sand make a light shoe slap, not muddy soil splashes.
+    if (surface === 'road' || surface === 'campPad' || surface === 'beach') {
+      audio.playWetFootstep(intensity * 0.52);
+      return;
+    }
     const ground = world.terrainHeightAt(x, z) + 0.055;
     for (let n = 0; n < 7; n++) {
       const i = cursor++ % count;
@@ -1206,7 +1212,7 @@ function buildWetFootstepSplashSystem(
       lastTime = timeSec;
       const wet = THREE.MathUtils.clamp(wetness, 0, 1);
       group.visible = wet > 0.12;
-      if (!playerPos || !group.visible) {
+      if (!playerPos || !group.visible || world.isWater(playerPos.x, playerPos.z)) {
         previous = playerPos;
         return;
       }
