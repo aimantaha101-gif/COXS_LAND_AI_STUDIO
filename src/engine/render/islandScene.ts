@@ -31,7 +31,7 @@ import type {
   StreetPropDef,
 } from '../../systems/world/worldStructures.ts';
 import { createHumanoidRig, type HumanoidRig } from './humanoidMesh.ts';
-import { createMilitaryTransportAircraft } from './aircraftModels.ts';
+import { createCommercialAircraft } from './aircraftModels.ts';
 import { createRealisticRoadMaterial } from './realisticRoadSystem.ts';
 import { createWeatherSurfaceSystem } from './weatherSurface.ts';
 import {
@@ -1431,12 +1431,18 @@ export function createIslandScene(
   supportsVertexTextures = true,
 ): IslandSceneHandle {
   const group = new THREE.Group();
-  // Match deployment transport: a distinct airborne military aircraft, never reused as an airport passenger jet.
-  const deploymentAircraft = createMilitaryTransportAircraft();
-  deploymentAircraft.name = 'match-deployment-transport';
-  deploymentAircraft.position.set(-620, 118, -42);
-  deploymentAircraft.rotation.y = Math.PI * 0.5;
-  group.add(deploymentAircraft);
+  // Ambient world flyover: a civilian commercial airliner, appropriate for the Cox's Bazar coastline.
+  // The match-deployment transport is a separate gameplay system and must not be shown as ambient traffic.
+  const civilianFlyoverAircraft = createCommercialAircraft({
+    bodyColor: 0xe9ecef,
+    accentColor: 0x17466c,
+    windowColor: 0x17364b,
+    scale: 0.82,
+  });
+  civilianFlyoverAircraft.name = 'coxs-civilian-airliner-flyover';
+  civilianFlyoverAircraft.position.set(-520, 168, -42);
+  civilianFlyoverAircraft.rotation.y = Math.PI * 0.5;
+  group.add(civilianFlyoverAircraft);
   const vehicleVisuals = new Map<string, THREE.Group>();
   const glassShardGeometry = new THREE.TetrahedronGeometry(0.065, 0);
   const glassShardMaterial = new THREE.MeshPhysicalMaterial({ color: 0x9fc6d7, roughness: 0.08, metalness: 0.08, transparent: true, opacity: 0.72, transmission: 0.18, thickness: 0.035 });
@@ -1879,11 +1885,15 @@ export function createIslandScene(
       wind.uFoliageWetness.value = Math.max(weatherSurface.uniforms.uRainWetness.value, weatherSurface.uniforms.uGroundSaturation.value * 0.72);
 
       clouds.update(timeSec, lighting);
-      // Long, smooth flyover loop across the island; the aircraft remains well above terrain and scenery.
-      const flightProgress = (timeSec / 105) % 1;
-      deploymentAircraft.position.set(-620 + flightProgress * 1240, 118 + Math.sin(timeSec * 0.11) * 1.8, -42);
-      deploymentAircraft.rotation.y = Math.PI * 0.5;
-      deploymentAircraft.rotation.z = Math.sin(timeSec * 0.11) * 0.012;
+      // Civilian airliner flyover: keep the complete aircraft over the island's visible world bounds.
+      const flightProgress = (timeSec / 120) % 1;
+      civilianFlyoverAircraft.position.set(
+        -520 + flightProgress * 1040,
+        168 + Math.sin(timeSec * 0.075) * 1.2,
+        -42,
+      );
+      civilianFlyoverAircraft.rotation.y = Math.PI * 0.5;
+      civilianFlyoverAircraft.rotation.z = Math.sin(timeSec * 0.075) * 0.006;
       wildlife.update(timeSec);
       rain.update(timeSec, lighting.rainIntensity);
       if (playerPos) rain.points.position.set(playerPos.x, 0, playerPos.z);
@@ -1920,7 +1930,7 @@ export function createIslandScene(
       for (const d of disposables) d.dispose();
       glassShardGeometry.dispose();
       glassShardMaterial.dispose();
-      deploymentAircraft.traverse((object) => {
+      civilianFlyoverAircraft.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
           const materials = Array.isArray(object.material) ? object.material : [object.material];

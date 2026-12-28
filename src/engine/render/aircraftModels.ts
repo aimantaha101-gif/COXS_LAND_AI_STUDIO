@@ -18,9 +18,9 @@ export function createCommercialAircraft(finish: AircraftFinish = {}): THREE.Gro
   root.name = 'coxs-commercial-aircraft';
   const scale = finish.scale ?? 1;
   root.scale.setScalar(scale);
-  const body = new THREE.MeshStandardMaterial({ color: finish.bodyColor ?? 0xe7e9e8, roughness: 0.38, metalness: 0.24 });
-  const accent = new THREE.MeshStandardMaterial({ color: finish.accentColor ?? 0x17466c, roughness: 0.42, metalness: 0.22 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: finish.windowColor ?? 0x17364b, roughness: 0.14, metalness: 0.08, clearcoat: 0.8, clearcoatRoughness: 0.12 });
+  const body = new THREE.MeshStandardMaterial({ color: finish.bodyColor ?? 0xe7e9e8, roughness: 0.38, metalness: 0.24, side: THREE.DoubleSide });
+  const accent = new THREE.MeshStandardMaterial({ color: finish.accentColor ?? 0x17466c, roughness: 0.42, metalness: 0.22, side: THREE.DoubleSide });
+  const glass = new THREE.MeshPhysicalMaterial({ color: finish.windowColor ?? 0x17364b, roughness: 0.14, metalness: 0.08, clearcoat: 0.8, clearcoatRoughness: 0.12, side: THREE.DoubleSide });
   const dark = new THREE.MeshStandardMaterial({ color: 0x20262b, roughness: 0.86 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x9ba5ad, roughness: 0.3, metalness: 0.82 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.98 });
@@ -139,6 +139,13 @@ export function createCommercialAircraft(finish: AircraftFinish = {}): THREE.Gro
   }
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), light);
   add(beacon, 0, 6.12, -12.8);
+
+  // Aircraft parts use conservative bounds: thin wing/tail surfaces must remain visible
+  // from both sides and must not disappear because an individual procedural part has
+  // an underestimated bounding sphere while the complete aircraft is in view.
+  root.traverse((object) => {
+    if (object instanceof THREE.Mesh) object.frustumCulled = false;
+  });
   return root;
 }
 
