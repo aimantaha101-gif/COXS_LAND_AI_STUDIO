@@ -79,3 +79,12 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Preserve player navigation and collision: dense foliage may obstruct sightlines but must not create invisible solid walls. Only substantial trunks/rocks should use meaningful collision.
 - Optimize with instancing, shared geometry/materials, spatial chunks, distance LOD, frustum/distance culling and quality-scaled density. Keep near-player forest-floor detail high and reduce distant clutter.
 - Validate both mountain regions in close, mid-range and aerial views, including slope transitions and forest-floor inspection. Do not claim visual quality verified without an actual rendered/device inspection.
+
+
+## Layered mountain jungle transitions, waterfall clearing, and Army Camp edge
+
+- Never create a hard forest boundary where the jungle abruptly starts or stops. Use broad overlapping deterministic density fields with gradual transitions: sparse scattered trees and grasses at the outer edge, increasingly layered woodland through the mid-zone, and very dense multi-layer jungle in the mountain interior.
+- Preserve irregular natural pockets and small clearings; avoid obvious circular rings, uniform bands, grid placement, or a single abrupt biome threshold.
+- Keep a lightly wooded viewing corridor around the upper river / waterfall approach so the waterfall remains visible from safe viewpoints. The surrounding slopes should still carry jungle; do not clear the whole waterfall valley.
+- The Army Camp should feel located at the forest edge: some surrounding trees and undergrowth should visually enter the outer perimeter approach, while the compound, gate, roads, and immediate tactical sightlines remain readable and accessible. Do not bury the camp deep inside dense canopy or alter its footprint/coordinates.
+- Density must transition smoothly in all directions and across elevation changes, with denser interior pockets and lighter outer edges. Maintain playable navigation and preserve existing river, bridge, roads, structures, and cliff safety.
