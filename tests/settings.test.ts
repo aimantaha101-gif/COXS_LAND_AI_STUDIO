@@ -85,6 +85,7 @@ test('settings storage persists round-trip and recovers cleanly from corrupted J
   custom.character.suitId = 'coastal';
   custom.audio.ambienceEnabled = false;
   custom.controls.opacity = 0.7;
+  custom.display.quality = 'low';
 
   assert.equal(saveGameSettings(custom, store), true);
   const loaded = loadGameSettings(store);
@@ -92,11 +93,13 @@ test('settings storage persists round-trip and recovers cleanly from corrupted J
   assert.equal(loaded.character.suitId, 'coastal');
   assert.equal(loaded.audio.ambienceEnabled, false);
   assert.equal(loaded.controls.opacity, 0.7);
+  assert.equal(loaded.display.quality, 'low');
 
   // Corrupt data safely falls back to defaults.
   store.setItem('coxs-land:settings:v1', '{not valid json!!!');
   const recovered = loadGameSettings(store);
   assert.deepEqual(recovered.camera, DEFAULT_CAMERA_SETTINGS);
+  assert.equal(recovered.display.quality, 'medium');
 });
 
 
