@@ -256,3 +256,16 @@ test('monsoon ground response accumulates during rain and dries gradually after 
   assert.ok(afterRainGround > 0.55, 'soil should remain damp after the shower instead of instantly drying');
   assert.ok(afterRainGround < saturatedGround, 'soil moisture should gradually drain after rain');
 });
+
+test('Bangladesh intercity buses have collision bounds matching their long coach body', () => {
+  const world = new IslandWorld('coxs-land');
+  for (const operator of ['HANIF', 'SAUDIA', 'BIPUL', 'BRTC'] as const) {
+    const bus = world.structures.vehicles.find((vehicle) => vehicle.kind === 'bus' && vehicle.operator === operator);
+    assert.ok(bus, `missing ${operator} bus`);
+    const collider = world.structures.collisionBoxes.find((box) => box.id === bus!.id);
+    assert.ok(collider, `missing collision for ${operator}`);
+    assert.ok(collider!.maxZ - collider!.minZ > 10, `${operator} coach length collider is too short`);
+    assert.ok(collider!.maxX - collider!.minX < 3.5, `${operator} coach width collider is too wide`);
+    assert.ok(collider!.maxY - collider!.minY >= 4, `${operator} coach height collider is too short`);
+  }
+});
