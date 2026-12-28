@@ -137,3 +137,9 @@ Next: check CI for the latest commit; fix any failures. Then connect loot spawne
 ### Additional weapon handling milestone
 - `src/systems/gameplay/weaponHandlingProfiles.ts` defines unique per-weapon fire mode, ADS target, abstract recoil/recovery, hip/ADS spread, equip timing, animation event IDs and sound event IDs for all 35 firearm types.
 - Animation clips and actual sound recordings remain pending; event IDs are integration contracts only.
+
+
+### Verification update (2026-12-29)
+- GitHub Actions run #200 for source/test commit `fdc37fc379eeca75b2aa85864e36110b6e230245` completed successfully: Type-check, Unit tests, and Production build all passed.
+- Later commits after that are documentation-only updates. Their own CI runs were still in progress at the last check.
+- No Google AI Studio Preview or physical mobile visual/functional verification has been performed.
