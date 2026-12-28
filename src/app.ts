@@ -392,7 +392,9 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
 
           const cueFallback =
             surfaceAudio === 'water' ? 'water' :
-            surfaceAudio === 'wetSand' || surfaceAudio === 'drySand' || surfaceAudio === 'mud' ? 'sand' :
+            surfaceAudio === 'mud' ? 'mud' :
+            surfaceAudio === 'wetSand' ? 'wetSand' :
+            surfaceAudio === 'drySand' ? 'sand' :
             surfaceAudio === 'road' || surfaceAudio === 'gravel' ? 'road' :
             surfaceAudio === 'rock' ? 'rock' : 'grass';
 
