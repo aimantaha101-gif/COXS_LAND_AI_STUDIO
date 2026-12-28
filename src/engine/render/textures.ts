@@ -68,44 +68,95 @@ export function createTerrainDetailTexture(): { map: THREE.CanvasTexture; bumpMa
 }
 
 export function createAsphaltRoadTexture(): THREE.CanvasTexture {
-  const w = 256;
-  const h = 256;
+  const w = 512;
+  const h = 512;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#3c3e42';
+    // Weathered Bangladesh highway asphalt: charcoal bitumen with visible stone aggregate,
+    // repaired patches, faint longitudinal seams and realistic tyre-polished wheel paths.
+    ctx.fillStyle = '#34373a';
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle granular aggregate & weathered tire wear tracks.
-    for (let i = 0; i < 4200; i++) {
+    for (let i = 0; i < 18000; i++) {
       const x = Math.floor(hash2(i * 1.3, 7.1) * w);
       const y = Math.floor(hash2(i * 2.7, 3.3) * h);
-      const shade = 48 + Math.floor(hash2(i, 9.2) * 34);
-      ctx.fillStyle = `rgb(${shade},${shade + 1},${shade + 3})`;
-      ctx.fillRect(x, y, 2, 2);
+      const shade = 43 + Math.floor(hash2(i, 9.2) * 48);
+      const size = hash2(i * 4.1, 8.8) > 0.91 ? 3 : 1 + (hash2(i, 2.2) > 0.55 ? 1 : 0);
+      ctx.fillStyle = `rgba(${shade},${shade + 1},${shade + 3},${0.28 + hash2(i, 6.4) * 0.38})`;
+      ctx.fillRect(x, y, size, size);
     }
 
-    // Tire wear strips.
-    ctx.fillStyle = 'rgba(24,26,30,0.22)';
-    ctx.fillRect(w * 0.18, 0, w * 0.16, h);
-    ctx.fillRect(w * 0.66, 0, w * 0.16, h);
+    // Subtle irregular asphalt repair patches, common on heavily used regional roads.
+    for (let i = 0; i < 9; i++) {
+      const cx = 36 + hash2(i, 1.7) * (w - 72);
+      const cy = hash2(i, 5.9) * h;
+      const rx = 18 + hash2(i, 3.1) * 34;
+      const ry = 12 + hash2(i, 7.7) * 28;
+      ctx.fillStyle = `rgba(24,26,29,${0.10 + hash2(i, 8.3) * 0.10})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, hash2(i, 9.1) * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(105,103,96,0.12)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
-    // Outer white edge lines.
-    ctx.fillStyle = 'rgba(235, 238, 240, 0.85)';
-    ctx.fillRect(8, 0, 5, h);
-    ctx.fillRect(w - 13, 0, 5, h);
+    // Fine tar seams and very subtle hairline weather cracks (not exaggerated potholes).
+    ctx.strokeStyle = 'rgba(17,19,21,0.34)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 7; i++) {
+      const x = 26 + hash2(i, 12.2) * (w - 52);
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.bezierCurveTo(x + 4, h * 0.28, x - 5, h * 0.66, x + 2, h);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 34; i++) {
+      const x = hash2(i, 18.2) * w;
+      const y = hash2(i, 19.4) * h;
+      ctx.strokeStyle = 'rgba(16,18,20,0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (hash2(i, 20.1) - 0.5) * 15, y + 4 + hash2(i, 21.3) * 13);
+      ctx.stroke();
+    }
 
-    // Dashed yellow center lane marking.
-    ctx.fillStyle = 'rgba(238, 198, 72, 0.9)';
-    ctx.fillRect(w * 0.5 - 3, 24, 6, 86);
-    ctx.fillRect(w * 0.5 - 3, 152, 6, 86);
+    // Tyre-polished wheel paths with a restrained, non-uniform sheen.
+    const wheel = ctx.createLinearGradient(0, 0, w, 0);
+    wheel.addColorStop(0, 'rgba(18,20,23,0.04)');
+    wheel.addColorStop(0.18, 'rgba(16,18,21,0.17)');
+    wheel.addColorStop(0.34, 'rgba(16,18,21,0.04)');
+    wheel.addColorStop(0.66, 'rgba(16,18,21,0.04)');
+    wheel.addColorStop(0.82, 'rgba(16,18,21,0.17)');
+    wheel.addColorStop(1, 'rgba(18,20,23,0.04)');
+    ctx.fillStyle = wheel;
+    ctx.fillRect(0, 0, w, h);
+
+    // Faded, slightly imperfect white edge lines.
+    ctx.fillStyle = 'rgba(224,226,224,0.78)';
+    ctx.fillRect(13, 0, 5, h);
+    ctx.fillRect(w - 18, 0, 5, h);
+    ctx.fillStyle = 'rgba(52,54,55,0.18)';
+    ctx.fillRect(12, 0, 1, h);
+    ctx.fillRect(w - 14, 0, 1, h);
+
+    // Broken yellow centre line, typical of two-way regional highways.
+    ctx.fillStyle = 'rgba(221,181,62,0.84)';
+    ctx.fillRect(w * 0.5 - 3, 30, 6, 174);
+    ctx.fillRect(w * 0.5 - 3, 286, 6, 174);
+    ctx.fillStyle = 'rgba(255,226,135,0.18)';
+    ctx.fillRect(w * 0.5 - 1, 30, 1, 174);
+    ctx.fillRect(w * 0.5 - 1, 286, 1, 174);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   return tex;
 }
 
