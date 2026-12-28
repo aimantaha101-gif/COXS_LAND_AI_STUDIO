@@ -121,3 +121,13 @@ Additional source added: `src/systems/gameplay/weaponHandlingProfiles.ts` contai
 - GitHub Actions run #200 for source/test commit `fdc37fc379eeca75b2aa85864e36110b6e230245` completed successfully: Type-check, Unit tests, and Production build all passed.
 - Later commits after that are documentation-only updates. Their own CI runs were still in progress at the last check.
 - No Google AI Studio Preview or physical mobile visual/functional verification has been performed.
+
+
+## Animal animation and horse foundation — 2026-12-29
+
+Added source:
+- `animalAnimationProfiles.ts`: 16 species-specific rig/gait data contracts, including horse walk/trot/run/gallop and small-bird perch/hop/fly/glide, plus limb/foot phase, spine/head/tail, neck/eye/blink and coat/feather detail requirements.
+- `horseProfiles.ts`: 10–15 seed-deterministic horses per match, 12 coat colors, individual body/leg/mane/tail scale, marking and temperament variation; bonding/trust progression and mount eligibility.
+- `animal-animation-horses.test.ts`: tests for species coverage, gaits, horse population determinism/bounds, mount gating and detail requirements.
+
+These are code-level data/specification foundations only. Live Three.js animal models, rigs, animation clips, horse mesh/coat, hoof IK, mounting/riding, wildlife AI/spawning and bird flight are not yet implemented or Preview-tested. Existing requested wildlife counts/habitats and hyena corpse/burial mechanic remain required. Next: audit actual scene/entity loop, then integrate runtime animator and horse first.
