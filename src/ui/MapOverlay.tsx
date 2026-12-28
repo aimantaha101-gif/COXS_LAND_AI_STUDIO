@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { CURRENT_MAP_POIS, CURRENT_MAP_VIEWPORT, worldToMap } from '../systems/world/mapCoordinates.ts';
 
 type Props = { playerX: number; playerZ: number };
@@ -9,7 +9,7 @@ export function MapOverlay({ playerX, playerZ }: Props) {
   const size = 320;
   const player = worldToMap({ x: playerX, z: playerZ }, CURRENT_MAP_VIEWPORT, size);
   const pois = CURRENT_MAP_POIS.map((p) => ({ ...p, point: worldToMap(p, CURRENT_MAP_VIEWPORT, size) }));
-  const panelStyle: React.CSSProperties = {
+  const panelStyle: CSSProperties = {
     position: 'fixed', top: 14, right: 14, zIndex: 30, width: 164,
     padding: 7, borderRadius: 12, color: '#f4f7f4',
     background: 'rgba(8,18,22,.82)', border: '1px solid rgba(205,225,218,.35)',
