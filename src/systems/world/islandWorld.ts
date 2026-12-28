@@ -187,6 +187,22 @@ function makeProp(
   };
 }
 
+/**
+ * Deterministic forest-density field for the two northern mountain systems.
+ * Values are 0..1 and deliberately leave exposed rocky summits and natural clearings.
+ */
+export function mountainForestDensityAt(x: number, z: number): number {
+  const sitakundaDist = Math.hypot((x - 108) / 178, (z + 205) / 142);
+  const northwestDist = Math.hypot((x + 110) / 150, (z + 200) / 124);
+  const sitakunda = 1 - smoothstep(0.58, 1.2, sitakundaDist);
+  const northwest = 1 - smoothstep(0.54, 1.16, northwestDist);
+  const connectingValley =
+    (1 - smoothstep(18, 82, Math.abs(x + 1))) *
+    (1 - smoothstep(92, 205, Math.abs(z + 202))) * 0.48;
+  const patchNoise = 0.82 + fbm(x * 0.021, z * 0.021, 1847, 3) * 0.34;
+  return clamp(Math.max(sitakunda, northwest, connectingValley) * patchNoise, 0, 1);
+}
+
 /** Preserved deterministic central jungle river centerline X for any world Z. */
 export function riverCenterX(z: number): number {
   return Math.sin(z * 0.014) * 26 + Math.cos(z * 0.008) * 10;
@@ -458,7 +474,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     if (this.isRoad(x, z)) return 'road';
     const slope = this.slopeAt(x, z);
     if (h < 2.4 && slope < 0.36) return 'beach';
-    if (slope > 0.65 || h > 20.5) return 'rock';
+    if (slope > 0.72 || h > 27.5) return 'rock';
+    if (mountainForestDensityAt(x, z) > 0.42 && h < 27.5) return 'forest';
     if (h > 11.5) return 'hill';
     const grove = fbm(x * 0.012, z * 0.012, this.seedNum + 313, 2);
     return grove > 0.48 ? 'forest' : 'grass';
@@ -647,13 +664,15 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 4. Broadleaf tropical trees (Mango, Jackfruit, Rain Tree, Koroi, Arjun).
-    for (let i = 0; i < 1600 && broadleaf.length < 130; i++) {
+    for (let i = 0; i < 4200 && broadleaf.length < 260; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
       const h = this.terrainHeightAt(x, z);
-      if (h < 2.6 || h > 19.0 || this.slopeAt(x, z) > 0.45) continue;
-      if (!hasSpacing(x, z, 8.6)) continue;
+      if (h < 2.6 || h > 25.5 || this.slopeAt(x, z) > 0.52) continue;
+      const forestDensity = mountainForestDensityAt(x, z);
+      if (forestDensity < 0.2 && rand() > 0.12) continue;
+      if (!hasSpacing(x, z, forestDensity > 0.62 ? 5.8 : 7.6)) continue;
       const prop = makeProp(x, h - 0.2, z, rand, 0.82, 1.44, 0.05);
       broadleaf.push(prop);
       trees.push(prop);
@@ -740,29 +759,34 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 8. Shrubs / bushes (dense natural jungle understory & riverbank edges).
-    for (let i = 0; i < 2000 && bushes.length < 320; i++) {
+    for (let i = 0; i < 12500 && bushes.length < 900; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
       const h = this.terrainHeightAt(x, z);
-      if (h < 1.8 || h > 26.0 || this.slopeAt(x, z) > 0.55) continue;
-      bushes.push(makeProp(x, h - 0.1, z, rand, 0.75, 1.55, 0.06));
+      if (h < 1.8 || h > 29.0 || this.slopeAt(x, z) > 0.62) continue;
+      const forestDensity = mountainForestDensityAt(x, z);
+      if (forestDensity < 0.16 && rand() > 0.16) continue;
+      const shrubScale = 0.72 + forestDensity * 0.38;
+      bushes.push(makeProp(x, h - 0.1, z, rand, shrubScale, shrubScale + 0.78, 0.08));
     }
 
     // 9. Biome-accurate Bangladesh 54-species ground vegetation (denser grass blades, runners, sedges, ferns).
-    const targetVeg = 1350;
-    for (let i = 0; i < 6800 && vegetation.length < targetVeg; i++) {
+    const targetVeg = 5600;
+    for (let i = 0; i < 36000 && vegetation.length < targetVeg; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (this.isRoad(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) continue;
       if (Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z) < ARMY_CAMP_POI.plateauRadius) continue;
       const h = this.terrainHeightAt(x, z);
-      if (h < 0.85 || h > 24.0 || this.slopeAt(x, z) > 0.56) continue;
+      if (h < 0.85 || h > 29.0 || this.slopeAt(x, z) > 0.64) continue;
 
       const surface = this.surfaceAt(x, z);
+      const forestDensity = mountainForestDensityAt(x, z);
+      if (forestDensity < 0.18 && rand() > 0.12) continue;
       const nearRiver = Math.abs(x - riverCenterX(z)) < 24 && z > -165 && z < 265;
       const biome: VegetationBiome =
-        surface === 'beach' ? 'beach' : surface === 'forest' || nearRiver ? 'jungle' : 'roadside';
+        surface === 'beach' ? 'beach' : surface === 'forest' || nearRiver || forestDensity > 0.24 ? 'jungle' : 'roadside';
       const catalog = biome === 'beach' ? beachCatalog : biome === 'jungle' ? jungleCatalog : roadsideCatalog;
       const entry = catalog[Math.floor(rand() * catalog.length)];
 
