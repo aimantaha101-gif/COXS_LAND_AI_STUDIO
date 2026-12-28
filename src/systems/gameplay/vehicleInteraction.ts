@@ -65,6 +65,10 @@ export class VehicleInteractionSystem {
     if (this.currentVehicleId) {
       const state = this.runtime.get(this.currentVehicleId);
       if (!state) { this.currentVehicleId = null; return { handled: false, message: '' }; }
+      if (state.entered && !state.searched) {
+        state.searched = true;
+        return { handled: true, message: 'Cabin searched. Supplies collected. Press Use to exit.', state: { ...state }, loot: state.loot.map((item) => ({ ...item })) };
+      }
       if (state.entered) {
         state.entered = false;
         this.currentVehicleId = null;
@@ -72,7 +76,7 @@ export class VehicleInteractionSystem {
       }
       if (state.doorOpen && !state.entered) {
         state.entered = true;
-        return { handled: true, message: 'Entered vehicle cabin. Press Use to exit.', state: { ...state } };
+        return { handled: true, message: 'Entered vehicle cabin. Press Use to search or exit.', state: { ...state } };
       }
     }
 
