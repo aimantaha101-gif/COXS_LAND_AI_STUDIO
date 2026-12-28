@@ -149,7 +149,7 @@ export function createRenderer(
     const width = canvas.clientWidth || 1;
     const height = canvas.clientHeight || 1;
     const maxPr = isSoftwareGl ? Math.min(profile.maxPixelRatio, 1.0) : profile.maxPixelRatio;
-    const hdSize = getMinimumHdRenderSize(width, height, window.devicePixelRatio || 1, maxPr);
+    const hdSize = getMinimumHdRenderSize(width, height, window.devicePixelRatio || 1, maxPr, profile.name === 'low' ? 0 : undefined);
     renderer.setPixelRatio(hdSize.pixelRatio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
