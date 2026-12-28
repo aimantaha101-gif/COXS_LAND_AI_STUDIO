@@ -12,6 +12,7 @@ export type LocalVitals = {
   hunger: number; // 0..100
   thirst: number; // 0..100
   stamina: number; // 0..100
+  ep: number; // 0..100 energy reserve
 };
 
 export type WorldEnvQuery = {
@@ -27,7 +28,12 @@ export class GameplayManager implements GameSystem {
   readonly clock: MatchClock;
   readonly tools: SurvivalToolsSystem;
   readonly armyCamp: ArmyCampRaidSystem;
-  readonly vitals: LocalVitals = { health: 100, hunger: 100, thirst: 100, stamina: 100 };
+  readonly vitals: LocalVitals = { health: 100, hunger: 100, thirst: 100, stamina: 100, ep: 0 };
+  /** One guaranteed starter injection; future hunting/crafting may replenish this inventory. */
+  epInjectionCount = 1;
+  private epRecoveryAccumulator = 0;
+  static readonly EP_INJECTION_RESTORE = 60;
+  static readonly EP_RECOVERY_INTERVAL_SECONDS = 2;
 
   loadout: WeaponInstanceState[] = [];
   activeSlot = 0;
@@ -74,6 +80,23 @@ export class GameplayManager implements GameSystem {
     const before = this.vitals.health;
     this.vitals.health = Math.min(100, before + amount);
     return this.vitals.health - before;
+  }
+
+  /** Consume one starter/earned EP injection and restore up to 60 EP. */
+  useEPInjection(): boolean {
+    if (this.epInjectionCount <= 0 || this.vitals.health <= 0 || this.vitals.ep >= 100) return false;
+    this.epInjectionCount -= 1;
+    this.vitals.ep = Math.min(100, this.vitals.ep + GameplayManager.EP_INJECTION_RESTORE);
+    this.setFeedback(`EP Injection used (+${GameplayManager.EP_INJECTION_RESTORE} EP)`);
+    return true;
+  }
+
+  /** Add EP from a future approved gameplay source; clamps to the 0..100 range. */
+  addEP(amount: number): number {
+    if (!Number.isFinite(amount) || amount <= 0 || this.vitals.health <= 0) return 0;
+    const before = this.vitals.ep;
+    this.vitals.ep = Math.min(100, before + amount);
+    return this.vitals.ep - before;
   }
 
   getActiveWeapon(): { state: WeaponInstanceState; name: string } | null {
@@ -203,6 +226,18 @@ export class GameplayManager implements GameSystem {
 
     const info = this.getPlayerInfo();
     if (info) {
+      // EP is a finite reserve: 1 EP restores exactly 1 HP every 2 seconds.
+      // Carry fractional time across frames; never run multiple timers.
+      if (this.vitals.health < 100 && this.vitals.ep > 0) {
+        this.epRecoveryAccumulator += dtSeconds;
+        while (this.epRecoveryAccumulator >= GameplayManager.EP_RECOVERY_INTERVAL_SECONDS && this.vitals.health < 100 && this.vitals.ep > 0) {
+          this.epRecoveryAccumulator -= GameplayManager.EP_RECOVERY_INTERVAL_SECONDS;
+          this.vitals.ep = Math.max(0, this.vitals.ep - 1);
+          this.vitals.health = Math.min(100, this.vitals.health + 1);
+        }
+      } else {
+        this.epRecoveryAccumulator = 0;
+      }
       // Gentle survival hunger/thirst progression (~100 -> 0 over ~18 min if ignored).
       this.vitals.hunger = Math.max(0, this.vitals.hunger - dtSeconds * 0.09);
       this.vitals.thirst = Math.max(0, this.vitals.thirst - dtSeconds * 0.11);
