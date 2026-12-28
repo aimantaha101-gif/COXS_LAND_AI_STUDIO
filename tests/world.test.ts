@@ -6,6 +6,7 @@ import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
 import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
+import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 
 const noopReport = () => {};
 
@@ -237,4 +238,21 @@ test('detailed vegetation builders create non-empty finite Jhau, fruit-tree, and
   assert.notEqual(shrubA.attributes.position.count, shrubB.attributes.position.count, 'shrub variants must have different foliage geometry');
 
   geometries.forEach((geometry) => geometry.dispose());
+});
+
+
+test('monsoon ground response accumulates during rain and dries gradually after rain', () => {
+  const weather = createWeatherSurfaceSystem();
+  for (let i = 0; i < 240; i++) weather.update(1, 0.8, i * 0.1, 0.1);
+  const rainWetness = weather.uniforms.uRainWetness.value;
+  const saturatedGround = weather.uniforms.uGroundSaturation.value;
+  assert.ok(rainWetness > 0.9, `rain wetness should approach saturation, got ${rainWetness}`);
+  assert.ok(saturatedGround > 0.7, `soil should retain significant water, got ${saturatedGround}`);
+
+  for (let i = 0; i < 120; i++) weather.update(0, 0.45, 24 + i * 0.1, 0.1);
+  const afterRainWetness = weather.uniforms.uRainWetness.value;
+  const afterRainGround = weather.uniforms.uGroundSaturation.value;
+  assert.ok(afterRainWetness < rainWetness, 'surface film should begin drying after rain');
+  assert.ok(afterRainGround > 0.55, 'soil should remain damp after the shower instead of instantly drying');
+  assert.ok(afterRainGround < saturatedGround, 'soil moisture should gradually drain after rain');
 });
