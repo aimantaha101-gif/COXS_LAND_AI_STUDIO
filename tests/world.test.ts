@@ -163,3 +163,19 @@ test('two offshore islands are generated within the playable ocean boundary', ()
   assert.equal(world.isWater(bigX, bigZ), false);
   assert.equal(world.isWater(smallX, smallZ), false);
 });
+
+test('terrain relief is deterministic and exposes distinct elevation bands across inland ground', () => {
+  const worldA = new IslandWorld('terrain-relief-audit');
+  const worldB = new IslandWorld('terrain-relief-audit');
+  const samples = [
+    [-150, -80], [-125, -55], [-100, -30], [-75, -5],
+    [45, -145], [75, -165], [105, -185], [135, -205],
+  ] as const;
+  const heightsA = samples.map(([x, z]) => worldA.terrainHeightAt(x, z));
+  const heightsB = samples.map(([x, z]) => worldB.terrainHeightAt(x, z));
+  assert.deepEqual(heightsA, heightsB, 'procedural relief must remain seed-deterministic');
+  assert.ok(Math.max(...heightsA) - Math.min(...heightsA) > 4, 'sampled inland terrain should expose visible elevation variation');
+  for (const [x, z] of samples) {
+    assert.ok(Number.isFinite(worldA.slopeAt(x, z)), 'terrain slope samples must remain finite');
+  }
+});
