@@ -300,6 +300,7 @@ function buildPavedRoadMesh(
   roadMaterial: THREE.Material,
   curbMat: THREE.Material,
   sidewalkMat: THREE.Material,
+  shoulderMat: THREE.Material,
   track: <T extends { dispose: () => void }>(item: T) => T,
 ): THREE.Group {
   const group = new THREE.Group();
@@ -364,6 +365,10 @@ function buildPavedRoadMesh(
   if (road.hasSidewalks) {
     buildStrip(-hw - 1.15, 1.65, 0.22, sidewalkMat, 8);
     buildStrip(hw + 1.15, 1.65, 0.22, sidewalkMat, 8);
+  } else {
+    // Rural/highway shoulders: compacted local gravel and dusty laterite, not urban concrete footpaths.
+    buildStrip(-hw - 0.72, 0.72, 0.11, shoulderMat, 8);
+    buildStrip(hw + 0.72, 0.72, 0.11, shoulderMat, 8);
   }
   return group;
 }
@@ -1233,8 +1238,9 @@ export function createIslandScene(
   const roadSurface = track(createRealisticRoadMaterial(roadTex, maxAnisotropy));
   const curbMat = track(new THREE.MeshStandardMaterial({ color: 0xcbc7be, roughness: 0.85 }));
   const sidewalkMat = track(new THREE.MeshStandardMaterial({ color: 0x9c988f, roughness: 0.9 }));
+  const shoulderMat = track(new THREE.MeshStandardMaterial({ color: 0x777064, roughness: 0.98, metalness: 0.0 }));
   for (const r of world.structures.pavedRoads) {
-    group.add(buildPavedRoadMesh(r, world, roadSurface.material, curbMat, sidewalkMat, track));
+    group.add(buildPavedRoadMesh(r, world, roadSurface.material, curbMat, sidewalkMat, shoulderMat, track));
   }
   group.add(buildDolphinMorLandmark(world.structures.dolphinMor, world, roadSurface.material, track));
 
