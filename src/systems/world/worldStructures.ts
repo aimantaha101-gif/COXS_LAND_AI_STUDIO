@@ -58,6 +58,7 @@ export type AbandonedVehicleDef = {
   baseY: number;
   yaw: number;
   color: number;
+  operator?: 'HANIF' | 'SAUDIA' | 'BIPUL' | 'BRTC';
 };
 
 export type BeachFurnitureDef = {
@@ -610,7 +611,10 @@ export function buildWorldStructures(
     // Tank inside Army Camp Vehicle Bay
     { id: 'veh-tank-1', kind: 'tank', cx: ax - 11, cz: az + 22, baseY: ay, yaw: 0.12, color: 0x45523b },
     // Cox's Bazar abandoned vehicles
-    { id: 'veh-bus-1', kind: 'bus', cx: -158, cz: 141, baseY: Math.max(1.8, terrainHeightAt(-158, 141)), yaw: 0.06, color: 0xc2543e },
+    { id: 'veh-bus-hanif', kind: 'bus', operator: 'HANIF', cx: -158, cz: 141, baseY: Math.max(1.8, terrainHeightAt(-158, 141)), yaw: 0.06, color: 0xc2543e },
+    { id: 'veh-bus-saudia', kind: 'bus', operator: 'SAUDIA', cx: -188, cz: 129, baseY: Math.max(1.8, terrainHeightAt(-188, 129)), yaw: 0.06, color: 0x1e477a },
+    { id: 'veh-bus-bipul', kind: 'bus', operator: 'BIPUL', cx: -210, cz: 129, baseY: Math.max(1.8, terrainHeightAt(-210, 129)), yaw: 0.06, color: 0xb82e32 },
+    { id: 'veh-bus-brtc', kind: 'bus', operator: 'BRTC', cx: -232, cz: 129, baseY: Math.max(1.8, terrainHeightAt(-232, 129)), yaw: 0.06, color: 0x276342 },
     { id: 'veh-jeep-1', kind: 'jeep', cx: -136, cz: 139, baseY: Math.max(1.8, terrainHeightAt(-136, 139)), yaw: -0.18, color: 0x5c6852 },
     { id: 'veh-car-1', kind: 'car', cx: -86, cz: 139, baseY: Math.max(1.8, terrainHeightAt(-86, 139)), yaw: 0.25, color: 0x4c6882 },
     { id: 'veh-cng-1', kind: 'cng', cx: -119, cz: 152, baseY: Math.max(1.8, terrainHeightAt(-119, 152)), yaw: 1.35, color: 0x3b7a4b },
