@@ -1,4 +1,4 @@
-import type { Vec3 } from './contracts.ts';
+export type CombatVector3 = { x: number; y: number; z: number };
 
 /**
  * Engine-agnostic, serializable combat vocabulary.
@@ -35,11 +35,11 @@ export type CombatHitEvent = {
   projectileId: string | null;
   bodyPart: CombatBodyPart;
   /** World-space point on the target where the hit was resolved. */
-  hitPoint: Vec3;
+  hitPoint: CombatVector3;
   /** Normalized world-space travel direction, from attacker/projectile toward target. */
-  incomingDirection: Vec3;
+  incomingDirection: CombatVector3;
   /** Normalized world-space direction the target considers forward. */
-  targetForward: Vec3;
+  targetForward: CombatVector3;
   /** Distance at impact, in game-world metres. */
   sourceDistanceMeters: number | null;
   rangeBand: CombatRangeBand;
@@ -63,7 +63,7 @@ export type CombatDeathEvent = {
   bodyPart: CombatBodyPart;
   deathStyle: CombatDeathStyle;
   /** Direction in which the body should be driven by the resolved impact. */
-  fallDirection: Vec3;
+  fallDirection: CombatVector3;
   durationSeconds: number;
   shouldDropHeldWeapon: boolean;
 };
@@ -77,7 +77,7 @@ export type CombatExplosionEvent = {
   authority: CombatAuthority;
   sourceEntityId: string | null;
   explosiveId: string;
-  position: Vec3;
+  position: CombatVector3;
   radiusMeters: number;
   intensity: number;
 };
@@ -91,19 +91,19 @@ export type CombatVfxImpactEvent = {
   targetId: string | null;
   attackKind: CombatAttackKind;
   position: Vec3;
-  normal: Vec3;
+  normal: CombatVector3;
   surfaceId: string;
   materialFamily: 'flesh' | 'cloth' | 'metal' | 'wood' | 'stone' | 'sand' | 'soil' | 'water' | 'vegetation' | 'unknown';
 };
 
 export type CombatHitInput = Omit<CombatHitEvent, 'schemaVersion' | 'rangeBand' | 'hitSide' | 'incomingDirection' | 'targetForward'> & {
-  incomingDirection: Vec3;
-  targetForward: Vec3;
+  incomingDirection: CombatVector3;
+  targetForward: CombatVector3;
   rangeBand?: CombatRangeBand;
 };
 
 export type CombatEventEnvelope = CombatHitEvent | CombatDeathEvent | CombatExplosionEvent | CombatVfxImpactEvent;
 
-export function isFiniteCombatVector(value: Vec3): boolean {
+export function isFiniteCombatVector(value: CombatVector3): boolean {
   return Number.isFinite(value.x) && Number.isFinite(value.y) && Number.isFinite(value.z);
 }
