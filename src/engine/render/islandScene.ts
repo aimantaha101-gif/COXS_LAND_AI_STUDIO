@@ -31,6 +31,7 @@ import type {
   StreetPropDef,
 } from '../../systems/world/worldStructures.ts';
 import { createHumanoidRig, type HumanoidRig } from './humanoidMesh.ts';
+import { createRealisticRoadMaterial } from './realisticRoadSystem.ts';
 import {
   createBeachSandPBRTextures,
   createCoastalRockPBRTextures,
@@ -296,7 +297,7 @@ function buildTerrainMesh(
 function buildPavedRoadMesh(
   road: PavedRoadDef,
   world: IslandWorld,
-  roadTex: THREE.CanvasTexture,
+  roadMaterial: THREE.Material,
   curbMat: THREE.Material,
   sidewalkMat: THREE.Material,
   track: <T extends { dispose: () => void }>(item: T) => T,
@@ -354,17 +355,7 @@ function buildPavedRoadMesh(
     group.add(mesh);
   };
 
-  const asphaltMat = track(
-    new THREE.MeshStandardMaterial({
-      map: roadTex,
-      roughness: 0.86,
-      metalness: 0.04,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    }),
-  );
-  buildStrip(0, road.width, 0.14, asphaltMat, 12);
+  buildStrip(0, road.width, 0.14, roadMaterial, 12);
 
   // Concrete curbs flanking both road edges.
   buildStrip(-hw - 0.18, 0.36, 0.2, curbMat, 8);
@@ -380,18 +371,14 @@ function buildPavedRoadMesh(
 function buildDolphinMorLandmark(
   dm: DolphinMorDef,
   world: IslandWorld,
-  maxAnisotropy: number,
+  roadMaterial: THREE.Material,
   track: <T extends { dispose: () => void }>(item: T) => T,
 ): THREE.Group {
   const g = new THREE.Group();
   const baseY = Math.max(2.0, world.terrainHeightAt(dm.cx, dm.cz));
   g.position.set(dm.cx, baseY, dm.cz);
 
-  const roadTex = track(createAsphaltRoadTexture());
-  roadTex.anisotropy = maxAnisotropy;
-  const asphaltMat = track(
-    new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.88, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -1 }),
-  );
+  const asphaltMat = roadMaterial;
   const curbMat = track(new THREE.MeshStandardMaterial({ color: 0xd9d5cc, roughness: 0.82 }));
   const grassMat = track(new THREE.MeshStandardMaterial({ color: 0x3f7b3a, roughness: 0.92 }));
   const waterMat = track(new THREE.MeshStandardMaterial({ color: 0x2ba4be, roughness: 0.14, metalness: 0.12 }));
@@ -1243,12 +1230,13 @@ export function createIslandScene(
   // Proper paved asphalt roads with curbs, lane lines & sidewalks + Dolphin Mor roundabout.
   const roadTex = track(createAsphaltRoadTexture());
   roadTex.anisotropy = maxAnisotropy;
+  const roadSurface = track(createRealisticRoadMaterial(roadTex, maxAnisotropy));
   const curbMat = track(new THREE.MeshStandardMaterial({ color: 0xcbc7be, roughness: 0.85 }));
   const sidewalkMat = track(new THREE.MeshStandardMaterial({ color: 0x9c988f, roughness: 0.9 }));
   for (const r of world.structures.pavedRoads) {
-    group.add(buildPavedRoadMesh(r, world, roadTex, curbMat, sidewalkMat, track));
+    group.add(buildPavedRoadMesh(r, world, roadSurface.material, curbMat, sidewalkMat, track));
   }
-  group.add(buildDolphinMorLandmark(world.structures.dolphinMor, world, maxAnisotropy, track));
+  group.add(buildDolphinMorLandmark(world.structures.dolphinMor, world, roadSurface.material, track));
 
   // Animated continuous river connecting straight into the Bay of Bengal estuary + bridge.
   const river = buildRiverRibbon(track);
@@ -1583,6 +1571,7 @@ export function createIslandScene(
 
       // Sync shared shoreline swash + GPU wind uniforms every frame (zero CPU vertex updates!).
       shoreline.update(timeSec, lighting.windStrength);
+      roadSurface.updateWeather(lighting.rainIntensity, timeSec);
       wind.uWindTime.value = timeSec;
       wind.uWindPower.value = lighting.windStrength;
 
