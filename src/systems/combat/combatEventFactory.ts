@@ -1,4 +1,4 @@
-import type { Vec3 } from '../../core/contracts.ts';
+import type { CombatVector3 } from '../../core/combatContracts.ts';
 import type {
   CombatHitInput,
   CombatHitSide,
@@ -8,7 +8,17 @@ import type {
 
 const VECTOR_EPSILON = 1e-8;
 
-function normalizeVector(vector: Vec3, label: string): Vec3 {
+const ATTACK_KINDS = ['bullet', 'projectile', 'explosion', 'melee', 'environmental', 'fall', 'animal'] as const;
+const WEAPON_CLASSES = ['pistol', 'rifle', 'sniper', 'shotgun', 'closeRange', 'support', 'explosive', 'environmental', 'unknown'] as const;
+const BODY_PARTS = ['head', 'neck', 'chest', 'abdomen', 'pelvis', 'leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand', 'leftThigh', 'leftCalf', 'leftFoot', 'rightThigh', 'rightCalf', 'rightFoot', 'unknown'] as const;
+const AUTHORITIES = ['server', 'host', 'localPrediction', 'localOnly'] as const;
+const MOTION_STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'land', 'swim', 'climb', 'aim', 'crouch', 'prone', 'vehicle', 'unknown'] as const;
+
+function assertAllowed(value: string, allowed: readonly string[], label: string): void {
+  if (!allowed.includes(value)) throw new Error(`Combat event has unsupported ${label}: ${value}`);
+}
+
+function normalizeVector(vector: CombatVector3, label: string): Vec3 {
   if (![vector.x, vector.y, vector.z].every(Number.isFinite)) {
     throw new Error(`Combat event has a non-finite ${label} vector`);
   }
@@ -17,7 +27,7 @@ function normalizeVector(vector: Vec3, label: string): Vec3 {
   return { x: vector.x / length, y: vector.y / length, z: vector.z / length };
 }
 
-export function classifyCombatHitSide(incomingDirection: Vec3, targetForward: Vec3): CombatHitSide {
+export function classifyCombatHitSide(incomingDirection: CombatVector3, targetForward: CombatVector3): CombatHitSide {
   const incoming = normalizeVector(incomingDirection, 'incoming direction');
   const forward = normalizeVector(targetForward, 'target forward');
   // Source direction points from target back toward the attacker.
@@ -57,6 +67,14 @@ export function classifyCombatRange(distanceMeters: number | null): CombatRangeB
 export function createCombatHitEvent(input: CombatHitInput): CombatHitEvent {
   if (!input.eventId.trim() || !input.matchId.trim() || !input.targetId.trim()) {
     throw new Error('Combat hit event requires non-empty event, match, and target IDs');
+  }
+  assertAllowed(input.attackKind, ATTACK_KINDS, 'attack kind');
+  assertAllowed(input.weaponClass, WEAPON_CLASSES, 'weapon class');
+  assertAllowed(input.bodyPart, BODY_PARTS, 'body part');
+  assertAllowed(input.authority, AUTHORITIES, 'authority');
+  assertAllowed(input.targetMotionState, MOTION_STATES, 'target motion state');
+  for (const [label, value] of [['attacker ID', input.attackerId], ['weapon ID', input.weaponId], ['projectile ID', input.projectileId]] as const) {
+    if (value !== null && !value.trim()) throw new Error(`Combat event ${label} cannot be empty when supplied`);
   }
   if (!Number.isSafeInteger(input.sequence) || input.sequence < 0) throw new Error('Combat sequence must be a non-negative safe integer');
   if (!Number.isFinite(input.occurredAtMs) || input.occurredAtMs < 0) throw new Error('Combat timestamp must be finite and non-negative');
