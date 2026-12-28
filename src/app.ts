@@ -105,6 +105,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       isRoad: (x, z) => world.isRoad(x, z),
       fishingZoneAt: (x, z) => world.fishingZoneAt(x, z),
       armyCampCenter: { x: ARMY_CAMP_POI.x, z: ARMY_CAMP_POI.z },
+      vehicles: world.structures.vehicles,
     },
     15,
     (): TeamStandingInput[] =>
@@ -513,6 +514,17 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
                 : 'combat.rifleFire';
         audio.playEvent(key, { allowSynthFallback: true });
 
+        // Vehicle glazing uses a forward-cone hit check; visual state is pushed to the renderer below.
+        if (localPlayerRef) {
+          const hitVehicleGlass = gameplay.damageVehicleWindow(
+            localPlayerRef.position.x,
+            localPlayerRef.position.z,
+            -Math.sin(cameraYaw),
+            -Math.cos(cameraYaw),
+          );
+          if (hitVehicleGlass) renderer.setVehicleStates(gameplay.getVehicleVisualStates());
+        }
+
         // Hit-check live Army Camp guards along camera look direction (or close proximity facing player).
         if (localPlayerRef) {
           const px = localPlayerRef.position.x;
@@ -566,6 +578,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
     },
     contextAction(): void {
       gameplay.performContextAction();
+      renderer.setVehicleStates(gameplay.getVehicleVisualStates());
       audio.playEvent('interact.loot', { allowSynthFallback: true });
       pushHud(false);
     },
