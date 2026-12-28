@@ -1151,6 +1151,94 @@ function buildRainSystem(track: <T extends { dispose: () => void }>(item: T) => 
 }
 
 
+
+function buildWetFootstepSplashSystem(
+  world: IslandWorld,
+  track: <T extends { dispose: () => void }>(item: T) => T,
+): { group: THREE.Group; update: (timeSec: number, playerPos: { x: number; z: number } | undefined, wetness: number) => void } {
+  const count = 96;
+  const positions = new Float32Array(count * 3);
+  const velocities = new Float32Array(count * 3);
+  const ages = new Float32Array(count);
+  const lives = new Float32Array(count);
+  const geo = track(new THREE.BufferGeometry());
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = track(new THREE.PointsMaterial({
+    color: 0x806347, size: 0.105, transparent: true, opacity: 0.78,
+    depthWrite: false, sizeAttenuation: true,
+  }));
+  const points = new THREE.Points(geo, mat);
+  const group = new THREE.Group();
+  group.add(points);
+  group.visible = false;
+  let cursor = 0;
+  let previous: { x: number; z: number } | undefined;
+  let lastStepAt = 0;
+  let lastTime = 0;
+  let side = 1;
+  let seed = 0x2f6e2b1;
+  const random = (): number => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const spawn = (x: number, z: number): void => {
+    const ground = world.terrainHeightAt(x, z) + 0.055;
+    for (let n = 0; n < 7; n++) {
+      const i = cursor++ % count;
+      const p = i * 3;
+      positions[p] = x + (random() - 0.5) * 0.34;
+      positions[p + 1] = ground;
+      positions[p + 2] = z + (random() - 0.5) * 0.34;
+      velocities[p] = (random() - 0.5) * 1.45;
+      velocities[p + 1] = 0.65 + random() * 1.55;
+      velocities[p + 2] = (random() - 0.5) * 1.45;
+      ages[i] = 0;
+      lives[i] = 0.24 + random() * 0.25;
+    }
+  };
+  return {
+    group,
+    update(timeSec, playerPos, wetness): void {
+      const dt = lastTime > 0 ? THREE.MathUtils.clamp(timeSec - lastTime, 0, 0.08) : 0;
+      lastTime = timeSec;
+      const wet = THREE.MathUtils.clamp(wetness, 0, 1);
+      group.visible = wet > 0.12;
+      if (!playerPos || !group.visible) {
+        previous = playerPos;
+        return;
+      }
+      if (previous) {
+        const dx = playerPos.x - previous.x;
+        const dz = playerPos.z - previous.z;
+        const distance = Math.hypot(dx, dz);
+        const speed = dt > 1e-4 ? distance / dt : 0;
+        if (speed > 1.25 && timeSec - lastStepAt > (speed > 5.7 ? 0.29 : 0.43)) {
+          const inv = 1 / Math.max(distance, 1e-4);
+          const px = playerPos.x + (-dz * inv) * 0.16 * side;
+          const pz = playerPos.z + (dx * inv) * 0.16 * side;
+          spawn(px, pz);
+          side *= -1;
+          lastStepAt = timeSec;
+        }
+      }
+      previous = { x: playerPos.x, z: playerPos.z };
+      for (let i = 0; i < count; i++) {
+        if (ages[i] >= lives[i]) continue;
+        ages[i] += dt;
+        const p = i * 3;
+        positions[p] += velocities[p] * dt;
+        positions[p + 1] += velocities[p + 1] * dt;
+        positions[p + 2] += velocities[p + 2] * dt;
+        velocities[p + 1] -= 7.8 * dt;
+        if (positions[p + 1] < world.terrainHeightAt(positions[p], positions[p + 2]) + 0.025) ages[i] = lives[i];
+      }
+      mat.opacity = 0.35 + wet * 0.48;
+      geo.attributes.position.needsUpdate = true;
+      geo.computeBoundingSphere();
+    },
+  };
+}
+
 function buildSkyDome(track: <T extends { dispose: () => void }>(item: T) => T): {
   mesh: THREE.Mesh;
   updateColors: (zenithHex: number, horizonHex: number) => void;
@@ -1225,6 +1313,8 @@ export function createIslandScene(
 
   const rain = buildRainSystem(track);
   group.add(rain.points);
+  const wetFootsteps = buildWetFootstepSplashSystem(world, track);
+  group.add(wetFootsteps.group);
 
   // Synchronized dynamic shoreline & wind uniforms shared across ocean, wet sand, wet rocks & foliage.
   const shoreline = track(createShorelineInteraction((x, z) => world.terrainHeightAt(x, z)));
@@ -1592,6 +1682,7 @@ export function createIslandScene(
       wildlife.update(timeSec);
       rain.update(timeSec, lighting.rainIntensity);
       if (playerPos) rain.points.position.set(playerPos.x, 0, playerPos.z);
+      wetFootsteps.update(timeSec, playerPos, Math.max(weatherSurface.uniforms.uRainWetness.value, weatherSurface.uniforms.uGroundSaturation.value));
 
       river.texture.offset.y = -timeSec * 0.24;
       ocean.update(timeSec, lighting);
