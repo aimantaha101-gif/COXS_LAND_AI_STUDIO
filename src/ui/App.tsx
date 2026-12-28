@@ -217,7 +217,7 @@ export function App() {
       {state.ready && <MapOverlay playerX={state.playerX} playerZ={state.playerZ} />}
       <div className="hud">
         <div>
-          {state.ready ? `${state.fps} FPS · ${state.drawCalls} draws · ${state.triangles} tris` : 'Loading…'}
+          {state.ready ? (activeSettings.display.showFps ? `${state.fps} FPS · ${state.drawCalls} draws · ${state.triangles} tris` : 'Game running') : 'Loading…'}
           <br />
           {state.matchTime} ({state.dayPhase}) · {state.teams} teams · {state.aliveParticipants} alive
           {state.activeRaids > 0 ? ` · ${state.activeRaids} raid` : ''}
