@@ -371,3 +371,39 @@ body { font: 13px system-ui, sans-serif; color: #fff; touch-action: none; user-s
 
 .action-btn.utility-btn { min-width:52px;min-height:40px;width:52px;height:40px;border-radius:12px;font-size:8px;letter-spacing:.02em;background:rgba(12,25,35,.58);border-color:#ffffff66; }
 .action-btn.utility-btn.active { background:rgba(52,151,125,.82);border-color:#b9ffe8;box-shadow:0 0 10px #54d6ae66; }
+
+
+/* Graphics quality and FPS controls inside Settings */
+.fps-settings-trigger {
+  appearance:none;border:0;background:transparent;color:#d9f2ee;padding:2px 3px;
+  font:800 11px/1.1 system-ui,sans-serif;cursor:pointer;pointer-events:auto;
+  text-shadow:0 1px 3px #000;
+}
+.fps-settings-trigger:active { color:#ffd166; }
+.quality-options {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0;
+}
+.quality-options button {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  min-width:0;min-height:62px;padding:8px 5px;border:1px solid #ffffff35;
+  border-radius:9px;background:linear-gradient(180deg,#26394a,#142331);
+  color:#f5f8fb;cursor:pointer;
+}
+.quality-options button strong {font-size:12px;letter-spacing:.06em;}
+.quality-options button small {font-size:9px;opacity:.72;white-space:nowrap;}
+.quality-options button.quality-selected,.quality-options button[aria-pressed='true'] {
+  border-color:#78e5ce;background:linear-gradient(180deg,#205b59,#163c45);
+  box-shadow:0 0 0 1px #78e5ce55,0 5px 14px #0004;
+}
+.quality-current {
+  display:flex;justify-content:space-between;align-items:center;padding:10px 11px;
+  border-radius:8px;background:#07141e;border:1px solid #ffffff22;margin-bottom:12px;
+}
+.quality-current span {font-size:9px;letter-spacing:.1em;color:#a8bac6;}
+.quality-current strong {font-size:12px;color:#8cebd8;letter-spacing:.08em;}
+@media (max-width:560px) {
+  .quality-options {gap:5px;}
+  .quality-options button {min-height:56px;padding:6px 2px;}
+  .quality-options button strong {font-size:10px;}
+  .quality-options button small {font-size:8px;}
+}
