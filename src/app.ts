@@ -416,6 +416,37 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       const riverGain = riverDist < 68 && player.position.z > -165 && player.position.z < 260 ? 1 - riverDist / 68 : 0;
       const riverPan = AudioManager.computePan(riverX, player.position.z, player.position.x, player.position.z, cameraYaw);
       audio.updateLoop('water.riverFlow', riverGain * 0.75, riverPan);
+
+      // Procedural environmental beds keep the world alive while the recorded WAV library is absent.
+      // Ocean sound fades in near the shoreline / shallow water rather than playing at full volume everywhere.
+      const nearbySea = world.isWater(player.position.x, player.position.z) ||
+        world.isWater(player.position.x + 14, player.position.z) ||
+        world.isWater(player.position.x - 14, player.position.z) ||
+        world.isWater(player.position.x, player.position.z + 14) ||
+        world.isWater(player.position.x, player.position.z - 14);
+      const onBeach = world.surfaceAt(player.position.x, player.position.z) === 'beach';
+      const oceanGain = nearbySea ? 0.34 : onBeach ? 0.26 : 0;
+      const oceanPan = AudioManager.computePan(player.position.x + 18, player.position.z + 4, player.position.x, player.position.z, cameraYaw);
+      audio.updateProceduralAmbience('procedural.ocean', 'ocean', oceanGain, oceanPan);
+
+      const windGain = 0.08 + lighting.windStrength * (onBeach ? 0.26 : 0.14);
+      audio.updateProceduralAmbience('procedural.coastalWind', 'wind', windGain, 0);
+      audio.updateProceduralAmbience('procedural.rain', 'rain', lighting.rainIntensity * 0.38, 0);
+      const foliageGain = onBeach ? 0.035 : 0.13;
+      audio.updateProceduralAmbience('procedural.leaves', 'leaves', foliageGain * lighting.windStrength, 0);
+      audio.updateProceduralAmbience('procedural.jungle', 'jungle', onBeach ? 0.025 : 0.075, 0);
+
+      // The upper river approach is the current waterfall-proximity audio zone; tune after
+      // the final waterfall landmark coordinates are locked in the world layout.
+      const waterfallZone = riverDist < 24 && player.position.z < -125 && player.position.z > -235;
+      const waterfallGain = waterfallZone ? Math.max(0, 1 - riverDist / 32) * 0.32 : 0;
+      audio.updateProceduralAmbience('procedural.waterfall', 'waterfall', waterfallGain, riverPan);
+
+      // Small coastal flock around the current bird flight corridor; calls become clearer nearby.
+      const birdDist = Math.hypot(player.position.x + 42, player.position.z - 190);
+      const birdGain = birdDist < 115 ? (1 - birdDist / 115) * 0.72 : 0;
+      const birdPan = AudioManager.computePan(-42, 190, player.position.x, player.position.z, cameraYaw);
+      audio.updateBirdCalls(birdGain, birdPan);
       audio.updateLoop('env.rainStorm', lighting.rainIntensity * 0.8, 0);
       audio.updateLoop('env.jungleAmbience', lighting.dayRatio > 0.2 ? 0.45 : 0.2, 0);
 
