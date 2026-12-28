@@ -49,7 +49,7 @@ export type CharacterSettings = {
   visualScale: number; // 0.94 .. 1.06
 };
 
-export type DisplaySettings = { showFps: boolean };
+export type DisplaySettings = { showFps: boolean; quality: QualityName };
 
 export type GameSettings = {
   version: number;
@@ -155,7 +155,7 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   ambienceEnabled: true,
 };
 
-export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = { showFps: true };
+export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = { showFps: true, quality: 'medium' };
 
 export const DEFAULT_CHARACTER_SETTINGS: CharacterSettings = {
   suitId: 'jungle',
@@ -287,7 +287,11 @@ export function sanitizeCharacterSettings(input?: Partial<CharacterSettings>): C
 }
 
 export function sanitizeDisplaySettings(input?: Partial<DisplaySettings>): DisplaySettings {
-  return { showFps: typeof input?.showFps === 'boolean' ? input.showFps : DEFAULT_DISPLAY_SETTINGS.showFps };
+  const allowed: readonly QualityName[] = ['low', 'medium', 'high', 'ultra'];
+  return {
+    showFps: typeof input?.showFps === 'boolean' ? input.showFps : DEFAULT_DISPLAY_SETTINGS.showFps,
+    quality: allowed.includes(input?.quality as QualityName) ? input!.quality! : DEFAULT_DISPLAY_SETTINGS.quality,
+  };
 }
 
 export function sanitizeGameSettings(raw: unknown): GameSettings {
