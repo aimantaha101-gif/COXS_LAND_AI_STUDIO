@@ -281,3 +281,7 @@ body { font: 13px system-ui, sans-serif; color: #fff; touch-action: none; user-s
   .hud-hint { display: none; }
   .edit-bar-sliders { grid-template-columns: 1fr; }
 }
+
+/* EP HUD uses a distinct cyan accent while retaining the compact mobile HUD. */
+.hud .ep-value { color: #67e8f9; font-weight: 700; }
+.hud button:disabled { opacity: 0.45; cursor: not-allowed; }
