@@ -154,3 +154,7 @@ New code foundations committed:
 - Existing wildlife roster and hyena corpse/burial mechanic remain in `docs/WILDLIFE_ANIMAL_AI_MASTER_PLAN.md`.
 
 **Important:** The new files are specifications and gameplay data foundations, not a live animal runtime. No Three.js wildlife entity/rig/mesh/animation clips, horse 3D asset, hoof IK, mounting/rider control, bird flight implementation or animal AI is yet integrated or visually tested. Next step is source audit of the actual scene/world loop, then implement a shared runtime animator and horse hero entity. Keep all previously saved species counts/habitats and hyena corpse/burial rules.
+
+
+### CI verification — animal/horse data foundation
+GitHub Actions run #209 for code/test commit `ccafe0f0a66b582d043ea7cb237ab9501d236c73` completed successfully: Type-check, Unit tests and Production build passed. This verifies the TypeScript data/profile/test package only; it does not verify in-game animal meshes, skeletal animation, AI, horse riding or mobile visuals.
