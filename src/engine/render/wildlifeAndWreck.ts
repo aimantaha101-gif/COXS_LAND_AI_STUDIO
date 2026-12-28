@@ -36,7 +36,9 @@ export function createWildlifeAndWreck(parent: THREE.Group, world: IslandWorld):
     belly.scale.set(0.78, 0.34, 0.48);
     belly.position.set(-0.02, -0.16, 0);
     root.add(belly);
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.3, 5), new THREE.MeshStandardMaterial({ color: 0xb98b4a, roughness: 0.85 }));
+    const beakGeo = new THREE.ConeGeometry(0.075, 0.3, 5);
+    const beakMat = new THREE.MeshStandardMaterial({ color: 0xb98b4a, roughness: 0.85 });
+    const beak = new THREE.Mesh(beakGeo, beakMat);
     beak.rotation.z = -Math.PI * 0.5;
     beak.position.set(0.58, 0.13, 0);
     root.add(beak);
@@ -117,7 +119,20 @@ export function createWildlifeAndWreck(parent: THREE.Group, world: IslandWorld):
       parent.remove(wreck);
       birds.forEach((bird) => parent.remove(bird.group));
       shared.forEach((item) => item.dispose());
-      wreck.traverse((o) => { if (o instanceof THREE.Mesh && !shared.includes(o.geometry) && !shared.includes(o.material)) { o.geometry.dispose(); } });
+      birds.forEach((bird) => bird.group.traverse((o) => {
+        if (o instanceof THREE.Mesh && o.geometry !== bodyGeo && o.geometry !== headGeo && o.geometry !== wingGeo) {
+          o.geometry.dispose();
+          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+          else if (o.material !== featherMat && o.material !== bellyMat) o.material.dispose();
+        }
+      }));
+      wreck.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose();
+          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+          else if (o.material !== metal && o.material !== faded && o.material !== dark) o.material.dispose();
+        }
+      });
     },
   };
 }
