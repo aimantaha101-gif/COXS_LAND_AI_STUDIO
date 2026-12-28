@@ -57,3 +57,10 @@ Not yet verified:
 - Fixed `getMinimumHdRenderSize()` so LOW bypasses both the minimum pixel-ratio upscale and the minimum output-width clamp; other presets retain the HD minimum.
 - The failing CI test was on older commits before this final correction. Latest fix commit: `7d5397e000f3baa9b97fdb660f605d0d7642d5dc`.
 - CI run for that fix was queued when this note was written. Do not mark it passed until the run finishes.
+
+
+### Device-aware default
+- Fresh installs now choose a conservative preset using available device memory: LOW for devices reporting 3 GB or less, MEDIUM for standard/unknown devices, HIGH for devices reporting 6 GB or more. User-selected quality is persisted and takes precedence.
+- Added in `src/systems/settings/settingsStorage.ts`.
+- Latest code commit: `907a2d7cbabfa82642bfdb2eee006936228197d3`. Its CI run was queued when checked.
+- The previous LOW-resolution correction commit `7d5397e000f3baa9b97fdb660f605d0d7642d5dc` passed GitHub CI: type-check, unit tests and production build all succeeded.
