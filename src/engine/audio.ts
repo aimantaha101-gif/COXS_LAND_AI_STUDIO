@@ -303,6 +303,13 @@ export class AudioManager implements AudioApi {
     thump.onended = () => thumpGain.disconnect();
   }
 
+  private triggerEmptyClick(): void {
+    const ctx = this.context;
+    const output = this.gains.get('sfx');
+    if (!ctx || !output || ctx.state !== 'running') return;
+    this.triggerTone(ctx, output, ctx.currentTime, 'square', 720, 190, 0.055, 0.12);
+  }
+
   /** Short original mechanical clicks; authentic reload recordings should replace this placeholder. */
   private triggerMechanicalReload(): void {
     const ctx = this.context;
@@ -388,7 +395,7 @@ export class AudioManager implements AudioApi {
     } else if (key === 'combat.reload') {
       this.triggerMechanicalReload();
     } else if (key === 'combat.emptyClick') {
-      this.triggerTone(this.context, this.gains.get('sfx')!, this.context.currentTime, 'square', 720, 190, 0.055, 0.12);
+      this.triggerEmptyClick();
     } else if (key === 'interact.loot') {
       this.playCategory('sfxInteractLoot', undefined, dist);
     } else if (key === 'music.victory') this.playCategory('musicVictory');
