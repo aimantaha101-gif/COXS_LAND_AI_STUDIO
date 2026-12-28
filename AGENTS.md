@@ -88,3 +88,17 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Keep a lightly wooded viewing corridor around the upper river / waterfall approach so the waterfall remains visible from safe viewpoints. The surrounding slopes should still carry jungle; do not clear the whole waterfall valley.
 - The Army Camp should feel located at the forest edge: some surrounding trees and undergrowth should visually enter the outer perimeter approach, while the compound, gate, roads, and immediate tactical sightlines remain readable and accessible. Do not bury the camp deep inside dense canopy or alter its footprint/coordinates.
 - Density must transition smoothly in all directions and across elevation changes, with denser interior pockets and lighter outer edges. Maintain playable navigation and preserve existing river, bridge, roads, structures, and cliff safety.
+
+
+## Open-world visual direction: cinematic high realism inspired by premium open-world games
+
+- Target a cohesive, cinematic, high-realism open-world presentation comparable in ambition to premium titles such as GTA V, while retaining COX'S LAND's own Bangladesh/Cox's Bazar identity, geography, architecture, vegetation and gameplay.
+- Do not copy GTA V assets, maps, characters, branding or proprietary content. Use original, locally grounded art direction.
+- Increase tree population thoughtfully in dense mountain-forest interiors and selected transition zones. Prefer species diversity, irregular natural clustering, varied mature/young tree scale, canopy layering and believable gaps over uniform high counts.
+- Preserve the approved coconut palm design. Keep Jhau coastal and species-correct; maintain distinct mango, jackfruit, banyan, bamboo and other native tree silhouettes.
+- Forest composition must read at multiple scales: distant canopy massing, mid-range distinct tree crowns and trunks, and close-up branches, leaf clusters, roots, leaf litter, moss and soil.
+- Use physically plausible PBR materials, natural color variation, detailed bark/leaf surfaces, believable wind response, atmospheric depth, grounded contact shadows and coherent sun direction.
+- Keep tree placements deterministic and avoid obvious grids, repeated clones, intersecting trunks, floating roots, trees inside roads/buildings/camp pads, and obstructed critical routes or waterfall sightlines.
+- Do not blindly increase draw calls or per-tree polygon counts. Use shared species geometry/materials, instancing, spatial chunks, frustum/distance culling and appropriate LOD. High detail must remain strongest near the player.
+- Graphics quality tiers must be Medium, High and Ultra/Higher-High; do not add a Low preset. Target stable 60 FPS where hardware allows and accept 40 FPS as the minimum target on supported mobile devices, using scalable settings and performance profiling rather than flattening the visual quality.
+- Never claim GTA-V-level visual fidelity from code changes alone. Validate actual gameplay screenshots/video on representative devices and report remaining visual gaps honestly.
