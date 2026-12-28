@@ -66,3 +66,16 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Use quality-scaled shadow-map resolution, a sensible camera frustum that follows the player, limited dynamic shadow casters and lightweight glow to protect mobile performance.
 - Inspect the actual in-game result at high sun, low sun, side-lit sun and cloudy/rain conditions before claiming completion. Code-level tests alone do not prove visual correctness.
 
+
+
+## COX'S LAND northern mountain jungle expansion
+
+- The Sitakunda-inspired north/northeast massif and the separate northwest mountain ridge must both carry extensive Bangladesh hill-forest vegetation.
+- Forest cover must use a deterministic spatial density field with natural gradients: open glades and thinner forest at selected edges, medium woodland on transition slopes, and very dense multi-layer jungle across broad interior sections. Preserve exposed rocky summits, cliffs, trails, roads, river corridors, bridge sightlines, building footprints and playable traversal.
+- Use species-diverse canopy layers (tall broadleaf trees, bamboo, banyan/fig-like trees, understory trees), dense shrubs, ferns, vines, sedges, grasses and forest-floor detail.
+- Forest floor must include close-up readable natural detail: leaf litter in varied sizes/orientations, twigs, exposed fine roots, damp dark soil, moss patches, small stones and occasional fallen branches. These details must sit flush with terrain and never float or z-fight.
+- Grass and understory must visually cover bare sky gaps at ground level in dense forest patches, while remaining species-appropriate and never growing implausibly above player height. Use layered density, not a single flat green carpet.
+- Create density variation in irregular patches and corridors; avoid uniform grid placement and repeated identical silhouettes.
+- Preserve player navigation and collision: dense foliage may obstruct sightlines but must not create invisible solid walls. Only substantial trunks/rocks should use meaningful collision.
+- Optimize with instancing, shared geometry/materials, spatial chunks, distance LOD, frustum/distance culling and quality-scaled density. Keep near-player forest-floor detail high and reduce distant clutter.
+- Validate both mountain regions in close, mid-range and aerial views, including slope transitions and forest-floor inspection. Do not claim visual quality verified without an actual rendered/device inspection.
