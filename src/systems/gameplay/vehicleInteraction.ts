@@ -70,9 +70,9 @@ export class VehicleInteractionSystem {
         this.currentVehicleId = null;
         return { handled: true, message: 'You exited the vehicle.', state: { ...state } };
       }
-      if (state.doorOpen && !state.searched) {
-        state.searched = true;
-        return { handled: true, message: 'Cabin searched. Supplies collected.', state: { ...state }, loot: state.loot.map((item) => ({ ...item })) };
+      if (state.doorOpen && !state.entered) {
+        state.entered = true;
+        return { handled: true, message: 'Entered vehicle cabin. Press Use to exit.', state: { ...state } };
       }
     }
 
