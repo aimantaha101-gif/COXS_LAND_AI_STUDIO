@@ -13,7 +13,7 @@
 - Added fail-closed voice privacy policy: mic status, individual mute/block/report, and mutual opt-in for enemy voice.
 - Added map expansion, multiplayer/voice and visual-realism audit documentation.
 - Added unit tests for network diagnostics, voice policy and map projection.
-- Added a CI workflow for typecheck, tests and production build. First run failed at Node setup because the workflow attempted npm caching without a lockfile; the cache option was removed and a second run is in progress.
+- Added a CI workflow for typecheck, tests and production build. The first run exposed an npm cache/lockfile configuration issue; after removing that cache setting, repeated GitHub Actions runs passed typecheck, unit tests and production build, including the new health, settings, voice and map tests.
 
 ## Not complete
 - The humanoid remains a procedural proxy; no high-poly sculpted/UV-mapped/weighted GLB, animation clips, weapon hand IK or foot IK.
