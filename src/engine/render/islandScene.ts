@@ -801,6 +801,37 @@ function buildArmyPerimeter(
   return { group, gateMesh };
 }
 
+function createOperatorLiveryTexture(operator: string, baseColor: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context unavailable for bus livery');
+  const hex = `#${baseColor.toString(16).padStart(6, '0')}`;
+  ctx.fillStyle = hex;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, 'rgba(255,255,255,0.24)');
+  grad.addColorStop(0.55, 'rgba(255,255,255,0.02)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.28)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#f5f1e8';
+  ctx.fillRect(0, 178, 1024, 16);
+  ctx.fillStyle = '#10202c';
+  ctx.font = 'bold 82px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,0.65)';
+  ctx.shadowBlur = 8;
+  ctx.fillText(operator, 512, 112);
+  ctx.shadowBlur = 0;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
 function buildCompositeVehicle(
   v: AbandonedVehicleDef,
   track: <T extends { dispose: () => void }>(item: T) => T,
@@ -810,87 +841,153 @@ function buildCompositeVehicle(
   g.rotation.y = v.yaw;
 
   const bodyMat = track(new THREE.MeshStandardMaterial({ color: v.color, roughness: 0.42, metalness: 0.28 }));
-  const darkMat = track(new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.78, metalness: 0.2 }));
+  const darkMat = track(new THREE.MeshStandardMaterial({ color: 0x20252a, roughness: 0.78, metalness: 0.18 }));
+  const rubberMat = track(new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.96 }));
   const rimMat = track(new THREE.MeshStandardMaterial({ color: 0xbac2cc, roughness: 0.28, metalness: 0.78 }));
-  const glassMat = track(new THREE.MeshStandardMaterial({ color: 0x355873, roughness: 0.12, metalness: 0.7 }));
-  const headMat = track(new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+  const glassMat = track(new THREE.MeshPhysicalMaterial({ color: 0x7894a8, roughness: 0.12, metalness: 0.12, transparent: true, opacity: 0.62, transmission: 0.12, thickness: 0.08 }));
+  const headMat = track(new THREE.MeshStandardMaterial({ color: 0xffedbd, emissive: 0xffd98a, emissiveIntensity: 0.8 }));
+  const tailMat = track(new THREE.MeshStandardMaterial({ color: 0x9b2020, emissive: 0x5c0808, emissiveIntensity: 0.35 }));
+  const interiorMat = track(new THREE.MeshStandardMaterial({ color: 0x343b40, roughness: 0.92 }));
+  const chromeMat = track(new THREE.MeshStandardMaterial({ color: 0x9ca8b2, metalness: 0.82, roughness: 0.25 }));
 
   const addBox = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
     const m = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), mat);
     m.position.set(x, y, z);
     m.castShadow = true;
+    m.receiveShadow = true;
     g.add(m);
     return m;
   };
   const addWheel = (x: number, y: number, z: number, rad: number, thick: number) => {
-    const tire = new THREE.Mesh(track(new THREE.CylinderGeometry(rad, rad, thick, 14)), darkMat);
+    const tire = new THREE.Mesh(track(new THREE.CylinderGeometry(rad * 0.92, rad, thick, 24)), rubberMat);
     tire.rotation.z = Math.PI * 0.5;
     tire.position.set(x, y, z);
     tire.castShadow = true;
     g.add(tire);
-    const rim = new THREE.Mesh(track(new THREE.CylinderGeometry(rad * 0.55, rad * 0.55, thick + 0.04, 10)), rimMat);
+    const rim = new THREE.Mesh(track(new THREE.CylinderGeometry(rad * 0.58, rad * 0.58, thick + 0.025, 20)), rimMat);
     rim.rotation.z = Math.PI * 0.5;
     rim.position.set(x, y, z);
     g.add(rim);
+    const hub = new THREE.Mesh(track(new THREE.CylinderGeometry(rad * 0.16, rad * 0.16, thick + 0.04, 16)), chromeMat);
+    hub.rotation.z = Math.PI * 0.5;
+    hub.position.set(x, y, z);
+    g.add(hub);
+  };
+  const addWindow = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => {
+    const pane = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), glassMat);
+    pane.position.set(x, y, z);
+    pane.rotation.y = ry;
+    pane.castShadow = false;
+    g.add(pane);
+    return pane;
   };
 
   if (v.kind === 'tank') {
     addBox(4.4, 1.3, 6.8, 0, 0.9, 0, bodyMat);
-    addBox(4.55, 0.22, 1.4, 0, 1.45, 2.5, darkMat); // glacis trim
-    const turret = new THREE.Mesh(track(new THREE.CylinderGeometry(1.35, 1.65, 1.05, 10)), bodyMat);
-    turret.position.set(0, 2.0, -0.35);
-    turret.castShadow = true;
-    g.add(turret);
-    const barrel = new THREE.Mesh(track(new THREE.CylinderGeometry(0.16, 0.2, 5.2, 10)), darkMat);
-    barrel.rotation.x = Math.PI * 0.5;
-    barrel.position.set(0, 2.05, 2.95);
-    barrel.castShadow = true;
-    g.add(barrel);
-    addBox(0.75, 0.85, 6.9, -2.25, 0.45, 0, darkMat);
-    addBox(0.75, 0.85, 6.9, 2.25, 0.45, 0, darkMat);
-    for (const wz of [-2.6, -1.3, 0, 1.3, 2.6]) {
-      addWheel(-2.25, 0.46, wz, 0.42, 0.78);
-      addWheel(2.25, 0.46, wz, 0.42, 0.78);
-    }
+    addBox(4.55, 0.22, 1.4, 0, 1.45, 2.5, darkMat);
+    const turret = new THREE.Mesh(track(new THREE.CylinderGeometry(1.35, 1.65, 1.05, 18)), bodyMat);
+    turret.position.set(0, 2.0, -0.35); turret.castShadow = true; g.add(turret);
+    const barrel = new THREE.Mesh(track(new THREE.CylinderGeometry(0.16, 0.2, 5.2, 14)), darkMat);
+    barrel.rotation.x = Math.PI * 0.5; barrel.position.set(0, 2.05, 2.95); g.add(barrel);
+    addBox(0.75, 0.85, 6.9, -2.25, 0.45, 0, darkMat); addBox(0.75, 0.85, 6.9, 2.25, 0.45, 0, darkMat);
+    for (const wz of [-2.6, -1.3, 0, 1.3, 2.6]) { addWheel(-2.25, 0.46, wz, 0.42, 0.78); addWheel(2.25, 0.46, wz, 0.42, 0.78); }
   } else if (v.kind === 'bus') {
-    addBox(2.7, 2.65, 9.4, 0, 1.8, 0, bodyMat);
-    addBox(2.78, 0.88, 8.9, 0, 2.25, 0, glassMat);
-    addBox(2.76, 0.28, 9.5, 0, 0.58, 0, darkMat); // bumper rail
-    addBox(2.3, 0.22, 6.8, 0, 3.2, -0.3, rimMat); // roof luggage rack
-    for (const [wx, wz] of [[-1.32, 3.1], [1.32, 3.1], [-1.32, -3.1], [1.32, -3.1]]) addWheel(wx, 0.52, wz, 0.52, 0.42);
-    for (const hx of [-0.9, 0.9]) addBox(0.32, 0.2, 0.1, hx, 0.95, 4.72, headMat);
+    // Bangladesh intercity coach: long monocoque body, raised passenger deck, separate glazing,
+    // framed windows, realistic axle spacing, mirrors, lights and operator-specific side livery.
+    const operator = /hanif/i.test(v.id) ? 'HANIF' : /saudia/i.test(v.id) ? 'SAUDIA' : /bipul/i.test(v.id) ? 'BIPUL' : /brtc/i.test(v.id) ? 'BRTC' : 'COX EXPRESS';
+    const liveryTexture = track(createOperatorLiveryTexture(operator, v.color));
+    const liveryMat = track(new THREE.MeshStandardMaterial({ map: liveryTexture, roughness: 0.48, metalness: 0.12 }));
+    addBox(2.78, 0.34, 10.4, 0, 0.82, -0.08, darkMat); // chassis
+    addBox(2.72, 2.18, 10.15, 0, 2.02, -0.05, bodyMat);
+    addBox(2.74, 0.25, 9.95, 0, 0.98, -0.05, liveryMat); // lower painted belt
+    addBox(2.735, 0.46, 9.92, 0, 1.25, -0.05, liveryMat); // operator graphic band
+    addBox(2.68, 0.13, 9.9, 0, 3.14, -0.05, chromeMat);
+    addBox(2.5, 0.12, 8.9, 0, 3.22, -0.05, darkMat);
+    // Individual side windows with visible body pillars instead of one Roblox-like glass slab.
+    for (const side of [-1, 1]) {
+      for (let n = 0; n < 8; n++) {
+        const z = -4.05 + n * 1.02;
+        addWindow(0.045, 0.88, 0.86, side * 1.366, 2.48, z, side * 0.025);
+        addBox(0.055, 0.055, 0.94, side * 1.39, 2.95, z, chromeMat);
+      }
+      addBox(0.055, 0.1, 9.8, side * 1.39, 1.68, -0.05, chromeMat);
+      addBox(0.055, 0.08, 9.8, side * 1.39, 2.02, -0.05, darkMat);
+      // Side mirrors and mirror arms.
+      addBox(0.08, 0.08, 0.72, side * 1.48, 2.65, 4.8, darkMat);
+      addBox(0.12, 0.32, 0.12, side * 1.48, 2.78, 4.55, chromeMat);
+    }
+    // Panoramic front windshield, divided into two panes with a central mullion.
+    addWindow(1.28, 0.88, 0.055, -0.68, 2.55, 5.05);
+    addWindow(1.28, 0.88, 0.055, 0.68, 2.55, 5.05);
+    addBox(0.075, 0.96, 0.08, 0, 2.55, 5.09, darkMat);
+    addWindow(2.42, 0.72, 0.055, 0, 2.48, -5.12);
+    // Driver cockpit and passenger cabin furniture visible through the glass.
+    addBox(1.55, 0.12, 1.1, 0, 1.58, 4.12, interiorMat);
+    addBox(0.08, 0.68, 0.08, -0.62, 1.98, 4.15, darkMat);
+    const steering = new THREE.Mesh(track(new THREE.TorusGeometry(0.22, 0.035, 8, 18)), darkMat);
+    steering.position.set(-0.55, 2.05, 4.18); steering.rotation.x = Math.PI * 0.28; g.add(steering);
+    for (let row = 0; row < 7; row++) {
+      const z = 2.9 - row * 1.12;
+      for (const x of [-0.68, 0.68]) {
+        addBox(0.82, 0.62, 0.72, x, 1.78, z, interiorMat);
+        addBox(0.82, 0.12, 0.18, x, 2.12, z - 0.26, darkMat);
+      }
+    }
+    addBox(2.7, 0.12, 0.2, 0, 0.86, 5.16, darkMat);
+    addBox(2.7, 0.12, 0.2, 0, 0.86, -5.16, darkMat);
+    for (const [x, z] of [[-1.32, 3.55], [1.32, 3.55], [-1.32, -3.45], [1.32, -3.45], [-1.32, -2.55], [1.32, -2.55]]) addWheel(x, 0.58, z, 0.52, 0.38);
+    for (const x of [-0.92, 0.92]) {
+      addBox(0.48, 0.2, 0.09, x, 1.35, 5.19, headMat);
+      addBox(0.42, 0.24, 0.09, x, 1.08, -5.19, tailMat);
+    }
+    addBox(0.08, 0.32, 0.08, -1.2, 1.82, 4.85, darkMat); // front door seam
+    addBox(0.08, 0.32, 0.08, -1.2, 1.82, 3.85, darkMat);
+    addBox(2.35, 0.08, 0.65, 0, 3.38, -0.35, darkMat); // rooftop AC pod
+    for (let n = 0; n < 3; n++) addBox(0.62, 0.035, 0.16, 0, 3.43, -1.1 + n * 0.65, chromeMat);
   } else if (v.kind === 'cng') {
     addBox(1.85, 1.15, 2.9, 0, 0.92, -0.1, bodyMat);
-    const roof = new THREE.Mesh(track(new THREE.CylinderGeometry(0.95, 0.95, 2.1, 10, 1, false, 0, Math.PI)), darkMat);
-    roof.rotation.z = Math.PI * 0.5;
-    roof.rotation.y = Math.PI * 0.5;
-    roof.position.set(0, 1.55, -0.15);
-    g.add(roof);
-    addWheel(0, 0.34, 1.25, 0.34, 0.22);
-    addWheel(-0.92, 0.34, -0.95, 0.34, 0.22);
-    addWheel(0.92, 0.34, -0.95, 0.34, 0.22);
+    const roof = new THREE.Mesh(track(new THREE.CylinderGeometry(0.95, 0.95, 2.1, 18, 1, false, 0, Math.PI)), darkMat);
+    roof.rotation.z = Math.PI * 0.5; roof.rotation.y = Math.PI * 0.5; roof.position.set(0, 1.55, -0.15); g.add(roof);
+    addWindow(0.8, 0.62, 0.045, -0.91, 1.58, 0.2); addWindow(0.8, 0.62, 0.045, 0.91, 1.58, 0.2);
+    addWheel(0, 0.34, 1.25, 0.34, 0.22); addWheel(-0.92, 0.34, -0.95, 0.34, 0.22); addWheel(0.92, 0.34, -0.95, 0.34, 0.22);
     addBox(0.22, 0.18, 0.1, 0, 0.78, 1.4, headMat);
   } else if (v.kind === 'boat') {
-    const hull = new THREE.Mesh(track(new THREE.CylinderGeometry(1.15, 0.72, 5.4, 8)), bodyMat);
-    hull.rotation.x = Math.PI * 0.5;
-    hull.scale.set(1.0, 1.0, 0.55);
-    hull.position.y = 0.36;
-    g.add(hull);
-    addBox(1.65, 0.14, 0.35, 0, 0.62, -1.1, darkMat);
-    addBox(1.75, 0.14, 0.35, 0, 0.62, 0.6, darkMat);
+    const hull = new THREE.Mesh(track(new THREE.CylinderGeometry(1.15, 0.72, 5.4, 16)), bodyMat);
+    hull.rotation.x = Math.PI * 0.5; hull.scale.set(1, 1, 0.55); hull.position.y = 0.36; g.add(hull);
+    addBox(1.65, 0.14, 0.35, 0, 0.62, -1.1, darkMat); addBox(1.75, 0.14, 0.35, 0, 0.62, 0.6, darkMat);
     addBox(0.14, 0.14, 3.8, 0, 0.66, 0.2, rimMat);
   } else {
     const isJeep = v.kind === 'jeep';
-    addBox(2.3, isJeep ? 0.98 : 0.78, isJeep ? 4.4 : 4.2, 0, 0.76, 0, bodyMat);
-    addBox(2.05, 0.8, isJeep ? 2.4 : 2.1, 0, 1.55, -0.25, isJeep ? darkMat : bodyMat);
-    addBox(2.1, 0.56, 1.85, 0, 1.56, -0.25, glassMat);
-    addBox(2.38, 0.24, 0.35, 0, 0.48, isJeep ? 2.25 : 2.15, darkMat);
-    for (const [wx, wz] of [[-1.18, 1.35], [1.18, 1.35], [-1.18, -1.35], [1.18, -1.35]]) addWheel(wx, 0.42, wz, 0.42, 0.3);
-    for (const hx of [-0.75, 0.75]) addBox(0.28, 0.18, 0.1, hx, 0.85, isJeep ? 2.22 : 2.12, headMat);
+    const length = isJeep ? 4.4 : 4.25;
+    addBox(2.18, 0.48, length, 0, 0.78, 0, darkMat); // underbody/chassis
+    addBox(2.28, 0.62, length - 0.12, 0, 1.08, 0, bodyMat);
+    addBox(2.02, 0.08, 2.55, 0, 1.48, -0.22, bodyMat); // roof
+    addWindow(1.88, 0.66, 0.055, 0, 1.82, 1.1);
+    addWindow(1.78, 0.58, 0.055, 0, 1.78, -1.08);
+    for (const side of [-1, 1]) {
+      addWindow(0.05, 0.54, 1.12, side * 1.15, 1.77, 0.05);
+      addBox(0.06, 0.12, 4.05, side * 1.16, 1.43, 0, chromeMat);
+      addBox(0.1, 0.1, 0.38, side * 1.34, 1.82, 1.25, darkMat);
+    }
+    addBox(2.25, 0.22, 0.28, 0, 0.55, 2.17, darkMat);
+    addBox(2.25, 0.22, 0.28, 0, 0.55, -2.17, darkMat);
+    for (const [wx, wz] of [[-1.18, 1.35], [1.18, 1.35], [-1.18, -1.35], [1.18, -1.35]]) {
+      addWheel(wx, 0.48, wz, 0.43, 0.32);
+      addBox(0.22, 0.14, 0.1, wx * 0.72, 0.9, 2.18, headMat);
+    }
+    addBox(0.9, 0.08, 0.08, 0, 1.42, 2.2, chromeMat);
+    // Cabin seats, dashboard and steering wheel are modeled separately from the exterior.
+    addBox(1.72, 0.12, 0.58, 0, 1.38, 0.55, interiorMat);
+    addBox(1.72, 0.56, 0.14, 0, 1.68, 0.28, interiorMat);
+    addBox(1.72, 0.12, 0.58, 0, 1.38, -0.75, interiorMat);
+    const steering = new THREE.Mesh(track(new THREE.TorusGeometry(0.19, 0.03, 8, 16)), darkMat);
+    steering.position.set(-0.55, 1.68, 1.18); steering.rotation.x = Math.PI * 0.3; g.add(steering);
+    addBox(0.72, 0.22, 0.32, 0, 1.62, 1.1, darkMat);
+    addBox(0.38, 0.18, 0.18, 0, 1.72, 1.25, chromeMat);
+    addBox(0.38, 0.18, 0.18, 0, 1.72, -1.25, tailMat);
   }
   return g;
 }
-
 function buildStreetProp(p: StreetPropDef, track: <T extends { dispose: () => void }>(item: T) => T): THREE.Group {
   const g = new THREE.Group();
   g.position.set(p.cx, p.baseY, p.cz);
