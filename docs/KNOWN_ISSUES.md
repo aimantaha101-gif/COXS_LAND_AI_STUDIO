@@ -1,9 +1,14 @@
-# Known issues
+# Known issues and verified limitations
 
-1. **Blocker:** no `android/` folder or APK yet.
-2. Visual rendering, touch multi-pointer feel, audio, and IndexedDB storage have not been manually verified on a physical Android phone.
-3. The GitHub Actions workflow has never run.
-4. Performance limits on a 3 GB low-end Android device are unmeasured.
-5. The back button saves and exits; a pause menu comes in Package 11.
-6. The game saves when it goes to the background; a forced kill loses progress since then.
-7. `package.json` was adjusted from Node `>=24` to run in this Node 22 environment and `vite.config.ts` was configured for port 3000; `npm run verify` reports these two intentional changes against the original Package 01 manifest.
+1. No Android folder or APK is currently delivered in the repository.
+2. Visual rendering, touch multi-pointer feel, audio and IndexedDB storage have not been manually verified on a physical Android phone.
+3. Performance on the target low-end Android device (including sustained FPS, GPU memory and thermal throttling) is unmeasured.
+4. The project is currently a local/bot simulation, not a live online battle-royale service. Authoritative server, matchmaking, realtime replication and reconnect are not implemented.
+5. Voice policy code exists on the feature branch, but microphone capture, WebRTC audio, signaling, STUN/TURN and server-side consent enforcement are not connected.
+6. Network diagnostic calculations exist, but no real server health endpoint is configured and no live ping is shown.
+7. The current minimap/full-map overlay is schematic. The 250% expansion, 30–40% reserve and separate 40% island have not been implemented because the scale reference needs owner confirmation.
+8. The articulated humanoid is procedural geometry, not a production high-poly weighted character. Finger/toe details and procedural gait need visual inspection; tactical boots cover much of the toe geometry.
+9. Final character animation clips, hand/foot IK, weapon reload/aim/recoil animation, complete vehicle physics and several 3D AI/loot visuals remain outstanding.
+10. The audio registry deliberately marks expected audio events missing until actual audio files are extracted, mapped and verified.
+11. The GitHub Actions CI workflow has been added. The first run failed during Node setup due an npm cache configuration with no lockfile; the corrected run is being checked.
+12. A full quality gate requires typecheck, tests, production build, browser visual review and real Android device testing.
