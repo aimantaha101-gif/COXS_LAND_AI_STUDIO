@@ -2,6 +2,8 @@
 
 Updated: 2026-12-29
 
+Latest commit: 65ce1009c825d65a96805209c1fabc26946e0bc4
+
 ## Branches
 - Working branch: feature/impact-vfx-foundation
 - Pre-phase-2 backup: backup/pre-impact-vfx-2026-12-29
@@ -21,7 +23,7 @@ Updated: 2026-12-29
 - Direct overlap uses reverse target-forward because radial direction is undefined at zero distance.
 
 ## Honest status
-Profiles and deterministic calculations only. Not connected to live grenade detonation, scene particles, body material overlays, damage, cover/occlusion, physics/ragdoll, animation, audio or runtime. No Preview/device test or CI success is claimed until verified.
+GitHub Actions lookup for latest commit returned no runs/statuses; typecheck, tests and build are not verified. Profiles and deterministic calculations only. Not connected to live grenade detonation, scene particles, body material overlays, damage, cover/occlusion, physics/ragdoll, animation, audio or runtime. No Preview/device test or CI success is claimed until verified.
 
 ## Next
 1. Run typecheck, unit tests and production build.
