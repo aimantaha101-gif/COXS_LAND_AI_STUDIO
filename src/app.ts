@@ -60,6 +60,8 @@ export const hud = createStore({
   matchTime: '15:00',
   dayPhase: 'night' as DayPhase,
   health: 100,
+  ep: 0,
+  epInjectionCount: 1,
   hunger: 100,
   thirst: 100,
   stamina: 100,
@@ -232,6 +234,8 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       matchTime: formatMatchTime(gameplay.clock.remainingSeconds()),
       dayPhase: gameplay.getLighting().phase,
       health: Math.round(gameplay.vitals.health),
+      ep: Math.round(gameplay.vitals.ep),
+      epInjectionCount: gameplay.epInjectionCount,
       hunger: Math.round(gameplay.vitals.hunger),
       thirst: Math.round(gameplay.vitals.thirst),
       stamina: Math.round(gameplay.vitals.stamina),
@@ -556,6 +560,9 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       gameplay.cycleWeapon();
       audio.playEvent('interact.loot', { allowSynthFallback: true });
       pushHud(false);
+    },
+    useEPInjection(): void {
+      if (gameplay.useEPInjection()) pushHud(false);
     },
     contextAction(): void {
       gameplay.performContextAction();
