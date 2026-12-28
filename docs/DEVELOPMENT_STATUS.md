@@ -112,3 +112,6 @@ Pending/unverified:
 - Final licensed 3D models, PBR textures, moving-part/handling/ADS animations, weapon-specific sound and VFX are not integrated.
 - Full projectile/hit/damage resolution has not been verified.
 - Google AI Studio Preview and physical-device testing not performed.
+
+
+Additional source added: `src/systems/gameplay/weaponHandlingProfiles.ts` contains individual 35-weapon fire-mode/ADS/recoil/equip/animation/audio-event contracts. Actual animation clips and recorded audio remain pending. Test coverage added for all 35 handling profiles.
