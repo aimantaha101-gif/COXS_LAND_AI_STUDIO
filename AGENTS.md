@@ -190,3 +190,15 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Waterfall and river must share one physically continuous water path. The waterfall lip, falling sheet, plunge pool, banks, river surface and terrain must meet without gaps or z-fighting. Water must not appear to pass through soil. Sample the same terrain height field for the bed and bank collision; keep water surfaces above the bed with a small stable offset, and use bounded spray/foam effects.
 - The owner has authorized choosing a sensible aircraft placement at the existing aircraft flyover/arrival area; use the existing flight route and terrain sampling, do not place an airport terminal or runway without a separate map-layout audit.
 - Any deliberate mobile joystick movement while auto-run is active must immediately cancel auto-run and switch to manual walking. Releasing the joystick must not silently resume auto-run; the player must tap RUN again.
+
+
+## COX'S LAND mobile battle-royale HUD layout
+
+- Keep the gameplay HUD landscape-first and mobile-safe, with touch targets clear of system safe areas.
+- Minimap belongs at the upper-left; match performance (real FPS and real network ping only) belongs near the upper middle; live match counters belong in the top status strip.
+- Quick music and sound toggles and the Settings entry belong in the upper-right. The full settings panel opens only after the Settings control is pressed.
+- Keep the aiming reticle centered; movement joystick lower-left, auto-run around the left-middle, scope above the run area, and combat/action controls on the right.
+- Keep HP and EP bars together near the bottom center. Never fabricate kills, hunted-animal totals, online ping, or other unavailable gameplay/network metrics; display an unavailable marker until real data exists.
+- All mobile control positions and scales must remain editable through the existing control-layout editor. Preserve touch pointer capture, landscape safe-area behavior, and mobile performance.
+- Crouch/prone buttons must not be represented as fully functional character movement until the player movement/animation system actually supports those stances. Scope/zoom must use the real camera settings.
+- Preserve this entire GLOBAL ULTRA-DETAIL STANDARD and all project-wide requirements in AGENTS.md for future coding sessions.
