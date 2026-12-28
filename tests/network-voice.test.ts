@@ -57,3 +57,35 @@ test('world map projection maps viewport centre to map centre', () => {
   assert.equal(p.x, 160);
   assert.equal(p.y, 160);
 });
+
+import { InputPredictionQueue, SnapshotBuffer } from '../src/systems/network/replication.ts';
+
+test('snapshot buffer rejects stale packets and interpolates remote movement', () => {
+  const buffer = new SnapshotBuffer();
+  const first = { playerId: 'remote-1', sequence: 1, serverTimeMs: 1000, position: { x: 0, y: 0, z: 0 }, yaw: 3.1, moveState: 'walk' as const };
+  const second = { playerId: 'remote-1', sequence: 2, serverTimeMs: 1100, position: { x: 10, y: 2, z: 4 }, yaw: -3.1, moveState: 'run' as const };
+  assert.equal(buffer.push(first), true);
+  assert.equal(buffer.push({ ...first, sequence: 1 }), false);
+  assert.equal(buffer.push(second), true);
+  const sample = buffer.sample('remote-1', 1150, 100);
+  assert.ok(sample);
+  assert.equal(sample.position.x, 5);
+  assert.equal(sample.position.y, 1);
+  assert.equal(sample.position.z, 2);
+  assert.equal(sample.moveState, 'run');
+  assert.equal(sample.extrapolated, false);
+  assert.equal(buffer.sample('missing', 1200), null);
+});
+
+test('input prediction queue normalizes inputs and removes acknowledged frames', () => {
+  const queue = new InputPredictionQueue();
+  const one = queue.create(2, 2, true, 100);
+  const two = queue.create(0, -1, false, 116);
+  assert.equal(one.sequence, 1);
+  assert.ok(Math.abs(Math.hypot(one.moveX, one.moveZ) - 1) < 1e-9);
+  assert.equal(two.sequence, 2);
+  queue.acknowledge(1);
+  assert.deepEqual(queue.pending().map((frame) => frame.sequence), [2]);
+  queue.reset();
+  assert.equal(queue.create(0, 0, false, 132).sequence, 1);
+});
