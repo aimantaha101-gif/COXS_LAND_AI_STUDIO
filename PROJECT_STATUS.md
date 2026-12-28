@@ -6,6 +6,8 @@
 - Replaced the original low-detail procedural humanoid with an articulated procedural proxy: shoulders, elbows, wrists, palms, finger phalanges, nails, hip/knee/ankle pivots, feet and toes. Existing renderer-facing HumanoidRig API is preserved.
 - Added a live-position minimap and full-map schematic overlay for the currently implemented world.
 - Added world-to-map coordinate helpers and POI definitions for the Army Camp, river bridge and offshore islet.
+- Added local player health, guard damage, starvation/dehydration damage and an HP HUD readout.
+- Added a Display settings tab with a persistent optional FPS/performance overlay toggle.
 - Added client-side network diagnostics primitives for measured RTT, jitter and packet loss.
 - Added snapshot interpolation/extrapolation and a bounded client input prediction queue for future server replication.
 - Added fail-closed voice privacy policy: mic status, individual mute/block/report, and mutual opt-in for enemy voice.
