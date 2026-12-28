@@ -5,6 +5,7 @@ import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
 import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, riverCenterX } from '../src/systems/world/islandWorld.ts';
+import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 
 const noopReport = () => {};
 
@@ -192,4 +193,35 @@ test('foot contact sampling uses the highest nearby ground point to prevent ridg
     hasLineOfSight: () => true,
   };
   assert.equal(sampleFootContactHeight(world, 0, 0), 2.15);
+});
+
+
+test('detailed vegetation builders create non-empty finite Jhau, fruit-tree, and shrub geometry', () => {
+  const jhau = buildRealisticJhauTree();
+  const mango = buildDetailedFruitTreeGeometry('mango');
+  const jackfruit = buildDetailedFruitTreeGeometry('jackfruit');
+  const shrubA = buildDetailedShrubGeometry(0);
+  const shrubB = buildDetailedShrubGeometry(1);
+
+  const geometries = [
+    jhau.trunkGeo, jhau.canopyGeo,
+    mango.trunkGeo, mango.leafGeo, mango.fruitGeo,
+    jackfruit.trunkGeo, jackfruit.leafGeo, jackfruit.fruitGeo,
+    shrubA, shrubB,
+  ];
+  for (const geometry of geometries) {
+    const positions = geometry.attributes.position.array as ArrayLike<number>;
+    assert.ok(positions.length > 0, 'vegetation geometry must contain vertices');
+    for (let i = 0; i < positions.length; i++) {
+      assert.ok(Number.isFinite(positions[i]), 'vegetation vertex coordinates must be finite');
+    }
+  }
+  assert.ok(jhau.canopyGeo.attributes.position.count > 1000, 'Jhau must have detailed needle foliage');
+  assert.ok(mango.leafGeo.attributes.position.count > 1000, 'Mango must have individually modelled leaves');
+  assert.ok(jackfruit.leafGeo.attributes.position.count > 1000, 'Jackfruit must have individually modelled leaves');
+  assert.ok(mango.fruitGeo.attributes.position.count > 0, 'Mango tree must visibly bear fruit');
+  assert.ok(jackfruit.fruitGeo.attributes.position.count > 0, 'Jackfruit tree must visibly bear fruit');
+  assert.notEqual(shrubA.attributes.position.count, shrubB.attributes.position.count, 'shrub variants must have different foliage geometry');
+
+  geometries.forEach((geometry) => geometry.dispose());
 });
