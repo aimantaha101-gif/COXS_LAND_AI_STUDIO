@@ -2,7 +2,7 @@
 // audio category registry, and supported character cosmetic palettes.
 // Pure TypeScript only: no React, DOM, or Three.js.
 
-export const SETTINGS_VERSION = 1;
+export const SETTINGS_VERSION = 2;
 
 export type CameraSettings = {
   /** Multiplier applied to base camera FOV (60 / zoom). */
@@ -49,8 +49,11 @@ export type CharacterSettings = {
   visualScale: number; // 0.94 .. 1.06
 };
 
+export type DisplaySettings = { showFps: boolean };
+
 export type GameSettings = {
   version: number;
+  display: DisplaySettings;
   camera: CameraSettings;
   controls: MobileControlsSettings;
   audio: AudioSettings;
@@ -148,6 +151,8 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   ambienceEnabled: true,
 };
 
+export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = { showFps: true };
+
 export const DEFAULT_CHARACTER_SETTINGS: CharacterSettings = {
   suitId: 'jungle',
   visorId: 'obsidian',
@@ -157,6 +162,7 @@ export const DEFAULT_CHARACTER_SETTINGS: CharacterSettings = {
 export function createDefaultSettings(): GameSettings {
   return {
     version: SETTINGS_VERSION,
+    display: { ...DEFAULT_DISPLAY_SETTINGS },
     camera: { ...DEFAULT_CAMERA_SETTINGS },
     controls: {
       opacity: DEFAULT_CONTROLS_SETTINGS.opacity,
@@ -268,11 +274,16 @@ export function sanitizeCharacterSettings(input?: Partial<CharacterSettings>): C
   };
 }
 
+export function sanitizeDisplaySettings(input?: Partial<DisplaySettings>): DisplaySettings {
+  return { showFps: typeof input?.showFps === 'boolean' ? input.showFps : DEFAULT_DISPLAY_SETTINGS.showFps };
+}
+
 export function sanitizeGameSettings(raw: unknown): GameSettings {
   if (!raw || typeof raw !== 'object') return createDefaultSettings();
   const obj = raw as Partial<GameSettings>;
   return {
     version: SETTINGS_VERSION,
+    display: sanitizeDisplaySettings(obj.display),
     camera: sanitizeCameraSettings(obj.camera),
     controls: sanitizeControlsSettings(obj.controls),
     audio: sanitizeAudioSettings(obj.audio),
