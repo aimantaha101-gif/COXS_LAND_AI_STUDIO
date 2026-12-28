@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { QUALITY, defaultQuality } from '../src/core/config.ts';
+import { getMinimumHdRenderSize } from '../src/engine/render/displayResolution.ts';
 import test from 'node:test';
 
 import {
@@ -113,4 +114,13 @@ test('LOW graphics preset exists and is tuned for mobile performance', () => {
   assert.equal(defaultQuality(2), 'low');
   assert.equal(defaultQuality(4), 'medium');
   assert.equal(defaultQuality(8), 'high');
+});
+
+
+test('LOW render resolution respects its mobile pixel-ratio cap instead of HD upscaling', () => {
+  const low = getMinimumHdRenderSize(844, 390, 3, QUALITY.low.maxPixelRatio, 0);
+  const standard = getMinimumHdRenderSize(844, 390, 3, QUALITY.medium.maxPixelRatio);
+  assert.equal(low.pixelRatio, QUALITY.low.maxPixelRatio);
+  assert.ok(low.width < standard.width);
+  assert.ok(low.height < standard.height);
 });
