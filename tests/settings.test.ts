@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { QUALITY, defaultQuality } from '../src/core/config.ts';
 import test from 'node:test';
 
 import {
@@ -96,4 +97,17 @@ test('settings storage persists round-trip and recovers cleanly from corrupted J
   store.setItem('coxs-land:settings:v1', '{not valid json!!!');
   const recovered = loadGameSettings(store);
   assert.deepEqual(recovered.camera, DEFAULT_CAMERA_SETTINGS);
+});
+
+
+test('LOW graphics preset exists and is tuned for mobile performance', () => {
+  assert.deepEqual(Object.keys(QUALITY), ['low', 'medium', 'high', 'ultra']);
+  assert.equal(QUALITY.low.targetFps, 30);
+  assert.equal(QUALITY.low.shadows, false);
+  assert.ok(QUALITY.low.maxPixelRatio < QUALITY.medium.maxPixelRatio);
+  assert.ok(QUALITY.low.drawDistance < QUALITY.medium.drawDistance);
+  assert.ok(QUALITY.low.vegetationScale < QUALITY.medium.vegetationScale);
+  assert.equal(defaultQuality(2), 'low');
+  assert.equal(defaultQuality(4), 'medium');
+  assert.equal(defaultQuality(8), 'high');
 });
