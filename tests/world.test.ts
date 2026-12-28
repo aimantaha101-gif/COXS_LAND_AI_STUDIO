@@ -186,9 +186,12 @@ test('mountain forest density fades gradually, preserves a waterfall viewing cor
   const deepForest = mountainForestDensityAt(108, -205);
   const outerForest = mountainForestDensityAt(250, -205);
   const waterfallCorridor = mountainForestDensityAt(riverCenterX(-205), -205);
+  const connectingValley = mountainForestDensityAt(0, -205);
   const campCenter = mountainForestDensityAt(56, -120);
   const campEdge = mountainForestDensityAt(56, -48);
   assert.ok(deepForest > 0.45, `expected dense mountain interior, got ${deepForest}`);
+  assert.ok(connectingValley > 0.25, `the valley between the two mountain masses should support dense jungle, got ${connectingValley}`);
+  assert.ok(deepForest > 0.7, `mountain interiors should have a strong forest canopy, got ${deepForest}`);
   assert.ok(outerForest < deepForest, `forest edge should be lighter than the interior, got ${outerForest}`);
   assert.ok(waterfallCorridor < deepForest, `waterfall approach should be more open, got ${waterfallCorridor}`);
   assert.ok(campCenter < campEdge, `army camp should sit at the forest edge, got center ${campCenter} and edge ${campEdge}`);
