@@ -132,3 +132,8 @@ A first real code milestone has been committed; this is more than a prompt/speci
 - `WEAPON_ASSET_MANIFEST.md` tracks all final assets.
 
 Next: check CI for the latest commit; fix any failures. Then connect loot spawners to `isWeaponAvailableInMatch()`; complete authoritative hit/damage resolution; add real weapon-specific ADS/animations/audio/VFX and final licensed GLB/GLTF models/PBR textures; run Preview and mobile checks. Current visual specs are not 3D assets. No Preview/mobile verification has been done.
+
+
+### Additional weapon handling milestone
+- `src/systems/gameplay/weaponHandlingProfiles.ts` defines unique per-weapon fire mode, ADS target, abstract recoil/recovery, hip/ADS spread, equip timing, animation event IDs and sound event IDs for all 35 firearm types.
+- Animation clips and actual sound recordings remain pending; event IDs are integration contracts only.
