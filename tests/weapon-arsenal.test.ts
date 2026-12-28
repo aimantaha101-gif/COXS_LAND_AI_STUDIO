@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FIREARM_WEAPON_CATALOG, FIREARM_WEAPON_IDS, getMatchWeaponPoolIds, selectMatchWeaponPool } from '../src/systems/gameplay/matchWeaponPool.ts';
 import { getFirearmVisualProfiles, validateFirearmVisualCoverage } from '../src/systems/gameplay/weaponPresentation.ts';
+import { getFirearmHandlingProfiles, validateWeaponHandlingCoverage } from '../src/systems/gameplay/weaponHandlingProfiles.ts';
 
 test('the battle-royale firearm roster contains exactly 35 unique weapons', () => {
   assert.equal(FIREARM_WEAPON_IDS.length, 35);
@@ -47,4 +48,18 @@ test('pool bounds reject impossible values', () => {
   assert.throws(() => selectMatchWeaponPool(1, { minWeapons: 10 }), RangeError);
   assert.throws(() => selectMatchWeaponPool(1, { maxWeapons: 36 }), RangeError);
   assert.throws(() => selectMatchWeaponPool(1, { minWeapons: 18, maxWeapons: 15 }), RangeError);
+});
+
+test('all 35 firearms have individual ADS, recoil, animation and audio event contracts', () => {
+  assert.equal(getFirearmHandlingProfiles().length, 35);
+  assert.deepEqual(validateWeaponHandlingCoverage(), []);
+  for (const profile of getFirearmHandlingProfiles()) {
+    assert.ok(profile.adsFov >= 20 && profile.adsFov <= 50);
+    assert.ok(profile.recoilVertical > 0);
+    assert.ok(profile.recoilRecoverySec > 0);
+    assert.ok(profile.fireAnimationId.startsWith('anim.'));
+    assert.ok(profile.reloadAnimationId.startsWith('anim.'));
+    assert.ok(profile.fireAudioEventId.startsWith('sfx.'));
+    assert.equal(profile.audioAssetStatus, 'event-id-defined-audio-file-pending');
+  }
 });
