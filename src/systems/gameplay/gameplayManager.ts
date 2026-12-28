@@ -149,6 +149,14 @@ export class GameplayManager implements GameSystem {
     return this.vehicles.visualStates();
   }
 
+  isInsideVehicle(): boolean {
+    return this.vehicles.isInsideVehicle();
+  }
+
+  consumeVehiclePlayerAnchor(): { x: number; y: number; z: number } | null {
+    return this.vehicles.consumePlayerAnchor();
+  }
+
   damageVehicleWindow(x: number, z: number, forwardX: number, forwardZ: number): boolean {
     const result = this.vehicles.damageNearestWindow(x, z, forwardX, forwardZ);
     if (!result.handled) return false;
