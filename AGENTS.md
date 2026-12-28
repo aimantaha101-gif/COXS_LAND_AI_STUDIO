@@ -210,3 +210,10 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Supported presets are LOW, MEDIUM, HIGH and ULTRA. LOW is a mobile fallback targeting 30 FPS with reduced pixel ratio, draw distance, shadows, vegetation density and active wildlife.
 - The gameplay FPS HUD item opens the Graphics / FPS Settings tab. Respect the saved quality preset on startup and persist changes.
 - Never promise a fixed FPS: show the target preset separately from measured live FPS, which depends on device and scene conditions.
+
+
+## Session continuity / handoff requirement
+
+- After each substantial coding session, update `docs/DEVELOPMENT_STATUS.md` and `docs/SESSION_HANDOFF.md` with what is actually committed, what is only partially implemented, what has been tested, and the exact ordered next steps.
+- On the next session, read the handoff first and continue from the current branch HEAD. Never rebuild or re-add features already committed; verify them first.
+- Distinguish source implementation, automated test/CI success, browser preview, and physical mobile-device verification. Never claim one as proof of another.
