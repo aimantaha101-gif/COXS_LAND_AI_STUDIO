@@ -15,7 +15,7 @@ import {
 } from '../../systems/settings/gameSettings.ts';
 import { SEA_LEVEL, type IslandWorld } from '../../systems/world/islandWorld.ts';
 import { createHumanoidRig } from './humanoidMesh.ts';
-import { createIslandScene, type GuardVisualState } from './islandScene.ts';
+import { createIslandScene, type GuardVisualState, type VehicleSceneState } from './islandScene.ts';
 import { sampleOceanWaveHeight } from './waterSurface.ts';
 import { getMinimumHdRenderSize } from './displayResolution.ts';
 
@@ -196,6 +196,9 @@ export function createRenderer(
   setQuality(quality);
 
   return {
+    setVehicleStates(states: readonly VehicleSceneState[]): void {
+      islandScene.setVehicleStates(states);
+    },
     setQuality,
     setCameraSettings(next: CameraSettings): void {
       camSettings = { ...next };
