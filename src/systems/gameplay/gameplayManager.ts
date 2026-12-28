@@ -149,6 +149,10 @@ export class GameplayManager implements GameSystem {
     return this.vehicles.visualStates();
   }
 
+  getVehicleLootSummary(): string {
+    return this.vehicleLoot.map((item) => `${item.id} ×${item.count}`).join(' · ');
+  }
+
   isInsideVehicle(): boolean {
     return this.vehicles.isInsideVehicle();
   }
