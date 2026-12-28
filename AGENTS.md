@@ -102,3 +102,16 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Do not blindly increase draw calls or per-tree polygon counts. Use shared species geometry/materials, instancing, spatial chunks, frustum/distance culling and appropriate LOD. High detail must remain strongest near the player.
 - Graphics quality tiers must be Medium, High and Ultra/Higher-High; do not add a Low preset. Target stable 60 FPS where hardware allows and accept 40 FPS as the minimum target on supported mobile devices, using scalable settings and performance profiling rather than flattening the visual quality.
 - Never claim GTA-V-level visual fidelity from code changes alone. Validate actual gameplay screenshots/video on representative devices and report remaining visual gaps honestly.
+
+
+## Bangladesh-realistic paved roads and weather-responsive asphalt
+
+- Roads must read as real roads from Bangladesh's Cox's Bazar/coastal and regional context, not generic gray ribbons. Preserve locally believable asphalt tone, aggregate grain, bitumen variation, repaired patches, faint tar seams, restrained hairline wear, and tyre-polished wheel paths.
+- Use a dedicated shared road-rendering/material system with procedural albedo, normal and roughness detail. Reuse shared materials and geometry; do not create a unique expensive material per road segment.
+- Lane markings must be plausible and legible: slightly weathered white edge lines, broken or solid center markings chosen by road type, junction arrows/crosswalks only where appropriate. Do not bake city-only markings indiscriminately onto every rural road.
+- Urban roads may have concrete curbs, sidewalks, drains and streetlights. Regional roads and highways should use compacted gravel/earth shoulders, drainage edges, reflectors and guardrails only where the terrain/safety context requires them.
+- Road geometry must follow terrain smoothly with realistic crown/crossfall, gentle gradients, banked or smoothly transitioning curves where needed, no floating/buried surfaces, and collision aligned to the rendered road.
+- Weather response is mandatory: rain progressively darkens asphalt, lowers roughness, creates irregular shallow water films/puddles and soft reflections without turning the entire surface into a perfect mirror. After rain stops, roads should remain damp and dry gradually rather than instantly snapping to dry.
+- Keep puddle distribution irregular and restrained; avoid uniform glossy coating, oversized puddles, exaggerated mirror reflections or animated water that looks like flowing paint. Wetness should respond to the existing match-clock rain intensity and time.
+- Inspect road appearance in dry daylight, active rain, after-rain damp conditions, low-angle sunlight and night lighting. Do not claim visual completion without an actual rendered/device inspection.
+- Keep all road materials and effects mobile-friendly through shared PBR maps, controlled shader complexity, mipmaps, anisotropy limits and scalable quality settings.
