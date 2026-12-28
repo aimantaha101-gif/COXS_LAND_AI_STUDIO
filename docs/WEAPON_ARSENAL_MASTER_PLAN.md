@@ -171,3 +171,9 @@ The initial 30-weapon proposal has been expanded to a 35-firearm battle-royale r
 Implemented in source: 35 firearm identities and match-pool foundation; per-match 15–20 subset selection; six-class coverage; seeded determinism; distinct high-detail visual design briefs; manager-level pool and starter loadout integration.
 Not yet implemented/verified: final licensed 3D models, actual PBR texture files, animated moving weapon parts, weapon-specific equip/fire/reload/ADS animation, individualized audio assets, complete projectile/hit/damage resolution, and loot-spawn system integration. The existing firing path still must be audited and completed. Visual briefs are not final meshes.
 CI for the initial implementation commit was queued at the time of the latest check; do not claim it passed until a completed successful workflow run is observed. Google AI Studio Preview and physical mobile testing have not been performed.
+
+
+### Additional handling/animation/audio contracts
+- `src/systems/gameplay/weaponHandlingProfiles.ts` now defines an individual per-firearm handling contract for all 35 weapons: fire mode, ADS field-of-view target, abstract recoil/recovery tuning, hip/ADS spread multipliers, equip timing, animation event IDs, and fire/reload/dry-fire audio event IDs.
+- These are gameplay integration contracts and abstract game tuning only. They do not imply that animation clips or recorded audio files have been imported. The audio file status remains pending for all 35 weapons.
+- The weapon test suite now also verifies complete handling-profile coverage and valid event-ID contracts.
