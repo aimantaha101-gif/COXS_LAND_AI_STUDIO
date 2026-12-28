@@ -75,3 +75,23 @@ The complete roster, approximate populations, habitat placement, behavior requir
 Requested population: deer ~50; monkeys ~15; elephants 6 adult + 4 calves + 2–3 medium; foxes ~15; hyenas ~10; bears 4–5; tiger 1 and tigress 1; parrots 15; shalik/myna 15; crows 10; kites 10; “Elai moyna” 5. Bears and monkeys use the upper mountain woodland; localized snow/ice is required on the upper mountain; tiger/tigress inhabit dense jungle. Hyenas must detect and scavenge unburied enemy corpses and may attack the player; burying the corpse suppresses normal attraction. Implement via the real death/burial pipeline, not a fake demo.
 
 Next: inspect existing source and architecture before coding; use data-driven habitat spawning, species AI/state machines, animation/audio hooks, corpse scent/burial integration, LOD and active simulation budgets for mobile, then tests. Optional wildlife must not replace or reduce the requested roster.
+
+
+## Weapon Arsenal & Match Loadout — specification prepared, implementation pending (2026-12-29)
+
+The complete weapon roster, match selection rules, visual/functional requirements, asset licensing requirements, architecture plan, acceptance criteria and copy-ready Google AI Studio/Gemini master prompt are saved in `docs/WEAPON_ARSENAL_MASTER_PLAN.md`.
+
+User requirements: 30 distinct weapon types total including Desert Eagle; each match randomly/seededly selects 15–20 different weapon types, always more than 10 unique types. Weapons must have highly detailed, distinct models and complete gameplay behavior.
+
+Source audit:
+- `src/systems/gameplay/weaponCatalog.ts` currently has 24 fictional archetypes, not the requested 30 named guns.
+- `GameplayManager` has basic cycling, fire cooldown, ammo decrement and reload. The inspected fire path does not establish a complete projectile/hit/damage implementation.
+- `renderer.ts` currently attaches a generic rifle to the player rig; 30 distinct weapon models and weapon-specific ADS are not verified.
+- This package is documentation/specification only so far. Do not claim the 30-weapon system is coded or tested.
+
+## Wildlife implementation audit — existing scaffolding, full package pending (2026-12-29)
+
+- `wildlifeAndWreck.ts` already builds 18 generic procedural coastal birds and a scenic aircraft wreck. It does not provide the requested species-specific bird roster or full wildlife system.
+- `survivalTools.ts` already has remains records, timed shovel burial, and night hyena behaviors (hidden/prowling/investigating/scavenging/fleeing). `GameplayManager` seeds two hidden hyena records.
+- Existing hyenas flee when a living player is close and do not yet implement the requested corpse-attraction-to-player-attack loop.
+- Requested deer/monkey/elephant/fox/bear/tiger/tigress/hyena and bird species populations, habitats, full animal AI, detailed models/animations and integrated attacks remain pending. Extend current code; do not duplicate it.
