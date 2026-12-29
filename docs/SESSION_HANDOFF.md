@@ -346,7 +346,9 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - `src/data/combatAudioProfiles.ts`: class-specific audio profiles for 35 firearms, reload styles and 2.0s normal Syringe / 3.0s Super Medi timelines.
 - `tests/audio.test.ts`: expanded profile/timeline checks.
 - Original audio generation was attempted as 16 separate WAV clips, but connected fal account returned 403 `balance_exhausted` for every request. No jobs accepted and no audio delivered. Do not retry until the user says the account has been funded; then check readiness once and resume the prepared prompts without changing the plan.
-- Still required: wire profiles to actual authoritative fire/reload/hit/shield/bomb/medical event call sites, add the complete final WAV set to `public/audio/`, verify each WAV, test animation cancellation and spatial mixing, run CI, then audition in Preview and on Android.
+- Remaining: integrate shield/bomb events when gameplay is implemented; wire armor/helmet impact results from the future damage resolver; add action-cancel handling; delay medical inventory/vital commit until the 2s/3s use animation completes; generate/import and verify the 35 new WAVs; then audition in Preview and on Android.
 - Preserve GLOBAL ULTRA-DETAIL STANDARD in `AGENTS.md`; no fake "complete" status.
 
 - Runtime integration added after the initial audio spec: actual weapon profile fire routing, reload acceptance-gated cue timelines, shell casing ejection/landing, local guard flesh hit and obstruction material impacts, and 2s/3s medical cue scheduling. The audio assets are still not delivered, so playback of these new events remains silent until verified WAVs are added. Shield/bomb gameplay triggers and true animation-timed medical commit/cancellation remain pending.
+
+- Current source status: 86 registry events and 72 planned audio files; 0 generated combat/medical WAVs have been delivered. The 16-clip Fal batch failed with 403 balance_exhausted before job acceptance.
