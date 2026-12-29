@@ -233,3 +233,23 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - This is initial local gameplay wiring, not yet loot-spawn/pickup/drop integration, multiplayer-authoritative networking, medical use animations, hand attachment, audio/VFX, or a full teammate revive system. Visual props are procedural Three.js meshes, not final GLB assets.
 - Typecheck, automated tests, build, Preview and Android verification have not been run in this session; do not mark verified until those checks are completed.
 - Preserve the Global Ultra-Detail Standard in persistent project instructions (AGENTS.md); continue mobile performance constraints and do not merge to main without explicit approval.
+
+
+## Equipment and medical clarification — 2026-12-29
+### Owner-approved decisions and source updates
+- Helmet progression is hard-capped at Level 3. The approved Level 3 lobby design is the canonical top-tier design and includes a compact crown camera/sensor detail; no Level 4+ helmet is allowed.
+- createHelmetVisual() now clamps runtime tier input to L1/L2/L3 and adds the signature crown sensor to L3 only.
+- Syringe visual now includes a recognizable fine metal needle and molded hub alongside the transparent barrel, fluid, plunger and graduations.
+- Medical balance is updated: standalone Syringe = +25 HP points; standalone glass Antidote Bottle = +40 EP; combined Super Medi consumes one of each and sets HP and EP to 100. EP at 1 therefore becomes 100.
+- medicalItems.ts, GameplayManager, and tests/gameplay-ep.test.ts were updated to match these values, including an EP=1 full-restoration regression test.
+- Downed-player revive remains separate; medical consumables do not revive at HP 0.
+### Five equipment workstreams — honest status
+1. Deployable Shield: detailed procedural visual exists. Gameplay still requires a <=10m throw/deploy path, terrain collision and stable ground anchoring, failed-placement behavior, 50 durability, front-facing hit blocking, damage marks/steel audio and HUD durability bar.
+2. Vest L1-L3: procedural tier visuals exist. Authoritative armor inventory, damage reduction, durability depletion/breakage, pickup/equip and HUD remain unimplemented.
+3. Helmet L1-L3: procedural tier visuals exist; L3 canonical crown-sensor design and max-tier clamp are now encoded. Authoritative headshot protection, durability, pickup/equip and HUD remain unimplemented.
+4. Knife: procedural visual exists. Hand attachment, draw/holster/use animation, hit detection, damage/cooldown and inventory/equip behavior remain unimplemented.
+5. Fictional Bomb: safe fictional visual exists. Throw input, trajectory/physics, fuse timer, blast radius, obstruction, damage/knockback, VFX/audio and inventory lifecycle remain unimplemented.
+### Verification
+- The medical gameplay balance and tests have been edited, but no GitHub Actions run was returned for the latest push commit. Do not claim CI, typecheck, tests or build passed until run evidence is available.
+- No Google AI Studio Preview or physical Android verification has been performed for the new helmet/syringe visuals.
+- The five equipment workstreams above are not complete gameplay features yet. Preserve the existing active branch and backups; do not merge to main without explicit approval.
