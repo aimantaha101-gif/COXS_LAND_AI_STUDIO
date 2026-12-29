@@ -7,7 +7,7 @@ import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/sys
 import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
-import { getWaterfallCascadeProfile, MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
+import { createMountainLandmarks, getWaterfallCascadeProfile, MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
 
 const noopReport = () => {};
 
@@ -67,6 +67,65 @@ test('expanded world has a high snowy mountain, lower green mountain, separating
   assert.ok(MOUNTAIN_LANDMARK_LAYOUT.waterfall.midX < MOUNTAIN_LANDMARK_LAYOUT.waterfall.lowerX);
   assert.equal(MOUNTAIN_LANDMARK_LAYOUT.largeTemple.x > 0, true, 'large temple belongs on the snowy mountain');
   assert.equal(MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x < 0, true, 'small temple belongs on the green mountain');
+});
+
+test('procedural temples have slab-aligned veranda supports and waterfall has exactly two cascade sheets', () => {
+  const world = new IslandWorld('coxs-land');
+  const disposables: Array<{ dispose: () => void }> = [];
+  const track = <T extends { dispose: () => void }>(item: T): T => {
+    disposables.push(item);
+    return item;
+  };
+  const landmarks = createMountainLandmarks(world, track);
+  try {
+    const largeTemple = landmarks.group.getObjectByName('large-snow-mountain-temple');
+    const smallTemple = landmarks.group.getObjectByName('small-green-mountain-temple');
+    assert.ok(largeTemple, 'large snowy-side temple must be present');
+    assert.ok(smallTemple, 'small green-side temple must be present');
+
+    for (const temple of [largeTemple, smallTemple]) {
+      const slab = temple.getObjectByName('temple-floor-slab') as unknown as {
+        position: { y: number };
+        geometry: { parameters: { height: number } };
+      };
+      const plinth = temple.getObjectByName('temple-raised-plinth') as unknown as {
+        position: { y: number };
+        geometry: { parameters: { height: number } };
+      };
+      assert.ok(slab && plinth, 'temple needs a continuous floor slab and raised plinth');
+      const slabBottom = slab.position.y - slab.geometry.parameters.height * 0.5;
+      const slabTop = slab.position.y + slab.geometry.parameters.height * 0.5;
+      const plinthTop = plinth.position.y + plinth.geometry.parameters.height * 0.5;
+      assert.ok(Math.abs(slabBottom - plinthTop) < 1e-6, 'floor slab must sit directly on the plinth');
+
+      const columns: Array<{ position: { y: number }; geometry: { parameters: { height: number } } }> = [];
+      const feet: Array<{ position: { y: number }; geometry: { parameters: { height: number } } }> = [];
+      temple.traverse((object) => {
+        if (object.name === 'temple-veranda-column') columns.push(object as unknown as typeof columns[number]);
+        if (object.name === 'temple-veranda-column-foot') feet.push(object as unknown as typeof feet[number]);
+      });
+      assert.equal(columns.length, 6, 'each temple should have six detailed veranda supports');
+      assert.equal(feet.length, 6, 'each support should have a matching stone foot');
+      for (const column of columns) {
+        const bottom = column.position.y - column.geometry.parameters.height * 0.5;
+        assert.ok(Math.abs(bottom - slabTop) < 1e-6, 'support column must start at the top surface of the floor slab');
+      }
+      for (const foot of feet) {
+        const bottom = foot.position.y - foot.geometry.parameters.height * 0.5;
+        assert.ok(Math.abs(bottom - slabTop) < 1e-6, 'column foot must rest on the floor slab, not penetrate it');
+      }
+    }
+
+    const cascadeNames: string[] = [];
+    landmarks.group.traverse((object) => {
+      if (object.name.includes('waterfall-') && object.name.includes('cascade-sheet')) cascadeNames.push(object.name);
+    });
+    assert.equal(cascadeNames.length, 2, 'waterfall must contain exactly two distinct falling sheets');
+    assert.ok(landmarks.group.getObjectByName('waterfall-intermediate-pool'));
+    assert.ok(landmarks.group.getObjectByName('waterfall-plunge-pool'));
+  } finally {
+    disposables.forEach((item) => item.dispose());
+  }
 });
 
 test('waterfall runout is a carved descending channel and joins the central river', () => {
