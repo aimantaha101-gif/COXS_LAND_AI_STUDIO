@@ -25,14 +25,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git clone --depth 1 --branch main https://github.com/aimantaha101-gif/COXS_LAND.git /tmp/source-audio
           mkdir -p public/audio/imported
           for part in 1 2 3 4; do
-            archive="Part ${part}.zip"
-            encoded="Part%20${part}.zip"
-            url="https://raw.githubusercontent.com/aimantaha101-gif/COXS_LAND/main/${encoded}"
+            archive="/tmp/source-audio/Part ${part}.zip"
+            test -s "$archive"
             mkdir -p "/tmp/coxs-audio/part-${part}" "public/audio/imported/part-${part}"
-            curl --fail --location --retry 3 --retry-delay 2 "$url" -o "/tmp/coxs-audio/${archive}"
-            unzip -q "/tmp/coxs-audio/${archive}" -d "/tmp/coxs-audio/part-${part}"
+            unzip -q "$archive" -d "/tmp/coxs-audio/part-${part}"
             while IFS= read -r -d '' file; do
               relative="${file#/tmp/coxs-audio/part-${part}/}"
               destination="public/audio/imported/part-${part}/${relative}"
