@@ -712,7 +712,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
               distanceMeters: obstruction.distanceMeters,
               pan: AudioManager.computePan(
                 obstruction.hitPoint.x, obstruction.hitPoint.z,
-                player.position.x, player.position.z, cameraYaw,
+                localPlayerRef.position.x, localPlayerRef.position.z, cameraYaw,
               ),
             });
             game.events.emit('combat:vfx-impact', {
@@ -739,7 +739,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
                 distanceMeters: hit.distanceMeters,
                 pan: AudioManager.computePan(
                   hit.hitPoint.x, hit.hitPoint.z,
-                  player.position.x, player.position.z, cameraYaw,
+                  localPlayerRef.position.x, localPlayerRef.position.z, cameraYaw,
                 ),
               });
               target.alerted = true;
