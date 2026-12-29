@@ -69,6 +69,20 @@ test('expanded world has a high snowy mountain, lower green mountain, separating
   assert.equal(MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x < 0, true, 'small temple belongs on the green mountain');
 });
 
+test('waterfall runout is a carved descending channel and joins the central river', () => {
+  const world = new IslandWorld('coxs-land');
+  const streamSamples = [
+    [357, -203], [300, -185], [210, -166], [110, -151], [18, -143],
+    [riverCenterX(-140), -140],
+  ] as const;
+  const heights = streamSamples.map(([x, z]) => world.terrainHeightAt(x, z));
+  for (let i = 0; i < heights.length - 1; i++) {
+    assert.ok(heights[i] > heights[i + 1], `stream should descend continuously at segment ${i}: ${heights[i]} -> ${heights[i + 1]}`);
+  }
+  assert.equal(world.isWaterfallStream(357, -203), true);
+  assert.equal(world.isRiverWater(riverCenterX(-140), -140), true);
+});
+
 test('player spawns safely on island beach and floats at ocean surface when swimming', async () => {
   const world = new IslandWorld('coxs-land');
   const game = new Game(new MemoryStore(), noopReport);
