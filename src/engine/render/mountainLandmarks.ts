@@ -384,7 +384,7 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
   addTemple(largeTemple, track, MOUNTAIN_LANDMARK_LAYOUT.largeTemple.scale, true, { stone, trim, roof, dark });
   largeTemple.position.set(
     MOUNTAIN_LANDMARK_LAYOUT.largeTemple.x,
-    world.terrainHeightAt(MOUNTAIN_LANDMARK_LAYOUT.largeTemple.x, MOUNTAIN_LANDMARK_LAYOUT.largeTemple.z) + 0.12,
+    world.terrainHeightAt(MOUNTAIN_LANDMARK_LAYOUT.largeTemple.x, MOUNTAIN_LANDMARK_LAYOUT.largeTemple.z),
     MOUNTAIN_LANDMARK_LAYOUT.largeTemple.z,
   );
   largeTemple.rotation.y = MOUNTAIN_LANDMARK_LAYOUT.largeTemple.yaw;
@@ -395,7 +395,7 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
   addTemple(smallTemple, track, MOUNTAIN_LANDMARK_LAYOUT.smallTemple.scale, false, { stone, trim, roof, dark });
   smallTemple.position.set(
     MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x,
-    world.terrainHeightAt(MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x, MOUNTAIN_LANDMARK_LAYOUT.smallTemple.z) + 0.12,
+    world.terrainHeightAt(MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x, MOUNTAIN_LANDMARK_LAYOUT.smallTemple.z),
     MOUNTAIN_LANDMARK_LAYOUT.smallTemple.z,
   );
   smallTemple.rotation.y = MOUNTAIN_LANDMARK_LAYOUT.smallTemple.yaw;
