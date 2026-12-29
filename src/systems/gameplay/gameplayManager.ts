@@ -46,6 +46,8 @@ export class GameplayManager implements GameSystem {
   readonly statusEffects: SurvivalStatusEffects = { poisoned:false, infected:false, bleeding:false };
   get syringeInjectionCount(): number { return getItemCount(this.inventory,'medical.syringe'); }
   get antidoteBottleCount(): number { return getItemCount(this.inventory,'medical.antidote'); }
+  /** Backward-compatible alias used by the existing HUD. */
+  get epInjectionCount(): number { return this.antidoteBottleCount; }
   get medkitCount(): number { return getItemCount(this.inventory,'medical.medkit'); }
   get helmetLevel(): 1|2|3|null { const id=this.inventory.equipment.head; const m=id?.match(/^helmet\.level([123])$/); return m ? Number(m[1]) as 1|2|3 : null; }
   get vestLevel(): 1|2|3|null { const id=this.inventory.equipment.torso; const m=id?.match(/^vest\.level([123])$/); return m ? Number(m[1]) as 1|2|3 : null; }
