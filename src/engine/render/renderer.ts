@@ -21,7 +21,7 @@ import type { HitReactionProfile } from '../../systems/combat/hitReactionProfile
 import type { CombatDeathEvent, CombatHitEvent, CombatVfxImpactEvent, CombatVector3 } from '../../core/combatContracts.ts';
 import { CombatParticlePool } from './combatParticles.ts';
 import { getMinimumHdRenderSize } from './displayResolution.ts';
-import { attachHelmetToHead, attachWeaponToHand, type EquipmentAttachment } from './humanoidEquipment.ts';
+import { attachHelmetToHead, attachVestToBody, attachBackpackToBody, attachWeaponToHand, type EquipmentAttachment } from './humanoidEquipment.ts';
 import { createWeaponVisual, disposeWeaponVisual } from './weaponVisuals.ts';
 import type { WorldWeaponDrop } from '../../systems/gameplay/weaponLootSystem.ts';
 import { findWeapon } from '../../systems/gameplay/weaponCatalog.ts';
@@ -135,6 +135,8 @@ export function createRenderer(
   const combatParticles = new CombatParticlePool(scene, world, 240);
   const latestTargetPositions = new Map<string, CombatVector3>();
   let helmetAttachment: EquipmentAttachment | null = null;
+  let vestAttachment: EquipmentAttachment | null = null;
+  let backpackAttachment: EquipmentAttachment | null = null;
   let weaponAttachment: EquipmentAttachment | null = null;
   let weaponActionSeconds = 0;
   const worldWeaponVisuals = new Map<string, THREE.Group>();
@@ -227,6 +229,14 @@ export function createRenderer(
     setPlayerHelmet(level: 1 | 2 | 3): void {
       helmetAttachment?.dispose();
       helmetAttachment = attachHelmetToHead(playerRig.headPivot, level);
+    },
+    setPlayerVest(level: 1|2|3): void {
+      vestAttachment?.dispose();
+      vestAttachment=attachVestToBody(playerRig.group,level);
+    },
+    setPlayerBackpack(level: 1|2|3): void {
+      backpackAttachment?.dispose();
+      backpackAttachment=attachBackpackToBody(playerRig.group,level);
     },
     setPlayerWeapon(weaponId: string | null): void {
       weaponAttachment?.dispose();
@@ -447,6 +457,8 @@ export function createRenderer(
       combatParticles.dispose();
       weaponAttachment?.dispose();
       helmetAttachment?.dispose();
+      vestAttachment?.dispose();
+      backpackAttachment?.dispose();
       for (const visual of worldWeaponVisuals.values()) disposeWeaponVisual(visual);
       worldWeaponVisuals.clear();
       playerRig.dispose();

@@ -81,7 +81,8 @@ export function createHumanoidRig(opts: {
   // Torso silhouette, pelvis, layered tactical carrier and readable equipment.
   box(group, [0.39, 0.17, 0.25], vest, [0, 0.91, 0]);
   box(group, [0.43, 0.48, 0.25], suit, [0, 1.19, 0]);
-  box(group, [0.455, 0.36, 0.285], vest, [0, 1.19, -0.012]);
+  const defaultVestShell = box(group, [0.455, 0.36, 0.285], vest, [0, 1.19, -0.012]);
+  defaultVestShell.name = 'defaultVestShell';
   box(group, [0.25, 0.07, 0.28], clothDark, [0, 1.0, -0.012]);
   // Plate panels, stitching strips, radio and magazine pouches.
   for (const side of [-1, 1]) {
@@ -92,11 +93,12 @@ export function createHumanoidRig(opts: {
   }
   box(group, [0.09, 0.12, 0.07], metal, [-0.245, 1.32, 0.005]);
   if (opts.withBackpack) {
-    box(group, [0.32, 0.38, 0.15], vest, [0, 1.22, 0.19]);
-    box(group, [0.24, 0.08, 0.17], boot, [0, 1.05, 0.2]);
-    for (const side of [-1, 1]) {
-      capsule(group, 0.025, 0.23, boot, [side * 0.12, 1.34, 0.24]);
-    }
+    const defaultBackpack = new THREE.Group();
+    defaultBackpack.name = 'defaultBackpack';
+    group.add(defaultBackpack);
+    box(defaultBackpack, [0.32, 0.38, 0.15], vest, [0, 1.22, 0.19]);
+    box(defaultBackpack, [0.24, 0.08, 0.17], boot, [0, 1.05, 0.2]);
+    for (const side of [-1, 1]) capsule(defaultBackpack, 0.025, 0.23, boot, [side * 0.12, 1.34, 0.24]);
   }
 
   // Independent head/neck pivot allows a readable hit flinch without rotating the whole body.

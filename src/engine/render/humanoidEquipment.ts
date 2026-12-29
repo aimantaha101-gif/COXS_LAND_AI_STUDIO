@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createHelmetLootVisual, disposeSurvivalItemVisual } from './survivalItemProps.ts';
+import { createHelmetLootVisual, createVestLootVisual, createBackpackLootVisual, disposeSurvivalItemVisual } from './survivalItemProps.ts';
 import { createWeaponVisual, disposeWeaponVisual } from './weaponVisuals.ts';
 import { findWeapon } from '../../systems/gameplay/weaponCatalog.ts';
 
@@ -51,4 +51,19 @@ export function updateAttachedWeapon(attachment: EquipmentAttachment | null, dtS
   if (!attachment) return;
   const updater = attachment.root.userData.updatePose;
   if (typeof updater === 'function') updater(dtSeconds, state);
+}
+
+/** Replace the torso's default vest shell with the selected level's equipment proxy. */
+export function attachVestToBody(body: THREE.Object3D, level: 1|2|3): EquipmentAttachment {
+  const hidden: THREE.Object3D[]=[];
+  body.traverse((node)=>{if(node.name==='defaultVestShell'){node.visible=false;hidden.push(node);}});
+  const vest=createVestLootVisual(level);vest.name=`EquippedVest_L${level}`;vest.position.set(0,1.18,-0.01);vest.scale.set(1.18,1.02,1.12);body.add(vest);
+  return {root:vest,dispose:()=>{vest.removeFromParent();disposeSurvivalItemVisual(vest);for(const node of hidden)node.visible=true;}};
+}
+/** Replace the default backpack group without modifying the humanoid rig. */
+export function attachBackpackToBody(body: THREE.Object3D, level: 1|2|3): EquipmentAttachment {
+  const hidden: THREE.Object3D[]=[];
+  body.traverse((node)=>{if(node.name==='defaultBackpack'){node.visible=false;hidden.push(node);}});
+  const pack=createBackpackLootVisual(level);pack.name=`EquippedBackpack_L${level}`;pack.position.set(0,0.99,0.17);body.add(pack);
+  return {root:pack,dispose:()=>{pack.removeFromParent();disposeSurvivalItemVisual(pack);for(const node of hidden)node.visible=true;}};
 }

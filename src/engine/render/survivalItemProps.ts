@@ -11,6 +11,25 @@ export function createVestLootVisual(level:1|2|3):THREE.Group{
 export function createBackpackLootVisual(level:1|2|3):THREE.Group{
  const g=new THREE.Group();g.name=`COXSLAND_Backpack_L${level}`;const m=materials();const h=0.28+level*0.055;add(g,new THREE.BoxGeometry(0.3,h,0.16),m.fabric,[0,h*0.5,0]);add(g,new THREE.BoxGeometry(0.24,h*0.38,0.045),m.dark,[0,h*0.36,-0.095]);for(const s of [-1,1]){add(g,new THREE.BoxGeometry(0.045,h*0.78,0.035),m.accent,[s*0.105,h*0.5,0.095]);add(g,new THREE.BoxGeometry(0.07,0.055,0.17),m.dark,[s*0.105,h*0.2,0]);}add(g,new THREE.BoxGeometry(0.12,0.06,0.025),m.metal,[0,h*0.55,-0.122]);g.userData={itemId:`backpack.level${level}`,assetStatus:'procedural-fallback'};return g;
 }
+export function createMedicalLootVisual(kind:'syringe'|'antidote'|'medkit'):THREE.Group {
+ const g=new THREE.Group();g.name=`COXSLAND_Medical_${kind}`;const m=materials();
+ if(kind==='syringe'){
+  add(g,new THREE.CylinderGeometry(0.025,0.025,0.24,12),m.plastic,[0,0,0]);
+  add(g,new THREE.CylinderGeometry(0.018,0.018,0.12,10),m.accent,[0,0.015,0]);
+  add(g,new THREE.CylinderGeometry(0.006,0.006,0.11,6),m.metal,[0,-0.17,0]);
+  add(g,new THREE.BoxGeometry(0.09,0.018,0.018),m.metal,[0,0.13,0]);
+ } else if(kind==='antidote'){
+  add(g,new THREE.CylinderGeometry(0.055,0.055,0.18,14),m.plastic,[0,0,0]);
+  add(g,new THREE.CylinderGeometry(0.034,0.034,0.035,12),m.accent,[0,0.108,0]);
+  add(g,new THREE.BoxGeometry(0.07,0.07,0.012),m.fabric,[0,0,0.056]);
+ } else {
+  add(g,new THREE.BoxGeometry(0.28,0.18,0.2),m.fabric,[0,0,0]);
+  add(g,new THREE.BoxGeometry(0.29,0.035,0.21),m.accent,[0,0.02,0]);
+  add(g,new THREE.BoxGeometry(0.06,0.19,0.22),m.dark,[0,0,0]);
+  add(g,new THREE.BoxGeometry(0.17,0.045,0.012),m.plastic,[0,0,0.112]);
+ }
+ g.userData={itemId:`medical.${kind}`,assetStatus:'procedural-fallback'};return g;
+}
 export function createAmmoBoxLootVisual(family:'pistol'|'shortRange'|'longRange'):THREE.Group{
  const g=new THREE.Group();g.name=`COXSLAND_AmmoBox_${family}`;const m=materials();const colors={pistol:0xb28a43,shortRange:0x667b4a,longRange:0x3c526d};m.accent.color.setHex(colors[family]);add(g,new THREE.BoxGeometry(0.22,0.12,0.15),m.fabric,[0,0,0]);add(g,new THREE.BoxGeometry(0.225,0.018,0.155),m.metal,[0,0.069,0]);for(let i=0;i<3;i++)add(g,new THREE.BoxGeometry(0.025,0.055,0.012),m.dark,[-0.06+i*0.06,0.015,-0.082]);g.userData={itemId:family==='pistol'?'ammo.pistol':family==='shortRange'?'ammo.shortRange':'ammo.longRange',assetStatus:'procedural-fallback'};return g;
 }
