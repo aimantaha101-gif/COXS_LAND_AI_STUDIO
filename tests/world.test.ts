@@ -298,8 +298,13 @@ test('Bangladesh intercity buses have collision bounds matching their long coach
     assert.ok(bus, `missing ${operator} bus`);
     const collider = world.structures.collisionBoxes.find((box) => box.id === bus!.id);
     assert.ok(collider, `missing collision for ${operator}`);
-    assert.ok(collider!.maxZ - collider!.minZ > 10, `${operator} coach length collider is too short`);
-    assert.ok(collider!.maxX - collider!.minX < 3.5, `${operator} coach width collider is too wide`);
+    assert.ok(collider!.maxX - collider!.minX > 10, `${operator} coach length collider must follow the road direction`);
+    assert.ok(collider!.maxZ - collider!.minZ < 3.5, `${operator} coach width collider is too wide`);
+    assert.ok(Math.abs(bus!.yaw - Math.PI * 0.5) < 0.001, `${operator} coach must align parallel to the main road`);
+    assert.ok(Math.abs(bus!.cz - 145) < 0.01, `${operator} coach must stay in the main-road lay-by row`);
+    assert.ok(world.structures.pavedRoads.some((road) => road.id.startsWith('road-main-coach-bay-') &&
+      road.points.some((point) => Math.abs(point.x - bus!.cx) <= 7 && Math.abs(point.z - bus!.cz) <= 0.1)),
+      `${operator} coach must have a matching paved main-road bay`);
     assert.ok(collider!.maxY - collider!.minY >= 4, `${operator} coach height collider is too short`);
   }
 });
