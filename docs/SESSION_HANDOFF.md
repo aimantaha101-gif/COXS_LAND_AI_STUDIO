@@ -392,3 +392,10 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Current seeded population observed before this last renderer expansion: 1,063 placements/clumps = 95 palms + 87 Casuarina + 733 broadleaf + 20 banyan + 84 bamboo clumps + 44 keya. Expected broadleaf species split: 147/147/147/146/146 in the order Mango/Jackfruit/Rain Tree/Koroi/Arjun.
 - Bamboo clump count is 84; each modeled clump has 9 culms, giving 756 culms if all clumps are rendered.
 - Final CI passed on commit `76d54e4aff082ed856dba39d21b949fa4a232c63` (type-check, 165/165 tests, production build). Do not claim visual correctness or Android FPS until actual preview/device checks are completed.
+
+
+## Resume point — grass, rain and offshore correction Phase 1 (2026-12-29)
+
+Continue on `feature/grass-rain-offshore-corrections-2026-12-29`, not Main. Read `docs/GRASS_RAIN_OFFSHORE_CORRECTIONS_PHASE_1.md` and `AGENTS.md` first. This branch is based on `feature/tree-detailing-correction-2026-12-29` and contains initial source changes for checklist 50–67: 21-blade variable grass tufts, 18 instanced flowers near the small temple, reduced plastic gloss on wet soil/rocks, irregular rain impact rings and splash droplets, 138m offshore island radius, retained small islet, and an oriented bridge deck with supports/rails and world traversal/approach queries.
+
+Next actions: inspect the latest commit and CI; fix typecheck/test/build failures; complete rain streak/puddle/ripple details; verify the bridge deck and approaches with actual player traversal and collision; inspect grass/flowers/rain/bridge in Google AI Studio Preview at close, mid and far views; then run Android FPS/memory/thermal/draw-call measurements. Do not claim visual completion from tests alone. Do not merge to Main. Preserve the full GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md.
