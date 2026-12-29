@@ -211,6 +211,24 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
     visual.hitReaction = profile;
     visual.hitReactionElapsedSeconds = 0;
   });
+  const offCombatDeath = game.events.on('combat:death-started', (death) => {
+    if (death.targetId === localPlayerId) {
+      renderer.setPlayerDeath(death);
+      clearInput();
+      onResetInput?.();
+      return;
+    }
+    const visual = guardVisuals.find((entry) => entry.id === death.targetId);
+    if (!visual) return;
+    visual.alive = true;
+    visual.dying = true;
+    visual.deathDirection = death.fallDirection;
+    visual.deathElapsedSeconds = 0;
+    visual.deathDurationSeconds = death.durationSeconds;
+    visual.deathStyle = death.deathStyle;
+    visual.hitReaction = null;
+    visual.hitReactionElapsedSeconds = 0;
+  });
 
   let cameraYaw = 0;
   let cameraPitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, initialSettings.camera.verticalAngle ?? DEFAULT_CAMERA_SETTINGS.verticalAngle));
@@ -353,7 +371,18 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
           const g = guards[i];
           const v = guardVisuals[i];
           if (!g.alive) {
-            v.alive = false;
+            if (v.dying) {
+              const deathElapsed = (v.deathElapsedSeconds ?? 0) + elapsed;
+              v.deathElapsedSeconds = deathElapsed;
+              if (deathElapsed >= (v.deathDurationSeconds ?? 0.9)) {
+                v.dying = false;
+                v.alive = false;
+              } else {
+                v.alive = true;
+              }
+            } else {
+              v.alive = false;
+            }
             v.firing = false;
             v.hitReaction = null;
             v.hitReactionElapsedSeconds = 0;
@@ -803,6 +832,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       offMoveState();
       offCombatHit();
       offCombatImpact();
+      offCombatDeath();
       window.removeEventListener('pointerdown', unlock);
       stopWatching();
       audio.dispose();
