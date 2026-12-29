@@ -1,10 +1,10 @@
 import { getItemDefinition, type EquipmentSlot } from './itemCatalog.ts';
 export type ItemStack = { itemId: string; quantity: number };
 export type EquipmentState = Partial<Record<Exclude<EquipmentSlot,'none'>, string>>;
-export type InventoryState = { stacks: ItemStack[]; equipment: EquipmentState; maxWeight: number };
+export type InventoryState = { stacks: ItemStack[]; equipment: EquipmentState; maxWeight: number; baseMaxWeight: number };
 export type InventoryResult = { ok: boolean; added: number; remainder: number; reason: string };
 export function createInventory(maxWeight = 80): InventoryState {
-  return { stacks: [], equipment: {}, maxWeight };
+  return { stacks: [], equipment: {}, maxWeight, baseMaxWeight: maxWeight };
 }
 export function inventoryWeight(inventory: InventoryState): number {
   return inventory.stacks.reduce((sum, stack) => sum + (getItemDefinition(stack.itemId)?.weight ?? 0) * stack.quantity, 0);
@@ -56,6 +56,7 @@ export function equipItem(inventory: InventoryState, itemId: string): {ok:boolea
       if(!returned.ok) { addItem(inventory,itemId,1); return {ok:false,reason:'Not enough inventory capacity to swap equipment.'}; }
     }
     inventory.equipment[slot]=itemId;
+    if (slot==='back') inventory.maxWeight=def.capacity ?? inventory.baseMaxWeight;
     return {ok:true,replacedItemId:previous,reason:'Equipped.'};
   }
   return {ok:false,reason:'Unsupported equipment slot.'};
@@ -63,7 +64,9 @@ export function equipItem(inventory: InventoryState, itemId: string): {ok:boolea
 export function unequipItem(inventory: InventoryState, slot: Exclude<EquipmentSlot,'none'>): boolean {
   const itemId=inventory.equipment[slot]; if(!itemId) return false;
   const added=addItem(inventory,itemId,1); if(!added.ok) return false;
-  delete inventory.equipment[slot]; return true;
+  delete inventory.equipment[slot];
+  if (slot==='back') inventory.maxWeight=inventory.baseMaxWeight;
+  return true;
 }
 export type WorldLootItem = { id:string; itemId:string; quantity:number; x:number; y:number; z:number; collected:boolean };
 export function pickupLoot(inventory:InventoryState,loot:WorldLootItem):InventoryResult {

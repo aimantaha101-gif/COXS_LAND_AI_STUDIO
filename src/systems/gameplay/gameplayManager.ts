@@ -9,9 +9,12 @@ import { createWeaponState, findWeapon, type WeaponDef, type WeaponInstanceState
 import { selectMatchWeaponPool } from './matchWeaponPool.ts';
 import { VehicleInteractionSystem, type VehicleVisualState } from './vehicleInteraction.ts';
 import type { AbandonedVehicleDef } from '../world/worldStructures.ts';
-import { addItem, createInventory, getItemCount, type InventoryState } from './survivalInventory.ts';
+import { addItem, createInventory, getItemCount, removeItem, type InventoryState } from './survivalInventory.ts';
 import { ammoFamilyForWeaponClass, ammoItemId, reloadWeaponFromInventory } from './ammunitionSystem.ts';
 import { dropWeaponFromLoadout, pickupWorldWeapon, type WorldWeaponDrop } from './weaponLootSystem.ts';
+import { createArmorLoadout, createArmorPiece, resolveArmorDamage, type ArmorZone } from './armorSystem.ts';
+import { useSurvivalConsumable, type SurvivalStatusEffects } from './survivalConsumables.ts';
+import { equipItem as equipInventoryItem } from './survivalInventory.ts';
 
 export type LocalVitals = {
   health: number; // 0..100
@@ -38,11 +41,15 @@ export class GameplayManager implements GameSystem {
   readonly vehicles: VehicleInteractionSystem;
   readonly vehicleLoot: Array<{ id: string; count: number }> = [];
   readonly vitals: LocalVitals = { health: 100, hunger: 100, thirst: 100, stamina: 100, ep: 0 };
-  /** Separate starter medical loot; loot/crafting can replenish each stack. */
-  syringeInjectionCount = 1;
-  antidoteBottleCount = 1;
-  /** Backward-compatible alias: the old EP injection is now the antidote bottle. */
-  get epInjectionCount(): number { return this.antidoteBottleCount; }
+  /** Survival protection and status state are owned by gameplay, not by the renderer. */
+  readonly armor = createArmorLoadout();
+  readonly statusEffects: SurvivalStatusEffects = { poisoned:false, infected:false, bleeding:false };
+  get syringeInjectionCount(): number { return getItemCount(this.inventory,'medical.syringe'); }
+  get antidoteBottleCount(): number { return getItemCount(this.inventory,'medical.antidote'); }
+  get medkitCount(): number { return getItemCount(this.inventory,'medical.medkit'); }
+  get helmetLevel(): 1|2|3|null { const id=this.inventory.equipment.head; const m=id?.match(/^helmet\.level([123])$/); return m ? Number(m[1]) as 1|2|3 : null; }
+  get vestLevel(): 1|2|3|null { const id=this.inventory.equipment.torso; const m=id?.match(/^vest\.level([123])$/); return m ? Number(m[1]) as 1|2|3 : null; }
+  get backpackLevel(): 1|2|3|null { const id=this.inventory.equipment.back; const m=id?.match(/^backpack\.level([123])$/); return m ? Number(m[1]) as 1|2|3 : null; }
   private epRecoveryAccumulator = 0;
   static readonly SYRINGE_HP_RESTORE = 25;
   static readonly ANTIDOTE_EP_RESTORE = 40;
@@ -80,6 +87,10 @@ export class GameplayManager implements GameSystem {
     this.getTeamStandings = getTeamStandings;
     this.getPlayerInfo = getPlayerInfo;
     this.matchWeaponPool = selectMatchWeaponPool(matchSeed);
+    addItem(this.inventory,'helmet.level1',1); addItem(this.inventory,'vest.level1',1); addItem(this.inventory,'backpack.level1',1);
+    addItem(this.inventory,'medical.syringe',1); addItem(this.inventory,'medical.antidote',1); addItem(this.inventory,'medical.medkit',1);
+    equipInventoryItem(this.inventory,'helmet.level1'); equipInventoryItem(this.inventory,'vest.level1'); equipInventoryItem(this.inventory,'backpack.level1');
+    this.armor.helmet=createArmorPiece(1,'helmet'); this.armor.vest=createArmorPiece(1,'vest');
 
     // Starter loadout uses firearm classes guaranteed to exist in this match's selected pool.
     const starterPistol = this.matchWeaponPool.find((weapon) => weapon.weaponClass === 'pistol');
@@ -100,10 +111,11 @@ export class GameplayManager implements GameSystem {
     );
   }
 
-  damagePlayer(amount: number): number {
+  damagePlayer(amount: number, zone: ArmorZone = 'torso'): number {
     if (!Number.isFinite(amount) || amount <= 0 || this.vitals.health <= 0) return 0;
     const before = this.vitals.health;
-    this.vitals.health = Math.max(0, before - amount);
+    const resolution = resolveArmorDamage(this.armor, zone, amount);
+    this.vitals.health = Math.max(0, before - resolution.healthDamage);
     if (this.vitals.health === 0) this.setFeedback('Player down — respawn system required.');
     return before - this.vitals.health;
   }
@@ -115,48 +127,45 @@ export class GameplayManager implements GameSystem {
     return this.vitals.health - before;
   }
 
-  /** Use a standalone medical syringe for a small immediate HP restore. */
-  useSyringeInjection(): boolean {
-    if (this.syringeInjectionCount <= 0 || this.vitals.health <= 0 || this.vitals.health >= 100) return false;
-    const before = this.vitals.health;
-    this.vitals.health = Math.min(100, before + GameplayManager.SYRINGE_HP_RESTORE);
-    this.syringeInjectionCount -= 1;
-    this.setFeedback(`Syringe Injection (+${Math.round(this.vitals.health - before)} HP)`);
-    return true;
+  private consumeMedicalItem(item: 'syringe'|'antidote'|'medkit'|'bandage'): boolean {
+    const itemId=item==='syringe'?'medical.syringe':item==='antidote'?'medical.antidote':item==='medkit'?'medical.medkit':'medical.bandage';
+    const counts={syringe:getItemCount(this.inventory,'medical.syringe'),antidote:getItemCount(this.inventory,'medical.antidote'),medkit:getItemCount(this.inventory,'medical.medkit'),bandage:getItemCount(this.inventory,'medical.bandage')};
+    const result=useSurvivalConsumable({health:this.vitals.health,maxHealth:100,ep:this.vitals.ep,maxEP:100,status:this.statusEffects},counts,item);
+    if(!result.used||!removeItem(this.inventory,itemId,1)) return false;
+    this.vitals.health=Math.min(100,this.vitals.health+result.healthRestored);
+    this.vitals.ep=Math.min(100,this.vitals.ep+result.epRestored);
+    this.setFeedback(result.reason); return true;
   }
-
-  /** Use a standalone glass antidote bottle to restore EP, not HP directly. */
+  useSyringeInjection(): boolean { return this.consumeMedicalItem('syringe'); }
+  useAntidote(): boolean { return this.consumeMedicalItem('antidote'); }
+  useMedkit(): boolean { return this.consumeMedicalItem('medkit'); }
+  useBandage(): boolean { return this.consumeMedicalItem('bandage'); }
+  applyStatusEffect(effect:keyof SurvivalStatusEffects): void { this.statusEffects[effect]=true; this.setFeedback(`Status effect: ${effect}`); }
+  equipArmorItem(itemId:string): boolean {
+    const result=equipInventoryItem(this.inventory,itemId); if(!result.ok){this.setFeedback(result.reason);return false;}
+    const match=itemId.match(/^(helmet|vest)\.level([123])$/);
+    if(match){const kind=match[1] as 'helmet'|'vest';const level=Number(match[2]) as 1|2|3;this.armor[kind]=createArmorPiece(level,kind);}
+    this.setFeedback(`Equipped ${itemId}`);return true;
+  }
+  equipBackpackItem(level:1|2|3): boolean {
+    const result=equipInventoryItem(this.inventory,`backpack.level${level}`);
+    if(!result.ok){this.setFeedback(result.reason);return false;}
+    this.setFeedback(`Backpack Level ${level} equipped — capacity ${this.inventory.maxWeight} kg`);return true;
+  }
+  /** Legacy EP bottle behavior retained for older callers. */
   useAntidoteBottle(): boolean {
-    if (this.antidoteBottleCount <= 0 || this.vitals.health <= 0 || this.vitals.ep >= 100) return false;
-    const before = this.vitals.ep;
-    this.vitals.ep = Math.min(100, before + GameplayManager.ANTIDOTE_EP_RESTORE);
-    this.antidoteBottleCount -= 1;
-    this.setFeedback(`Antidote Bottle (+${Math.round(this.vitals.ep - before)} EP)`);
-    return true;
+    if(this.antidoteBottleCount<=0||this.vitals.health<=0||this.vitals.ep>=100)return false;
+    const before=this.vitals.ep;if(!removeItem(this.inventory,'medical.antidote',1))return false;
+    this.vitals.ep=Math.min(100,before+GameplayManager.ANTIDOTE_EP_RESTORE);
+    this.setFeedback(`Antidote Bottle (+${Math.round(this.vitals.ep-before)} EP)`);return true;
   }
-
-  /** Consume one of each item for a full HP + EP Super Medi restoration. */
   useSuperMedi(): boolean {
-    if (
-      this.syringeInjectionCount <= 0 ||
-      this.antidoteBottleCount <= 0 ||
-      this.vitals.health <= 0 ||
-      (this.vitals.health >= 100 && this.vitals.ep >= 100)
-    ) return false;
-    const hpBefore = this.vitals.health;
-    const epBefore = this.vitals.ep;
-    this.vitals.health = 100;
-    this.vitals.ep = 100;
-    this.syringeInjectionCount -= 1;
-    this.antidoteBottleCount -= 1;
-    this.setFeedback(`SUPER MEDI (+${Math.round(this.vitals.health - hpBefore)} HP / +${Math.round(this.vitals.ep - epBefore)} EP)`);
-    return true;
+    if(this.syringeInjectionCount<=0||this.antidoteBottleCount<=0||this.vitals.health<=0||(this.vitals.health>=100&&this.vitals.ep>=100))return false;
+    if(!removeItem(this.inventory,'medical.syringe',1)||!removeItem(this.inventory,'medical.antidote',1))return false;
+    const hp=this.vitals.health,ep=this.vitals.ep;this.vitals.health=100;this.vitals.ep=100;
+    this.setFeedback(`SUPER MEDI (+${Math.round(this.vitals.health-hp)} HP / +${Math.round(this.vitals.ep-ep)} EP)`);return true;
   }
-
-  /** Backward-compatible method: legacy EP injection now means antidote bottle. */
-  useEPInjection(): boolean {
-    return this.useAntidoteBottle();
-  }
+  useEPInjection(): boolean { return this.useAntidoteBottle(); }
 
   /** Add EP from a future approved gameplay source; clamps to the 0..100 range. */
   addEP(amount: number): number {
