@@ -271,5 +271,6 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Use hit-material-specific events for flesh, armor, helmet, wood, metal, concrete, glass and the round Deployable Shield. The approved shield is not a Gloo Wall.
 - Bomb sounds are original fictional game audio only. Never include real-world construction or handling instructions in assets/prompts.
 - Normal standalone Syringe use animation/audio duration is 2.0 seconds; Super Medi use duration is 3.0 seconds. Normal Syringe is prefilled and does not open/puncture the antidote bottle. Super Medi opens the intact glass bottle's rubber stopper, inserts the syringe, draws medicine, withdraws, injects, and finishes. The bottle must not shatter.
+- Fire/reload/casing/hit-material audio should be routed from authoritative accepted gameplay events through `getWeaponAudioProfile`, `getWeaponReloadTimeline` and `AudioManager.playEventSequence`; do not play sounds for rejected shots or failed reloads.
 - Do not mark any audio asset present until the real WAV bytes are in the exact public folder, format/duration/peak are verified and playback is auditioned. Event registry or generated prompt alone is not a delivered asset.
 - Keep audio event routing synchronized with authoritative gameplay, positional mix, animation cancellation, mobile voice limits and audio settings.
