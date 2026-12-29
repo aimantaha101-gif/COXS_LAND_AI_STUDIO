@@ -9,6 +9,7 @@ import { MobileControls } from './MobileControls.tsx';
 import { SettingsPanel, type SettingsTab } from './SettingsPanel.tsx';
 import { MapOverlay } from './MapOverlay.tsx';
 import { InventoryPanel } from './InventoryPanel.tsx';
+import { HUDDesignPreview } from './HUDDesignPreview.tsx';
 
 const ORBIT_SENSITIVITY = 0.006;
 const ORBIT_KEY_SPEED = 2.0;
@@ -22,6 +23,7 @@ export function App() {
   const [draftSettings, setDraftSettings] = useState<GameSettings>(() => loadGameSettings());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [hudPreviewOpen, setHudPreviewOpen] = useState(true);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('graphics');
   const [layoutEditActive, setLayoutEditActive] = useState(false);
   const [selectedControl, setSelectedControl] = useState<ControlId>('joystick');
@@ -367,6 +369,8 @@ export function App() {
         </div>
       )}
       {inventoryOpen && <InventoryPanel items={state.inventoryItems} weight={state.inventoryWeight} capacity={state.inventoryCapacity} onClose={() => setInventoryOpen(false)} onEquip={(itemId) => app.current?.equipItem(itemId)} onUse={(itemId) => app.current?.useItem(itemId)} />}
+      {!hudPreviewOpen && <button type="button" className="hud-preview-reopen" onClick={() => setHudPreviewOpen(true)}>HUD PREVIEW</button>}
+      {hudPreviewOpen && <HUDDesignPreview onClose={() => setHudPreviewOpen(false)} />}
       {state.contextLost && <div className="banner">Graphics paused, restoring…</div>}
       {state.error && <div className="banner">{state.error}</div>}
     </>);
