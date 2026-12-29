@@ -1272,7 +1272,7 @@ function buildRainSystem(track: <T extends { dispose: () => void }>(item: T) => 
     fallSpeeds[i] = 22 + random() * 15;
     driftX[i] = (random() - 0.5) * 2.2;
     driftZ[i] = (random() - 0.5) * 2.2;
-    streakLengths[i] = 1.2 + random() * 2.6;
+    streakLengths[i] = 1.55 + random() * 2.9;
     const j = i * 6;
     streakPositions[j] = x;
     streakPositions[j + 1] = y;
@@ -1285,7 +1285,7 @@ function buildRainSystem(track: <T extends { dispose: () => void }>(item: T) => 
   const pointGeo = track(new THREE.BufferGeometry());
   pointGeo.setAttribute('position', new THREE.BufferAttribute(pointPositions, 3));
   const pointMat = track(new THREE.PointsMaterial({
-    color: 0xd9efff, size: 0.19, transparent: true, opacity: 0.48,
+    color: 0xd9efff, size: 0.11, transparent: true, opacity: 0.34,
     depthWrite: false, sizeAttenuation: true,
   }));
   const droplets = new THREE.Points(pointGeo, pointMat);
@@ -1319,7 +1319,8 @@ function buildRainSystem(track: <T extends { dispose: () => void }>(item: T) => 
       lastTime = timeSec;
       initialized = true;
       const intensity = THREE.MathUtils.clamp(rainIntensity, 0, 1);
-      pointMat.opacity = 0.22 + intensity * 0.48;
+      pointMat.size = 0.09 + intensity * 0.045;
+      pointMat.opacity = 0.12 + intensity * 0.32;
       streakMat.opacity = 0.16 + intensity * 0.48;
       streakMat.color.setRGB(0.72 + intensity * 0.12, 0.84 + intensity * 0.10, 0.94 + intensity * 0.06);
 
@@ -1452,6 +1453,16 @@ function buildRainImpactSystem(
       for (let i = 0; i < ringCount; i++) {
         if (ringAge[i] >= ringLife[i]) continue;
         ringAge[i] += dt;
+        if (ringAge[i] >= ringLife[i]) {
+          const base = i * segments * 6;
+          for (let s = 0; s < segments; s++) {
+            const j = base + s * 6;
+            ringPositions[j + 1] = -1000;
+            ringPositions[j + 4] = -1000;
+            ringColors.fill(0, j, j + 6);
+          }
+          continue;
+        }
         const t = THREE.MathUtils.clamp(ringAge[i] / ringLife[i], 0, 1);
         const radius = ringRadius[i] * (0.16 + t * 0.84);
         const fade = (1 - t) * 0.48;
