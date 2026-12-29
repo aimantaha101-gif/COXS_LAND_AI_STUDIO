@@ -17,6 +17,7 @@ import { SEA_LEVEL, type IslandWorld } from '../../systems/world/islandWorld.ts'
 import { createHumanoidRig } from './humanoidMesh.ts';
 import { createIslandScene, type GuardVisualState, type VehicleSceneState } from './islandScene.ts';
 import { sampleOceanWaveHeight } from './waterSurface.ts';
+import type { HitReactionProfile } from '../../systems/combat/hitReactionProfiles.ts';
 import { getMinimumHdRenderSize } from './displayResolution.ts';
 
 export const modelLoader: AssetLoader = {
@@ -129,6 +130,8 @@ export function createRenderer(
   let profile = quality;
   let lost = false;
   let simTime = 0;
+  let playerHitReaction: HitReactionProfile | null = null;
+  let playerHitReactionElapsed = 0;
   let appliedShadowSize = 0;
 
   // Live customizable third-person camera state initialized to current defaults.
@@ -200,6 +203,10 @@ export function createRenderer(
       islandScene.setVehicleStates(states);
     },
     setQuality,
+    setPlayerHitReaction(profile: HitReactionProfile | null): void {
+      playerHitReaction = profile;
+      playerHitReactionElapsed = 0;
+    },
     setCameraSettings(next: CameraSettings): void {
       camSettings = { ...next };
       if (Math.abs(appliedZoom - next.zoom) > 0.001) {
@@ -249,6 +256,18 @@ export function createRenderer(
       const speedNorm =
         player.moveState === 'run' ? 1.0 : player.moveState === 'walk' ? 0.55 : player.moveState === 'swim' ? 0.45 : 0;
       playerRig.setStride(simTime, speedNorm, playerMuzzleFlash);
+      if (playerHitReaction) {
+        playerHitReactionElapsed += dt;
+        if (playerHitReactionElapsed >= playerHitReaction.durationSeconds) {
+          playerHitReaction = null;
+          playerHitReactionElapsed = 0;
+          playerRig.setHitReaction(null, 0);
+        } else {
+          playerRig.setHitReaction(playerHitReaction, playerHitReactionElapsed);
+        }
+      } else {
+        playerRig.setHitReaction(null, 0);
+      }
       playerRig.setMuzzleFlash(playerMuzzleFlash);
 
       // Apply live height & slight left/right shoulder offset perpendicular to camera yaw.
