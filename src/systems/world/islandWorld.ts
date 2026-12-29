@@ -32,8 +32,21 @@ import {
 export type WorldObstacle = { x: number; z: number; radius: number };
 
 export const SEA_LEVEL = 0;
-export const EXPANDED_ISLAND_RADIUS = 520;
-export const OCEAN_SWIM_BOUND = 900;
+/** Main island target: approximately 1,000m coast-to-coast (500m nominal radius). */
+export const MAIN_ISLAND_DIAMETER_METERS = 1000;
+export const EXPANDED_ISLAND_RADIUS = MAIN_ISLAND_DIAMETER_METERS * 0.5;
+/** Includes the Saint Martin island, its bridge approaches, and the playable surrounding sea. */
+export const OCEAN_SWIM_BOUND = 1500;
+
+/** Scenic road bridge from the main island's eastern coast to the Saint Martin island. */
+export const ISLAND_LINK_BRIDGE = {
+  startX: 500,
+  endX: 1025,
+  centerZ: 0,
+  deckY: 6.5,
+  width: 12,
+  pierSpacing: 45,
+} as const;
 
 export const RIVER_LEVEL = 0.65;
 
@@ -46,9 +59,9 @@ export const BRIDGE_DEF = {
 } as const;
 
 export const OFFSHORE_ISLET = {
-  x: 620,
-  z: 330,
-  // Preserved offshore island; the dedicated bridge/island correction is scheduled for a later pass.
+  // Saint Martin-inspired second island: its west shore is ~500m beyond the main island's east coast.
+  x: 1120,
+  z: 0,
   radius: 90,
 } as const;
 
@@ -416,8 +429,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   /** Raw terrain before the waterfall runout channel is carved. */
   private baseTerrainHeightAt(x: number, z: number): number {
     // Main island silhouette.
-    const wx = x * 0.92;
-    const wz = z * 0.86;
+    const wx = x;
+    const wz = z * 0.96;
     const baseDist = Math.hypot(wx, wz) / this.radius;
     const coastNoise = (fbm(x * 0.0045, z * 0.0045, this.seedNum + 17, 3) - 0.5) * 0.28;
     // Curved Cox's Bazar-inspired Bay of Bengal coastline (asymmetric natural bay, not a straight line).
