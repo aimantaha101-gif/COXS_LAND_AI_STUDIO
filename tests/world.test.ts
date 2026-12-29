@@ -5,7 +5,8 @@ import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
 import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, grassCoverageAt, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
-import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree, createGroundSpeciesGeometries } from '../src/engine/render/realisticVegetation.ts';
+import { grassEcologyProfileAt, shouldPlaceGrassAt } from '../src/systems/world/grassEcology.ts';
+import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree, createGrassAccentGeometries, createGroundSpeciesGeometries } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 import { createMountainLandmarks, getWaterfallCascadeProfile, MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
 
@@ -74,6 +75,62 @@ test('micro grass tuft geometry contains individually curved blade detail', () =
     }
   } finally {
     Object.values(geometries).forEach((geometry) => geometry.dispose());
+  }
+});
+
+test('grass ecology produces deterministic habitat-specific density and natural accents', () => {
+  const dense = grassEcologyProfileAt(18, 42, {
+    surface: 'grass', elevation: 4, slope: 0.08, forestDensity: 0.08, riverDistance: 90, coastDistance: 130,
+  });
+  const wet = grassEcologyProfileAt(12, 90, {
+    surface: 'grass', elevation: 1.8, slope: 0.06, forestDensity: 0.12, riverDistance: 8, coastDistance: 100,
+  });
+  const cliff = grassEcologyProfileAt(108, -205, {
+    surface: 'rock', elevation: 34, slope: 1.25, forestDensity: 0.1, riverDistance: 150, coastDistance: 220,
+  });
+  const jungle = grassEcologyProfileAt(-110, -200, {
+    surface: 'forest', elevation: 12, slope: 0.18, forestDensity: 0.88, riverDistance: 75, coastDistance: 260,
+  });
+  assert.equal(dense.biome, 'dense_tropical');
+  assert.equal(wet.biome, 'riverbank_wetland');
+  assert.equal(cliff.biome, 'rocky_mountain');
+  assert.equal(jungle.biome, 'jungle_floor');
+  assert.ok(wet.density > cliff.density, 'wet riverbanks should support much more grass than exposed cliffs');
+  assert.ok(cliff.exposedGround > 0.9, 'rocky slopes should preserve visible exposed ground');
+  assert.ok(dense.flowerChance <= 0.09 && dense.seedHeadChance <= 0.36, 'flower and seed-head accents must remain naturally sparse');
+  assert.equal(
+    grassEcologyProfileAt(18, 42, {
+      surface: 'grass', elevation: 4, slope: 0.08, forestDensity: 0.08, riverDistance: 90, coastDistance: 130,
+    }).density,
+    dense.density,
+    'same coordinates and environmental inputs must produce identical ecological density',
+  );
+  assert.equal(shouldPlaceGrassAt(18.25, 42.75, dense.density, 17), shouldPlaceGrassAt(18.25, 42.75, dense.density, 17));
+});
+
+test('generated grass placements carry biome identity and sparse flower/seed-head accents', () => {
+  const world = new IslandWorld('grass-ecology-acceptance');
+  assert.ok(world.props.vegetation.length >= 40000);
+  assert.ok(world.props.vegetation.every((item) => typeof item.flowerAccent === 'boolean' && typeof item.seedHeadAccent === 'boolean'));
+  assert.ok(world.props.vegetation.every((item) => item.ecologyBiome.length > 0));
+  assert.ok(world.props.vegetation.some((item) => item.flowerAccent), 'natural flower accents should appear in eligible habitats');
+  assert.ok(world.props.vegetation.some((item) => item.seedHeadAccent), 'mature grass seed heads should appear in eligible species');
+  assert.equal(world.isGrassExcludedAt(430, -100), true, 'waterfall stream must remain free of terrestrial grass');
+});
+
+test('flower and seed-head accent geometries contain finite, shaded botanical detail', () => {
+  const accents = createGrassAccentGeometries();
+  try {
+    for (const geometry of [accents.flower, accents.seedHead]) {
+      const positions = geometry.attributes.position.array as ArrayLike<number>;
+      assert.ok(positions.length > 60, 'accent geometry must contain visible botanical structure');
+      assert.ok(geometry.attributes.color, 'accent geometry must provide natural vertex colour variation');
+      assert.ok(geometry.attributes.normal, 'accent geometry must have computed normals');
+      for (let i = 0; i < positions.length; i++) assert.ok(Number.isFinite(positions[i]));
+    }
+  } finally {
+    accents.flower.dispose();
+    accents.seedHead.dispose();
   }
 });
 
