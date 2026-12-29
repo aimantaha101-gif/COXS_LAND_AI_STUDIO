@@ -658,6 +658,15 @@ export class AudioManager implements AudioApi {
     for (const key of Array.from(this.activeLoops.keys())) {
       this.stopLoop(key);
     }
+    // Procedural ambience owns independent Web Audio nodes; release them explicitly too.
+    for (const loop of this.proceduralLoops.values()) {
+      try { loop.source.stop(); } catch { /* already stopped */ }
+      loop.source.disconnect();
+      loop.filter.disconnect();
+      loop.gain.disconnect();
+      loop.panner?.disconnect();
+    }
+    this.proceduralLoops.clear();
     this.buffers.clear();
     this.lastPlayedAt.clear();
     this.failedUrls.clear();
