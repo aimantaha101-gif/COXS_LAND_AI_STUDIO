@@ -269,5 +269,8 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 
 ## Owner environment visual correction status — 2026-12-29
 - Added `docs/ENVIRONMENT_VISUAL_CORRECTION_MASTER_PLAN.md` and persisted its key requirements in `AGENTS.md`.
-- Status: **specification and source audit prepared; implementation pending**. This documentation change does not mean trees, temples, waterfall, island bridge, rain, or headphone audio have been fixed in the game.
+- First implementation pass for owner-requested items 1–22 is now present on the isolated branch `feature/environment-first-22-2026-12-29`: expanded island footprint, two mountain masses, large/small summit benches, separating valley, two procedural temples, summit snow patches and a two-stage waterfall with pools, cliff backdrop and a surface-water runout ribbon.
+- Detailed implementation and validation record: `docs/ENVIRONMENT_FIRST_22_IMPLEMENTATION_REPORT.md`.
+- Status: **code implementation partial; visual verification and latest full CI verification pending**. Latest GitHub Actions run 52477468636 passed dependency installation, Type-check, all 162 unit tests (0 failures) and Production Build. An earlier run exposed two legacy map-coordinate assumptions; the tests were corrected and the latest run passes. Do not claim the corrections are visually complete.
+- Temple collision/navigation, live Preview inspection, Android performance validation and final visual tuning remain outstanding. The waterfall now has a deterministic carved creek routed around the mountain flank; regression tests also check both falls, creek descent, temple slab/plinth alignment and veranda supports. Visual continuity still needs Preview inspection.
 - Use the master plan's implementation order and completion gates.

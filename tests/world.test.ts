@@ -7,6 +7,7 @@ import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/sys
 import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
+import { createMountainLandmarks, getWaterfallCascadeProfile, MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
 
 const noopReport = () => {};
 
@@ -23,9 +24,9 @@ test('island generation is deterministic for the same seed', () => {
 test('island has surrounding ocean, dry beach spawn, hills, and rocky high ground', () => {
   const world = new IslandWorld('coxs-land');
   // Outer ocean is submerged.
-  assert.equal(world.isWater(400, 0), true);
-  assert.equal(world.isWater(0, -400), true);
-  assert.ok(world.heightAt(400, 0) < SEA_LEVEL);
+  assert.equal(world.isWater(650, 0), true);
+  assert.equal(world.isWater(0, -700), true);
+  assert.ok(world.heightAt(650, 0) < SEA_LEVEL);
 
   // Spawn is dry, on gentle terrain, and clear of obstacles.
   assert.equal(world.isWater(world.spawnPoint.x, world.spawnPoint.z), false);
@@ -50,6 +51,98 @@ test('island has surrounding ocean, dry beach spawn, hills, and rocky high groun
   assert.ok(world.props.grass.length > 100);
 });
 
+test('expanded world has a high snowy mountain, lower green mountain, separating valley and two waterfall drops', () => {
+  const world = new IslandWorld('coxs-land');
+  assert.equal(world.radius, 520, 'main island radius should be expanded from the previous 380m footprint');
+  const largePeak = world.terrainHeightAt(110, -205);
+  const smallPeak = world.terrainHeightAt(-110, -200);
+  const valley = world.terrainHeightAt(0, -205);
+  assert.ok(largePeak >= 55, `large mountain plateau should be near 56m, got ${largePeak}`);
+  assert.ok(smallPeak >= 31, `small green mountain bench should be near 32m, got ${smallPeak}`);
+  assert.ok(largePeak > smallPeak && smallPeak > valley, 'the two mountain masses must read as separate elevations with a lower valley');
+  assert.ok(MOUNTAIN_LANDMARK_LAYOUT.waterfall.sourceX < MOUNTAIN_LANDMARK_LAYOUT.waterfall.midX);
+  const cascade = getWaterfallCascadeProfile(world);
+  assert.ok(cascade.sourceY > cascade.intermediateY, 'upper waterfall must visibly descend into the intermediate pool');
+  assert.ok(cascade.intermediateY > cascade.lowerY, 'lower waterfall must be a distinct second drop');
+  assert.ok(MOUNTAIN_LANDMARK_LAYOUT.waterfall.midX < MOUNTAIN_LANDMARK_LAYOUT.waterfall.lowerX);
+  assert.equal(MOUNTAIN_LANDMARK_LAYOUT.largeTemple.x > 0, true, 'large temple belongs on the snowy mountain');
+  assert.equal(MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x < 0, true, 'small temple belongs on the green mountain');
+});
+
+test('procedural temples have slab-aligned veranda supports and waterfall has exactly two cascade sheets', () => {
+  const world = new IslandWorld('coxs-land');
+  const disposables: Array<{ dispose: () => void }> = [];
+  const track = <T extends { dispose: () => void }>(item: T): T => {
+    disposables.push(item);
+    return item;
+  };
+  const landmarks = createMountainLandmarks(world, track);
+  try {
+    const largeTemple = landmarks.group.getObjectByName('large-snow-mountain-temple');
+    const smallTemple = landmarks.group.getObjectByName('small-green-mountain-temple');
+    assert.ok(largeTemple, 'large snowy-side temple must be present');
+    assert.ok(smallTemple, 'small green-side temple must be present');
+
+    for (const temple of [largeTemple, smallTemple]) {
+      const slab = temple.getObjectByName('temple-floor-slab') as unknown as {
+        position: { y: number };
+        geometry: { parameters: { height: number } };
+      };
+      const plinth = temple.getObjectByName('temple-raised-plinth') as unknown as {
+        position: { y: number };
+        geometry: { parameters: { height: number } };
+      };
+      assert.ok(slab && plinth, 'temple needs a continuous floor slab and raised plinth');
+      const slabBottom = slab.position.y - slab.geometry.parameters.height * 0.5;
+      const slabTop = slab.position.y + slab.geometry.parameters.height * 0.5;
+      const plinthTop = plinth.position.y + plinth.geometry.parameters.height * 0.5;
+      assert.ok(Math.abs(slabBottom - plinthTop) < 1e-6, 'floor slab must sit directly on the plinth');
+
+      const columns: Array<{ position: { y: number }; geometry: { parameters: { height: number } } }> = [];
+      const feet: Array<{ position: { y: number }; geometry: { parameters: { height: number } } }> = [];
+      temple.traverse((object) => {
+        if (object.name === 'temple-veranda-column') columns.push(object as unknown as typeof columns[number]);
+        if (object.name === 'temple-veranda-column-foot') feet.push(object as unknown as typeof feet[number]);
+      });
+      assert.equal(columns.length, 6, 'each temple should have six detailed veranda supports');
+      assert.equal(feet.length, 6, 'each support should have a matching stone foot');
+      for (const column of columns) {
+        const bottom = column.position.y - column.geometry.parameters.height * 0.5;
+        assert.ok(Math.abs(bottom - slabTop) < 1e-6, 'support column must start at the top surface of the floor slab');
+      }
+      for (const foot of feet) {
+        const bottom = foot.position.y - foot.geometry.parameters.height * 0.5;
+        assert.ok(Math.abs(bottom - slabTop) < 1e-6, 'column foot must rest on the floor slab, not penetrate it');
+      }
+    }
+
+    const cascadeNames: string[] = [];
+    landmarks.group.traverse((object) => {
+      if (object.name.includes('waterfall-') && object.name.includes('cascade-sheet')) cascadeNames.push(object.name);
+    });
+    assert.equal(cascadeNames.length, 2, 'waterfall must contain exactly two distinct falling sheets');
+    assert.ok(landmarks.group.getObjectByName('waterfall-intermediate-pool'));
+    assert.ok(landmarks.group.getObjectByName('waterfall-plunge-pool'));
+  } finally {
+    disposables.forEach((item) => item.dispose());
+  }
+});
+
+test('waterfall runout is a carved descending channel and joins the central river', () => {
+  const world = new IslandWorld('coxs-land');
+  const streamSamples = [
+    [357, -203], [410, -170], [430, -100], [430, -60], [350, -20],
+    [250, -20], [150, -20], [60, -30], [-20, -60], [-40, -90],
+    [riverCenterX(-140), -140],
+  ] as const;
+  const heights = streamSamples.map(([x, z]) => world.terrainHeightAt(x, z));
+  for (let i = 0; i < heights.length - 1; i++) {
+    assert.ok(heights[i] > heights[i + 1], `stream should descend continuously at segment ${i}: ${heights[i]} -> ${heights[i + 1]}`);
+  }
+  assert.equal(world.isWaterfallStream(357, -203), true);
+  assert.equal(world.isRiverWater(riverCenterX(-140), -140), true);
+});
+
 test('player spawns safely on island beach and floats at ocean surface when swimming', async () => {
   const world = new IslandWorld('coxs-land');
   const game = new Game(new MemoryStore(), noopReport);
@@ -65,7 +158,7 @@ test('player spawns safely on island beach and floats at ocean surface when swim
   assert.equal(player.position.y, world.spawnPoint.y);
 
   // Place player into deep ocean inside world bounds and confirm they float near sea level.
-  player.position.x = 460;
+  player.position.x = 700;
   player.position.z = 0;
   player.position.y = 0;
   for (let i = 0; i < 60; i++) game.tick(STEP);
@@ -126,7 +219,7 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
 
   const game = new Game(new MemoryStore(), noopReport);
   const playerSystem = new PlayerSystem(game, world, [], {
-    position: { x: 220, y: 0, z: 180 },
+    position: { x: 540, y: 0, z: 340 },
     worldBound: world.oceanBound,
   });
   game.add(world);

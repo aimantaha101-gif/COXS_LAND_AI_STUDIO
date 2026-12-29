@@ -66,6 +66,7 @@ import {
   createSignTexture,
 } from './textures.ts';
 import { createWaterSurface } from './waterSurface.ts';
+import { createMountainLandmarks } from './mountainLandmarks.ts';
 import { createWildlifeAndWreck } from './wildlifeAndWreck.ts';
 import type { VegetationForm } from '../../systems/world/bangladeshGroundVegetation.ts';
 
@@ -225,10 +226,10 @@ function buildTerrainMesh(
   maxAnisotropy: number,
   track: <T extends { dispose: () => void }>(item: T) => T,
 ): THREE.Mesh {
-  const size = 1040;
-  // 256 subdivisions provide ~4.06m terrain cells (vs 5.42m at 192),
+  const size = 1600;
+  // 400 subdivisions retain ~4m terrain cells after the island footprint expansion,
   // materially improving ridge silhouettes and foot-contact visual fidelity without an excessive mobile vertex budget.
-  const segments = 256;
+  const segments = 400;
   const geo = track(new THREE.PlaneGeometry(size, size, segments, segments));
   geo.rotateX(-Math.PI / 2);
 
@@ -1493,6 +1494,10 @@ export function createIslandScene(
   const terrain = buildTerrainMesh(world, shoreline, weatherSurface, maxAnisotropy, track);
   group.add(terrain);
 
+  // Alpine environment landmarks: snowfields, two grounded temples and the two-stage waterfall.
+  const mountainLandmarks = createMountainLandmarks(world, track);
+  group.add(mountainLandmarks.group);
+
   // Proper paved asphalt roads with curbs, lane lines & sidewalks + Dolphin Mor roundabout.
   const roadTex = track(createAsphaltRoadTexture());
   roadTex.anisotropy = maxAnisotropy;
@@ -1894,6 +1899,7 @@ export function createIslandScene(
       wind.uFoliageWetness.value = Math.max(weatherSurface.uniforms.uRainWetness.value, weatherSurface.uniforms.uGroundSaturation.value * 0.72);
 
       clouds.update(timeSec, lighting);
+      mountainLandmarks.update(timeSec);
       // Civilian airliner flyover: keep the complete aircraft over the island's visible world bounds.
       const flightProgress = (timeSec / 120) % 1;
       civilianFlyoverAircraft.position.set(
