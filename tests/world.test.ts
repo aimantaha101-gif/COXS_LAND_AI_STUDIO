@@ -67,8 +67,8 @@ test('grass exclusion follows paved roads, bridge decks and building-to-road acc
 test('micro grass tuft geometry contains individually curved blade detail', () => {
   const geometries = createGroundSpeciesGeometries();
   try {
-    assert.ok(geometries.tuft.attributes.position.count >= 400, 'dense tuft should contain at least 18 segmented individual blades');
-    assert.ok(geometries.clump.attributes.position.count >= 350, 'layered clump should contain dense individually curved blades');
+    assert.ok(geometries.tuft.attributes.position.count >= 5000, 'ultra-detail tuft should contain 18 individually curved, finely segmented blades');
+    assert.ok(geometries.clump.attributes.position.count >= 5000, 'layered clump should contain dense, finely segmented individual blades');
     for (const [form, geometry] of Object.entries(geometries)) {
       assert.ok(geometry.attributes.position.count > 0, form + ' geometry must not be empty');
       assert.ok(geometry.attributes.normal, form + ' geometry must have computed normals');
