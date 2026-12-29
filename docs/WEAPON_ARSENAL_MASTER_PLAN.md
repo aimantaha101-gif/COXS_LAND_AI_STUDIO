@@ -104,9 +104,9 @@ Do not download or include copyrighted game rips or unlicensed models/audio. Pre
 Verified from current branch source:
 - `src/systems/gameplay/weaponCatalog.ts` currently contains 24 fictional weapon archetypes across six classes. It does not yet contain the requested 30 recognizable weapon identities.
 - `src/systems/gameplay/gameplayManager.ts` supports a starter loadout, weapon cycling, magazine decrement, fire cooldown, reload timer and reserve-ammo transfer.
-- The inspected `fireActiveWeapon()` path consumes ammunition and emits feedback; a complete projectile/authoritative hit-resolution pipeline was not established by this audit. Inspect all callers and collision/damage systems before implementing one.
-- `src/engine/render/renderer.ts` creates the player rig with a generic rifle. This does not establish 30 distinct high-detail weapon models.
-- The current HUD/controls have scope/zoom controls, but scope is generic camera zoom and not weapon-specific ADS.
+- `fireActiveWeapon()` still consumes one round per successful input call; the app now routes that input through a 3D hitscan path against Army Camp guards and emits hit/impact/death events. This is not yet a complete player/bot/animal target registry or a continuous semi/burst/auto fire-mode runtime.
+- `src/engine/render/renderer.ts` still creates the player rig with a generic rifle placeholder. The 35 weapon design briefs are not final high-detail models.
+- Weapon-specific ADS FOV and camera recoil/recovery are now connected through handling profiles, but final optic meshes, reticle/sight alignment and authored ADS animations remain pending.
 - Audio engine exists, but each requested weapon's complete sound set and asset integration have not been verified.
 - Therefore the weapon system is partially scaffolded, not complete. Preserve existing working code and tests; extend it.
 
@@ -177,3 +177,16 @@ CI for the initial implementation commit was queued at the time of the latest ch
 - `src/systems/gameplay/weaponHandlingProfiles.ts` now defines an individual per-firearm handling contract for all 35 weapons: fire mode, ADS field-of-view target, abstract recoil/recovery tuning, hip/ADS spread multipliers, equip timing, animation event IDs, and fire/reload/dry-fire audio event IDs.
 - These are gameplay integration contracts and abstract game tuning only. They do not imply that animation clips or recorded audio files have been imported. The audio file status remains pending for all 35 weapons.
 - The weapon test suite now also verifies complete handling-profile coverage and valid event-ID contracts.
+
+
+## 2026-12-29 weapons/ammo/gear/shield audit
+
+See `docs/WEAPON_AMMO_GEAR_SHIELD_AUDIT.md` for the current branch audit and full asset-production checklist.
+
+Key findings:
+- 35 firearm catalog and deterministic 15–20 match pool exist; four legacy utility entries remain outside the firearm pool.
+- Basic magazine counters, cooldown, reload timer, weapon switching, ADS FOV/recoil foundations and Army Camp guard hitscan exist.
+- Three ammo-family inventory, weapon-to-ammo mapping, loot/pickup/drop/swap, full inventory and weapon fire-mode runtime are missing.
+- Current player rifle, vest, helmet and backpack are procedural placeholders. Backpack/vest/helmet levels and authoritative protection/capacity are missing.
+- Round handheld shield does not exist. Gloo Wall is explicitly prohibited. New shield design: front-facing held shield with 50 durability when base player HP is 100, compact HUD bar, steel impact sound and localized hit marks.
+- All final firearm/equipment assets, per-weapon animations and real per-weapon sound files remain pending.
