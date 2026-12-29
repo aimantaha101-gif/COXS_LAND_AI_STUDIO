@@ -15,6 +15,8 @@ import type { LightingSnapshot } from '../../systems/match/matchClock.ts';
 import {
   ARMY_CAMP_POI,
   BRIDGE_DEF,
+  ISLAND_LINK_BRIDGE,
+  OFFSHORE_ISLET,
   RIVER_LEVEL,
   SEA_LEVEL,
   riverCenterX,
@@ -226,9 +228,9 @@ function buildTerrainMesh(
   maxAnisotropy: number,
   track: <T extends { dispose: () => void }>(item: T) => T,
 ): THREE.Mesh {
-  const size = 1600;
-  // 400 subdivisions retain ~4m terrain cells after the island footprint expansion,
-  // materially improving ridge silhouettes and foot-contact visual fidelity without an excessive mobile vertex budget.
+  // Covers the full main island, the 500m offshore crossing, Saint Martin island and the small western islet.
+  // Keep a fixed 400x400 vertex grid so the expanded world does not multiply terrain vertex cost.
+  const size = 2600;
   const segments = 400;
   const geo = track(new THREE.PlaneGeometry(size, size, segments, segments));
   geo.rotateX(-Math.PI / 2);
@@ -584,6 +586,97 @@ function buildBridgeGroup(track: <T extends { dispose: () => void }>(item: T) =>
       group.add(pier);
     }
   }
+  return group;
+}
+
+function buildSaintMartinLinkGroup(track: <T extends { dispose: () => void }>(item: T) => T): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'saint-martin-scenic-bridge';
+
+  const length = ISLAND_LINK_BRIDGE.endX - ISLAND_LINK_BRIDGE.startX;
+  const centerX = (ISLAND_LINK_BRIDGE.startX + ISLAND_LINK_BRIDGE.endX) * 0.5;
+  const centerZ = ISLAND_LINK_BRIDGE.centerZ;
+  const deckY = ISLAND_LINK_BRIDGE.deckY;
+  const width = ISLAND_LINK_BRIDGE.width;
+
+  const deckMat = track(new THREE.MeshStandardMaterial({ color: 0x77736b, roughness: 0.82 }));
+  const edgeMat = track(new THREE.MeshStandardMaterial({ color: 0x4e5559, roughness: 0.74, metalness: 0.22 }));
+  const pierMat = track(new THREE.MeshStandardMaterial({ color: 0x777b7b, roughness: 0.92 }));
+  const lampMat = track(new THREE.MeshStandardMaterial({ color: 0xffdca0, emissive: 0xffa94d, emissiveIntensity: 1.35, roughness: 0.3 }));
+
+  const deck = new THREE.Mesh(track(new THREE.BoxGeometry(length, 0.62, width)), deckMat);
+  deck.position.set(centerX, deckY - 0.31, centerZ);
+  deck.receiveShadow = true;
+  deck.castShadow = true;
+  group.add(deck);
+
+  const railGeo = track(new THREE.BoxGeometry(length, 0.2, 0.28));
+  const railPostGeo = track(new THREE.BoxGeometry(0.28, 1.15, 0.28));
+  for (const side of [-1, 1]) {
+    const edgeZ = centerZ + side * (width * 0.5 - 0.22);
+    const rail = new THREE.Mesh(railGeo, edgeMat);
+    rail.position.set(centerX, deckY + 1.0, edgeZ);
+    group.add(rail);
+    for (let x = ISLAND_LINK_BRIDGE.startX + 4; x < ISLAND_LINK_BRIDGE.endX - 3; x += 8) {
+      const post = new THREE.Mesh(railPostGeo, edgeMat);
+      post.position.set(x, deckY + 0.48, edgeZ);
+      group.add(post);
+    }
+  }
+
+  // Repeated deep-water piers carry the span; spacing is deterministic and leaves boat channels between.
+  const pierGeo = track(new THREE.CylinderGeometry(1.05, 1.35, deckY + 4.0, 10));
+  for (let x = ISLAND_LINK_BRIDGE.startX + 24; x < ISLAND_LINK_BRIDGE.endX - 12; x += ISLAND_LINK_BRIDGE.pierSpacing) {
+    for (const side of [-1, 1]) {
+      const pier = new THREE.Mesh(pierGeo, pierMat);
+      pier.position.set(x, (deckY - 4.0) * 0.5, centerZ + side * 3.4);
+      pier.castShadow = true;
+      pier.receiveShadow = true;
+      group.add(pier);
+    }
+  }
+
+  // Warm low-profile bridge lights: geometry only, avoiding dozens of expensive dynamic light sources.
+  const poleGeo = track(new THREE.CylinderGeometry(0.09, 0.13, 4.2, 6));
+  const lampGeo = track(new THREE.BoxGeometry(0.7, 0.16, 0.28));
+  for (let x = ISLAND_LINK_BRIDGE.startX + 30; x < ISLAND_LINK_BRIDGE.endX - 20; x += 60) {
+    for (const side of [-1, 1]) {
+      const z = centerZ + side * (width * 0.5 - 0.9);
+      const pole = new THREE.Mesh(poleGeo, edgeMat);
+      pole.position.set(x, deckY + 2.1, z);
+      group.add(pole);
+      const lamp = new THREE.Mesh(lampGeo, lampMat);
+      lamp.position.set(x, deckY + 4.2, z);
+      group.add(lamp);
+    }
+  }
+
+  // Small anchored fishing boats and speedboats frame the bridge without blocking its navigation channel.
+  const boatHullGeo = track(new THREE.CapsuleGeometry(0.72, 3.0, 3, 8));
+  const boatCabinGeo = track(new THREE.BoxGeometry(1.15, 0.72, 1.25));
+  const boatColors = [0x315d70, 0x8a5534, 0xddd2b4, 0x2e6b55, 0x6d485e];
+  const boats = [
+    [570, -42, -0.12], [635, 48, 0.28], [700, -56, -0.22], [760, 54, 0.16],
+    [825, -48, 0.32], [885, 50, -0.18], [950, -44, 0.12], [990, 42, -0.28],
+    [675, 86, 0.08], [900, -88, 0.2],
+  ] as const;
+  boats.forEach(([x, z, yaw], index) => {
+    const hullMat = track(new THREE.MeshStandardMaterial({ color: boatColors[index % boatColors.length], roughness: 0.72 }));
+    const boat = new THREE.Group();
+    boat.name = `bridge-boat-${index + 1}`;
+    const hull = new THREE.Mesh(boatHullGeo, hullMat);
+    hull.rotation.x = Math.PI * 0.5;
+    hull.scale.set(0.9, 0.8, 1.0);
+    hull.position.y = 0.15;
+    boat.add(hull);
+    const cabin = new THREE.Mesh(boatCabinGeo, hullMat);
+    cabin.position.set(0, 0.72, -0.15);
+    boat.add(cabin);
+    boat.position.set(x, 0.28, z);
+    boat.rotation.y = yaw;
+    group.add(boat);
+  });
+
   return group;
 }
 
@@ -1514,6 +1607,7 @@ export function createIslandScene(
   const river = buildRiverRibbon(track);
   group.add(river.mesh);
   group.add(buildBridgeGroup(track));
+  group.add(buildSaintMartinLinkGroup(track));
 
   // Army Camp open gate perimeter + buildings + Saint Martin jetty.
   const armyPerimeter = buildArmyPerimeter(world, track);
