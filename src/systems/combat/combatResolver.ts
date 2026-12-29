@@ -3,7 +3,8 @@ import type { WeaponDef } from '../gameplay/weaponCatalog.ts';
 import { computeFalloffDamage } from '../gameplay/weaponCatalog.ts';
 
 export type CombatHitTarget = { id: string; position: CombatVector3; yaw?: number; radiusScale?: number };
-export type CombatOccluder = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number };
+export type CombatOccluder = { id?: string; tag?: string; minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number };
+export type ResolvedOccluder = { id: string; tag: string; hitPoint: CombatVector3; normal: CombatVector3; distanceMeters: number; materialFamily: 'metal' | 'wood' | 'concrete' | 'unknown' };
 export type ResolvedHitscan = { target: CombatHitTarget; bodyPart: CombatBodyPart; hitPoint: CombatVector3; distanceMeters: number };
 
 const HIT_ZONES: readonly { bodyPart: CombatBodyPart; x: number; y: number; z: number; radius: number }[] = [
@@ -61,6 +62,54 @@ export function isHitscanObstructed(origin: CombatVector3, hitPoint: CombatVecto
     if (intersects && exit > 0.015 && enter < 0.985) return true;
   }
   return false;
+}
+
+/** Resolves the nearest registered solid structure intersected by a shot. */
+export function resolveHitscanOccluder(origin: CombatVector3, direction: CombatVector3, maxRangeMeters: number, boxes: readonly CombatOccluder[]): ResolvedOccluder | null {
+  const length = Math.hypot(direction.x, direction.y, direction.z);
+  if (![origin.x, origin.y, origin.z, direction.x, direction.y, direction.z, maxRangeMeters].every(Number.isFinite) || length < 1e-8 || maxRangeMeters <= 0) return null;
+  const ray = { x: direction.x / length, y: direction.y / length, z: direction.z / length };
+  let best: ResolvedOccluder | null = null;
+  for (const box of boxes) {
+    let enter = 0, exit = maxRangeMeters;
+    let normal: CombatVector3 = { x: 0, y: 0, z: 0 };
+    let intersects = true;
+    const axes: Array<[number, number, number, number, CombatVector3, CombatVector3]> = [
+      [origin.x, ray.x, box.minX, box.maxX, { x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }],
+      [origin.y, ray.y, box.minY, box.maxY, { x: 0, y: -1, z: 0 }, { x: 0, y: 1, z: 0 }],
+      [origin.z, ray.z, box.minZ, box.maxZ, { x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 1 }],
+    ];
+    for (const [start, dir, min, max, minNormal, maxNormal] of axes) {
+      if (Math.abs(dir) < 1e-9) {
+        if (start < min || start > max) { intersects = false; break; }
+        continue;
+      }
+      let near = (min - start) / dir, far = (max - start) / dir;
+      let nearNormal = minNormal;
+      if (near > far) { [near, far] = [far, near]; nearNormal = maxNormal; }
+      if (near > enter) { enter = near; normal = nearNormal; }
+      exit = Math.min(exit, far);
+      if (enter > exit) { intersects = false; break; }
+    }
+    if (!intersects || enter < 0.015 || enter > maxRangeMeters || (best && enter >= best.distanceMeters)) continue;
+    const tag = box.tag ?? 'unknown';
+    const materialFamily = tag === 'armyGate' || tag === 'vehicle' || tag === 'bridgeRail'
+      ? 'metal'
+      : tag === 'isletHut' || tag === 'prop'
+        ? 'wood'
+        : tag === 'armyWall' || tag === 'armyBuilding' || tag === 'townBuilding'
+          ? 'concrete'
+          : 'unknown';
+    best = {
+      id: box.id ?? 'world-solid',
+      tag,
+      distanceMeters: enter,
+      hitPoint: { x: origin.x + ray.x * enter, y: origin.y + ray.y * enter, z: origin.z + ray.z * enter },
+      normal,
+      materialFamily,
+    };
+  }
+  return best;
 }
 
 /** Resolves the nearest body-zone intersection along a normalized 3D hitscan ray. */
