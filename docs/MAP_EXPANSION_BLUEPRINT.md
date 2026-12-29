@@ -6,7 +6,10 @@
 - Do not add a separate bus terminal. Intercity buses may appear naturally on paved roads and roadside pull-offs.
 
 ## Approved macro layout
-- Main playable mainland plus two offshore islands: one large island with a target land-area ratio of about 5–7% of the mainland, and one very small islet.
+- Main playable island is approximately **1,000m coast-to-coast** (500m nominal radius), with terrain, roads, POIs, coastline and playable bounds treated as one coherent world.
+- A separate Saint Martin-inspired island sits approximately **500m beyond the main island's eastern coast**. It is a distinct destination with its own beach, vegetation, huts, shoreline and boat landing.
+- A dedicated scenic road bridge spans the sea crossing; speedboats and fishing boats remain visible around and beneath the bridge. Keep open water channels clear for future boat navigation.
+- Preserve the small secondary rocky islet as a separate natural landmark; it is not a substitute for the Saint Martin island.
 - Preserve the airport and railway-station concepts as distinct transport POIs.
 - Two visually distinct mountain regions: **Sitakundo** (distant, snow-dusted high massif) and **Khagrachari** (separate green rugged range).
 - A military camp is placed near the Sitakundo mountain/waterfall region, offset from the waterfall itself.
@@ -39,3 +42,12 @@
 - Stream world chunks and use instancing/LOD for mobile.
 - A feature is complete only after typecheck, tests, production build, visual inspection and target-device profiling.
 - This blueprint records the approved target; it does not claim all listed POIs and interactions are already implemented.
+
+
+## December 29 world-layout implementation note
+
+- The world-layout feature branch defines a 1,000m nominal main-island diameter and relocates the Saint Martin-inspired island to the eastern offshore crossing.
+- The connector bridge is a separate structure from the existing short river bridge. Its long deck, repeated piers, edge rails, low-profile warm lights and surrounding boat props are authored independently.
+- Terrain and ocean render surfaces are expanded to cover the full crossing and both islands while keeping the terrain vertex grid fixed for mobile budget control.
+- The bridge boats in this first pass are visual anchored props, not yet player-drivable or animated boats. Boat driving, mooring interaction, wake simulation and collision/navigation remain separate gameplay tasks.
+- The location list (Dolphin Mor, Kolatoli, Sugandha, school, airport, hospital, railway station, Army Camp, Sitakundo, the second mountain and boat harbour) remains a set of separately authored POIs. Each requires its own reference-based layout and acceptance tests; a name or anchor alone does not mean the location is complete.
