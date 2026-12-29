@@ -160,3 +160,22 @@ Next: complete Phase 4 runtime integration, then phases 5–10 in order. Only af
 Read `docs/COMBAT_MASTER_STATUS_AND_RESUME_PLAN.md` before any further weapon/combat/VFX work. It compares the two separate lines `feature/body-hit-reaction` and `feature/combat-architecture-foundation`, records the verified Phase 1–4 foundations, the newer anatomical hitscan/ADS/recoil integration, the 37-file audio manifest plus 9 missing sounds, and the exact ordered integration plan.
 
 **Do not assume the branches are merged.** Preserve both backups and compare branch heads before selecting an integration branch. The Phase 4 code commit on `feature/body-hit-reaction` has a recorded passing CI run; the latest changes on `feature/combat-architecture-foundation` have no returned CI status and remain unverified. Runtime hit-reaction, blood and impact VFX consumers, directional death, grenade runtime, footsteps, weapon VFX, loot/inventory/ammo, real weapon assets/audio and Preview/Android checks remain pending.
+
+
+## Main integration progress — Phase 5 (2026-12-29)
+
+The active integration branch is now `feature/combat-integration-2026-12-29`, created from the latest `feature/body-hit-reaction` head so the newer project work and 35-firearm pool are preserved. Useful hitscan/ADS changes were ported selectively from `feature/combat-architecture-foundation`; the source branches and backups remain separate.
+
+Implemented:
+- 17 anatomical hitscan zones with target-yaw rotation, nearest-target selection, range checks, weapon falloff and body-zone damage multipliers.
+- Solid world AABB obstruction + terrain line-of-sight in the live Army Camp guard shot path.
+- Validated hit, impact and lethal death events for shots against guards; validated player hit/death events for Army Camp guard attacks.
+- Phase 4 hit-reaction runtime connection to local player and Army Camp guard rigs, with per-frame envelope and expiry.
+- Weapon-profile ADS FOV and camera recoil/recovery connected to Scope and weapon switching.
+- Resolver regression tests and a Node 22 GitHub Actions workflow.
+
+Full details: `docs/COMBAT_INTEGRATION_PHASE_5.md`.
+
+**Verification warning:** GitHub workflow-run and commit-status lookups returned no runs/checks for the new CI workflow commits. Typecheck, tests and production build remain unverified. No Preview/Android testing was performed. Impact/blood renderer consumers, directional death/ragdoll, grenade runtime, all-target registry, weapon loot/ammo, continuous fire modes, real weapon assets/audio remain pending.
+
+Do not resume `feature/combat-integration-mainline-2026-12-29`: that was an experimental branch from stale `main`. Continue only on `feature/combat-integration-2026-12-29` after checking its latest HEAD and CI.
