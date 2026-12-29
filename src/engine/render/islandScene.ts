@@ -68,6 +68,7 @@ import {
   createCloudPuffTexture,
   createFlowingRiverTexture,
   createPalmBarkTexture,
+  createTropicalBarkTexture,
   createPalmFrondTexture,
   createSecurityFenceTexture,
   createSignTexture,
@@ -1578,6 +1579,8 @@ export function createIslandScene(
   // irregular bark rings, asymmetrical 14-frond 3-tier feathered crowns, coconuts & wind sway.
   const palmBarkTex = track(createPalmBarkTexture());
   palmBarkTex.anisotropy = maxAnisotropy;
+  const tropicalBarkTex = track(createTropicalBarkTexture());
+  tropicalBarkTex.anisotropy = maxAnisotropy;
   const palmFrondTex = track(createPalmFrondTexture());
   palmFrondTex.anisotropy = maxAnisotropy;
   const palmTrunkMat = track(new THREE.MeshStandardMaterial({ map: palmBarkTex, roughness: 0.92 }));
@@ -1640,7 +1643,7 @@ export function createIslandScene(
     const trunks = track(
       new THREE.InstancedMesh(
         jhau.trunkGeo,
-        track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94 })),
+        track(new THREE.MeshStandardMaterial({ color: 0xffffff, map: tropicalBarkTex, roughness: 0.94 })),
         world.props.casuarinas.length,
       ),
     );
@@ -1663,7 +1666,7 @@ export function createIslandScene(
   // Iconic Banyans, Bamboo, Keya & dense multi-lobe Broadleaf jungle trees.
   if (world.props.banyans.length > 0) {
     const banyan = buildDetailedBanyanGeometry();
-    const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96 }));
+    const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, map: tropicalBarkTex, roughness: 0.96 }));
     const leafMat = track(applyWindSway(
       new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, roughness: 0.88 }),
       wind,
@@ -1695,7 +1698,7 @@ export function createIslandScene(
 
   if (world.props.keya.length > 0) {
     const keya = buildDetailedKeyaGeometry();
-    const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }));
+    const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, map: tropicalBarkTex, roughness: 0.9 }));
     const leafMat = track(applyWindSway(
       new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, roughness: 0.78 }),
       wind,
@@ -1722,7 +1725,8 @@ export function createIslandScene(
     for (const entry of species) {
       if (entry.list.length === 0) continue;
       const trunkMat = track(new THREE.MeshStandardMaterial({
-        color: entry.kind === 'arjun' ? 0x827768 : entry.kind === 'rainTree' ? 0x594735 : 0x6a5038,
+        color: 0xffffff,
+        map: tropicalBarkTex,
         roughness: 0.95,
       }));
       const leafMat = track(applyWindSway(
