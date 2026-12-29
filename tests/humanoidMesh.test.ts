@@ -27,3 +27,24 @@ test('local survivor rig builds detailed face, articulated hands, footwear and e
   assert.ok(names.has('rightHip'));
   rig.dispose();
 });
+
+test('local survivor uses a rounded anatomical torso and pelvis instead of a block torso', () => {
+  const rig = createHumanoidRig({
+    suitHex: 0x2f6f4e,
+    vestHex: 0x3b4437,
+    skinHex: 0xb98263,
+    helmetHex: 0x343b32,
+    visorHex: 0x1e293b,
+    withRifle: true,
+    withBackpack: true,
+  });
+  const torso = rig.group.getObjectByName('anatomicalTorso') as import('three').Mesh | undefined;
+  const pelvis = rig.group.getObjectByName('anatomicalPelvis') as import('three').Mesh | undefined;
+  const face = rig.headPivot.getObjectByName('faceBase');
+  assert.ok(torso, 'anatomical tapered torso must exist');
+  assert.ok(pelvis, 'anatomical pelvis transition must exist');
+  assert.ok(face, 'single named facial base must exist');
+  assert.ok(torso.geometry instanceof (await import('three')).LatheGeometry);
+  assert.ok(pelvis.geometry instanceof (await import('three')).LatheGeometry);
+  rig.dispose();
+});
