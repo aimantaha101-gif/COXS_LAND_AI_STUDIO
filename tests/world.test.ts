@@ -48,7 +48,10 @@ test('island has surrounding ocean, dry beach spawn, hills, and rocky high groun
   assert.ok(world.props.palms.length > 20);
   assert.ok(world.props.trees.length > 40);
   assert.ok(world.props.rocks.length > 20);
-  assert.ok(world.props.grass.length > 100);
+  assert.ok(world.props.grass.length > 20000, `expected doubled ground vegetation, got ${world.props.grass.length}`);
+  assert.ok(world.props.bushes.length >= 2900, `expected doubled shrub population, got ${world.props.bushes.length}`);
+  // A continuous collision line protects the narrow waterfall spring mouth.
+  assert.ok(world.obstacles.filter((obstacle) => obstacle.x === 252).length >= 5);
 });
 
 test('expanded world has a high snowy mountain, lower green mountain, separating valley and two waterfall drops', () => {
@@ -123,6 +126,7 @@ test('procedural temples have slab-aligned veranda supports and waterfall has ex
     assert.equal(cascadeNames.length, 2, 'waterfall must contain exactly two distinct falling sheets');
     assert.ok(landmarks.group.getObjectByName('waterfall-intermediate-pool'));
     assert.ok(landmarks.group.getObjectByName('waterfall-plunge-pool'));
+    assert.ok(landmarks.group.getObjectByName('small-temple-flower-meadow'));
   } finally {
     disposables.forEach((item) => item.dispose());
   }
