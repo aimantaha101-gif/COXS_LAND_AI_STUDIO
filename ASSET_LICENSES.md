@@ -44,3 +44,14 @@ These are reference candidates only. No binary asset or runtime dependency from 
 - OpenGameArt remains a per-item watch-list and is not counted among the 21 catalogued source entries.
 
 See `docs/RESOURCE_ACQUISITION_LEDGER.md` for the cumulative count and actual download/integration totals.
+
+
+## Five additional researched candidates (2026-12-29)
+
+- Blendkit — Royalty Free or CC0 per asset; see exact item licence.
+- ZapSplat — Basic commercial use requires attribution; see account tier and exact item terms.
+- Yuka — MIT game-AI library; not integrated.
+- cannon-es — MIT physics engine; alternative candidate, not integrated.
+- three-pathfinding — MIT Three.js navmesh toolkit; not integrated.
+
+These entries are recorded as research references only. No package or binary was imported. Current cumulative source catalogue: 26 entries; 16 added on 2026-12-29. See `docs/RESOURCE_ACQUISITION_LEDGER.md`.
