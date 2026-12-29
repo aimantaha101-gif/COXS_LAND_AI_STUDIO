@@ -40,6 +40,7 @@ test('tree population breakdown counts every generated tree group exactly once',
   const counts = getTreePopulationBreakdown(world.props);
   assert.equal(counts.total, counts.palms + counts.casuarinas + counts.broadleaf + counts.banyans + counts.bamboo + counts.keya);
   assert.ok(counts.palms > 0 && counts.casuarinas > 0 && counts.broadleaf > 0);
-  assert.ok(counts.banyans > 0 && counts.bamboo > 0 && counts.keya > 0);\n  assert.equal(counts.broadleaf, counts.mango + counts.jackfruit + counts.rainTree + counts.koroi + counts.arjun);
+  assert.ok(counts.banyans > 0 && counts.bamboo > 0 && counts.keya > 0);
+  assert.equal(counts.broadleaf, counts.mango + counts.jackfruit + counts.rainTree + counts.koroi + counts.arjun);
   console.log('TREE_POPULATION_COUNTS', JSON.stringify(counts));
 });
