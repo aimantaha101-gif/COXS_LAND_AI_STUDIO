@@ -4,7 +4,7 @@ import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
-import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
+import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, grassCoverageAt, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 import { createMountainLandmarks, getWaterfallCascadeProfile, MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
@@ -48,11 +48,25 @@ test('island has surrounding ocean, dry beach spawn, hills, and rocky high groun
   assert.ok(world.props.palms.length > 20);
   assert.ok(world.props.trees.length > 40);
   assert.ok(world.props.rocks.length > 20);
-  assert.ok(world.props.grass.length > 20000, `expected doubled ground vegetation, got ${world.props.grass.length}`);
+  assert.ok(world.props.grass.length >= 40000, `expected dense grass population, got ${world.props.grass.length}`);
   assert.ok(world.props.bushes.length >= 2900, `expected doubled shrub population, got ${world.props.bushes.length}`);
   // A continuous collision line protects the narrow waterfall spring mouth.
   assert.ok(world.obstacles.filter((obstacle) => obstacle.x === 252).length >= 5);
   assert.ok(world.getActiveCollisionBoxes().some((box) => box.id === 'waterfall-spring-boulder-barrier'));
+});
+
+test('macro grass patch mask targets 40–45 percent coverage across the island grid', () => {
+  let covered = 0;
+  let samples = 0;
+  for (let z = -480; z <= 480; z += 8) {
+    for (let x = -480; x <= 480; x += 8) {
+      if (Math.hypot(x, z) > 475) continue;
+      covered += grassCoverageAt(x + 0.25, z + 0.25);
+      samples++;
+    }
+  }
+  const ratio = covered / samples;
+  assert.ok(ratio >= 0.40 && ratio <= 0.46, `expected 40–45% macro grass patch coverage, got ${(ratio * 100).toFixed(2)}%`);
 });
 
 test('expanded world has a high snowy mountain, lower green mountain, separating valley and two waterfall drops', () => {
