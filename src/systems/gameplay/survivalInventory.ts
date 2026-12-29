@@ -4,7 +4,7 @@ export type EquipmentState = Partial<Record<Exclude<EquipmentSlot,'none'>, strin
 export type InventoryState = { stacks: ItemStack[]; equipment: EquipmentState; maxWeight: number };
 export type InventoryResult = { ok: boolean; added: number; remainder: number; reason: string };
 export function createInventory(maxWeight = 80): InventoryState {
-  return { stacks: [], equipment: {} };
+  return { stacks: [], equipment: {}, maxWeight };
 }
 export function inventoryWeight(inventory: InventoryState): number {
   return inventory.stacks.reduce((sum, stack) => sum + (getItemDefinition(stack.itemId)?.weight ?? 0) * stack.quantity, 0);
