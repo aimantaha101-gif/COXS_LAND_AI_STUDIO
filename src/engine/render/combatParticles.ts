@@ -1,0 +1,205 @@
+import * as THREE from 'three';
+import type { CombatVector3, ImpactSurfaceFamily } from '../../core/combatContracts.ts';
+import { getBulletImpactProfile } from '../../systems/combat/impactVfxProfiles.ts';
+import { getBloodVfxProfile } from '../../systems/combat/bloodVfxProfiles.ts';
+import type { CombatHitEvent, CombatVfxImpactEvent } from '../../core/combatContracts.ts';
+import { BloodWoundScheduler } from '../../systems/combat/bloodWoundScheduler.ts';
+
+type Particle = {
+  active: boolean;
+  position: THREE.Vector3;
+  velocity: THREE.Vector3;
+  age: number;
+  lifetime: number;
+  size: number;
+  color: THREE.Color;
+  gravity: number;
+};
+
+const SURFACE_COLORS: Record<ImpactSurfaceFamily, number> = {
+  flesh: 0x8e2e32, cloth: 0x7d5550, metal: 0xffb347, wood: 0x9a6a3a,
+  stone: 0x9a9a94, sand: 0xc9ad78, soil: 0x806447, water: 0x80c9e8,
+  vegetation: 0x6e9b55, glass: 0x9be6ed, concrete: 0xa5a7a8, unknown: 0xb8b8b8,
+};
+
+function normalized(v: CombatVector3): THREE.Vector3 {
+  const out = new THREE.Vector3(v.x, v.y, v.z);
+  return out.lengthSq() > 1e-8 ? out.normalize() : new THREE.Vector3(0, 1, 0);
+}
+
+/** Shared instanced particle pool for low-overhead surface impacts and restrained blood droplets. */
+export class CombatParticlePool {
+  private readonly mesh: THREE.InstancedMesh;
+  private readonly dummy = new THREE.Object3D();
+  private readonly particles: Particle[];
+  private readonly blood = new BloodWoundScheduler();
+  private cursor = 0;
+  private disposed = false;
+
+  constructor(private readonly scene: THREE.Scene, capacity = 240) {
+    const geometry = new THREE.SphereGeometry(0.035, 5, 4);
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false,
+    });
+    this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    this.mesh.frustumCulled = false;
+    this.mesh.count = capacity;
+    this.particles = Array.from({ length: capacity }, () => ({
+      active: false,
+      position: new THREE.Vector3(),
+      velocity: new THREE.Vector3(),
+      age: 0,
+      lifetime: 0.1,
+      size: 0,
+      color: new THREE.Color(0xffffff),
+      gravity: 0,
+    }));
+    for (let i = 0; i < capacity; i++) {
+      this.dummy.position.set(0, -10000, 0);
+      this.dummy.scale.setScalar(0);
+      this.dummy.updateMatrix();
+      this.mesh.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    scene.add(this.mesh);
+  }
+
+  spawnImpact(event: CombatVfxImpactEvent): void {
+    const profile = getBulletImpactProfile(event.materialFamily);
+    this.spawnBurst(
+      event.position,
+      event.normal,
+      profile.particleBudget,
+      profile.lifetimeSeconds,
+      SURFACE_COLORS[event.materialFamily],
+      event.materialFamily === 'metal' || event.materialFamily === 'glass' ? 3.2 : 1.8,
+      event.materialFamily === 'water' ? 1.15 : 0.82,
+      event.materialFamily === 'water' ? 2.2 : 5.5,
+      0.78,
+    );
+  }
+
+  spawnBloodHit(event: CombatHitEvent): void {
+    if (event.damageApplied <= 0) return;
+    const profile = getBloodVfxProfile(event.bodyPart, event.damageApplied, event.lethal);
+    this.spawnBurst(
+      event.hitPoint,
+      event.incomingDirection,
+      profile.burstParticles,
+      0.58,
+      0x8e111c,
+      profile.spraySpeed,
+      profile.dropletScale * 0.72,
+      5.2,
+      profile.sprayConeRadians,
+    );
+  }
+
+  update(dtSeconds: number, simTime: number, targetPositions: ReadonlyMap<string, CombatVector3>): void {
+    if (this.disposed) return;
+    const dt = Math.min(Math.max(dtSeconds, 0), 0.1);
+    const drips = this.blood.update(dt, targetPositions);
+    for (const drip of drips) {
+      this.spawnParticle(
+        new THREE.Vector3(drip.position.x, drip.position.y, drip.position.z),
+        new THREE.Vector3(drip.velocity.x, drip.velocity.y, drip.velocity.z),
+        drip.lifetimeSeconds,
+        0x8e111c,
+        0.026 * drip.scale,
+        5.2,
+      );
+    }
+
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      if (!p.active) {
+        this.dummy.position.set(0, -10000, 0);
+        this.dummy.scale.setScalar(0);
+      } else {
+        p.age += dt;
+        if (p.age >= p.lifetime) {
+          p.active = false;
+          this.dummy.position.set(0, -10000, 0);
+          this.dummy.scale.setScalar(0);
+        } else {
+          p.velocity.y -= p.gravity * dt;
+          p.velocity.multiplyScalar(Math.max(0, 1 - dt * 1.25));
+          p.position.addScaledVector(p.velocity, dt);
+          const fade = 1 - p.age / p.lifetime;
+          this.dummy.position.copy(p.position);
+          this.dummy.scale.setScalar(p.size * Math.max(0.08, fade));
+          p.color.multiplyScalar(0.999);
+          this.mesh.setColorAt(i, p.color);
+        }
+      }
+      this.dummy.updateMatrix();
+      this.mesh.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+
+  startBloodWound(event: CombatHitEvent, targetPosition: CombatVector3, simTime: number): void {
+    const plan = this.blood.startHit({ hit: event, targetPosition, startedAtSeconds: simTime });
+    if (!plan) return;
+  }
+
+  removeTarget(targetId: string): void {
+    this.blood.removeTarget(targetId);
+  }
+
+  clear(): void {
+    this.blood.clear();
+    for (const p of this.particles) p.active = false;
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.clear();
+    this.scene.remove(this.mesh);
+    this.mesh.geometry.dispose();
+    const materials = Array.isArray(this.mesh.material) ? this.mesh.material : [this.mesh.material];
+    for (const material of materials) material.dispose();
+  }
+
+  private spawnBurst(
+    point: CombatVector3,
+    axis: CombatVector3,
+    count: number,
+    lifetime: number,
+    color: number,
+    speed: number,
+    size: number,
+    gravity: number,
+    coneRadians: number,
+  ): void {
+    const direction = normalized(axis);
+    const tangent = new THREE.Vector3().crossVectors(direction, Math.abs(direction.y) < 0.88 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
+    const bitangent = new THREE.Vector3().crossVectors(direction, tangent).normalize();
+    for (let i = 0; i < count; i++) {
+      const angle = i * 2.399963229728653;
+      const radial = Math.sqrt((i + 0.5) / Math.max(1, count));
+      const spread = Math.tan(coneRadians) * radial;
+      const velocity = direction.clone()
+        .addScaledVector(tangent, Math.cos(angle) * spread)
+        .addScaledVector(bitangent, Math.sin(angle) * spread)
+        .normalize()
+        .multiplyScalar(speed * (0.68 + ((i * 37) % 29) / 48));
+      this.spawnParticle(new THREE.Vector3(point.x, point.y, point.z), velocity, lifetime, color, size, gravity);
+    }
+  }
+
+  private spawnParticle(position: THREE.Vector3, velocity: THREE.Vector3, lifetime: number, color: number, size: number, gravity: number): void {
+    const p = this.particles[this.cursor];
+    this.cursor = (this.cursor + 1) % this.particles.length;
+    p.active = true;
+    p.position.copy(position);
+    p.velocity.copy(velocity);
+    p.age = 0;
+    p.lifetime = Math.max(0.08, lifetime);
+    p.size = Math.max(0.006, size);
+    p.color.setHex(color);
+    p.gravity = gravity;
+  }
+}
