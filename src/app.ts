@@ -23,7 +23,7 @@ import { getEssentialAudioAssets, getPresentAudioUrl } from './data/audioAssetMa
 import { findWeapon } from './systems/gameplay/weaponCatalog.ts';
 import { getWeaponHandlingProfile } from './systems/gameplay/weaponHandlingProfiles.ts';
 import { createCombatHitEvent } from './systems/combat/combatEventFactory.ts';
-import { calculateCombatHitDamage, isHitscanObstructed, resolveHitscanTarget } from './systems/combat/combatResolver.ts';
+import { calculateCombatHitDamage, isHitscanObstructed, resolveHitscanOccluder, resolveHitscanTarget } from './systems/combat/combatResolver.ts';
 import { resolveHitReactionProfile } from './systems/combat/hitReactionProfiles.ts';
 import { PlayerSystem } from './systems/player/playerSystem.ts';
 import { TeamSurvivalSystem } from './systems/teamwar/teamSurvivalSystem.ts';
@@ -654,6 +654,8 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
             y: -Math.sin(cameraPitch),
             z: -Math.cos(cameraYaw) * cosPitch,
           };
+          const activeCollisionBoxes = world.getActiveCollisionBoxes();
+          const obstruction = resolveHitscanOccluder(origin, direction, def.rangeMeters, activeCollisionBoxes);
           const hit = resolveHitscanTarget(
             origin,
             direction,
@@ -664,8 +666,23 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
               yaw: guard.yaw,
             })),
           );
-          if (hit && world.hasLineOfSight(origin, hit.hitPoint) &&
-              !isHitscanObstructed(origin, hit.hitPoint, world.getActiveCollisionBoxes())) {
+          const attackKind = def.weaponClass === 'closeRange' && def.magazineSize === 0 ? 'melee' : 'bullet';
+          if (obstruction && (!hit || obstruction.distanceMeters < hit.distanceMeters)) {
+            game.events.emit('combat:vfx-impact', {
+              schemaVersion: 1,
+              eventId: game.ids.create('combat-impact'),
+              sequence: combatSequence++,
+              matchId: world.seed,
+              occurredAtMs: Date.now(),
+              targetId: null,
+              attackKind,
+              position: obstruction.hitPoint,
+              normal: obstruction.normal,
+              surfaceId: obstruction.id,
+              materialFamily: obstruction.materialFamily,
+            });
+          } else if (hit && world.hasLineOfSight(origin, hit.hitPoint) &&
+              !isHitscanObstructed(origin, hit.hitPoint, activeCollisionBoxes)) {
             const target = guards.find((guard) => guard.id === hit.target.id);
             if (target?.alive) {
               const healthBefore = target.hp;
@@ -675,7 +692,6 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
               const lethal = target.hp <= 0;
               if (lethal) target.alive = false;
 
-              const attackKind = def.weaponClass === 'closeRange' && def.magazineSize === 0 ? 'melee' : 'bullet';
               const hitEvent = createCombatHitEvent({
                 eventId: game.ids.create('combat-hit'),
                 sequence: combatSequence++,
