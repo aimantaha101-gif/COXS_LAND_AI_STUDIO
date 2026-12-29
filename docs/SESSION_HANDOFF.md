@@ -180,3 +180,17 @@ Check GitHub Actions for the latest push. Workflow lookup returned no runs, so d
 5. Weapon-specific ADS/recoil recovery/fire-mode/handling integration.
 6. Final licensed/original weapon meshes, PBR textures, animation clips, audio files and mobile LODs.
 7. Preview and physical Android verification.
+
+
+## Weapon handling + obstruction update (2026-12-29)
+
+- `src/app.ts` now applies weapon-specific ADS FOV from `weaponHandlingProfiles.ts` when Scope is pressed. Scope no longer writes a fixed 1.28 zoom into saved camera settings.
+- Per-shot camera kick and exponential recovery use the active weapon's recoil profile. Weapon switching while ADS refreshes the ADS target.
+- `src/systems/combat/combatResolver.ts` now includes solid-world AABB obstruction testing; the app combines it with terrain line-of-sight so shots cannot pass through registered structures.
+- Regression tests include AABB obstruction.
+
+### Verification warning
+GitHub Actions workflow-run lookup and commit status returned empty results for the latest commits. No CI pass is established. Run typecheck, unit tests and production build in the actual project environment before further integration.
+
+### Still outstanding
+Weapon mesh swapping and hand IK; authored animation clips; true optic/reticle visuals; continuous hold-to-fire for automatic/burst modes; weapon pickup/drop/ammo loot; hit-reaction/VFX/death consumers; licensed/original weapon models and PBR textures; real audio assets; player/animal target collision and multiplayer authority.
