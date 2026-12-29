@@ -350,7 +350,8 @@ export function getWaterfallCascadeProfile(world: IslandWorld): {
   const wf = MOUNTAIN_LANDMARK_LAYOUT.waterfall;
   const sourceY = world.terrainHeightAt(wf.sourceX, wf.z) + 1.15;
   const intermediateY = Math.max(world.terrainHeightAt(wf.midX, wf.z) + 0.55, sourceY - 11.5);
-  const lowerY = Math.max(world.terrainHeightAt(wf.lowerX, wf.z) + 0.48, intermediateY - 10.5);
+  // The lower receiving pool must sit on its sampled rock basin; the lower fall may be taller than the upper fall.
+  const lowerY = world.terrainHeightAt(wf.lowerX, wf.z) + 0.48;
   return { sourceY, intermediateY, lowerY };
 }
 
