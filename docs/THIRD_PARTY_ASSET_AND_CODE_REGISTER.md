@@ -117,3 +117,129 @@ For every proposed third-party item:
 - Prefer offline assets bundled locally; no runtime dependency on a third-party download service.
 - Keep COX'S LAND's realistic visual identity. Stylized resources may be used only if deliberately approved for a specific UI or stylized area.
 - Profile Android performance after each meaningful asset batch.
+
+
+---
+
+## 8. Expanded developer resource catalogue — reviewed 2026-12-29
+
+The following **11 additional source entries** were researched and added on 2026-12-29. These are source/library registrations, not claims that their binary files have already been downloaded into the game.
+
+### A. Additional environment, model and animation assets
+
+#### Kenney — free individual packs / optional paid mega-bundle
+- Main library: https://kenney.nl/assets
+- All-in-1 collection: https://kenney.itch.io/kenney-game-assets
+- The individual Kenney asset packs are generally released under CC0; check the specific pack page/readme.
+- The All-in-1 collection advertises 60,000+ assets but is a paid bundle (currently listed at USD 19.99). Do not treat the mega-bundle as free or purchase it without separate approval. Some individual packs can be obtained free.
+- Strong uses: UI icons, inventory props, vehicles/props, environment prototypes, sound/UI placeholders. The clean stylized art direction means most assets should not be dropped into realistic world scenes unchanged.
+- Licence/source: https://kenney.nl/support
+
+#### Quaternius — environment, vegetation, props, characters and animations
+- Library: https://quaternius.com/
+- Current licence: https://quaternius.com/license
+- FAQ: https://quaternius.com/faq
+- Quaternius packs may be CC0 or use the Quaternius Asset License (QAL v1.0, updated 2026-08-28). Both allow commercial game use and modification without attribution, but QAL prohibits redistributing the asset itself as a standalone asset/pack. Check each pack's included licence file.
+- The creator lists 70+ packs and 2,500+ models. Useful for rapid prototypes and selected props/animations; many packs are low-poly/stylized, so visual-match testing is mandatory before using in realistic COX'S LAND.
+- Never republish the raw pack or make a standalone asset download inside our game.
+
+#### CGBookcase — additional CC0 PBR texture source
+- Library: https://www.cgbookcase.com/
+- Creator's licence statement: https://www.dorianzgraggen.com/projects/cgbookcase/
+- CC0 is stated by the creator for the texture library, including commercial use. Recheck the selected texture's page and keep its source metadata.
+- Useful for supplementary stone, concrete, soil, wood, tile and surface-detail maps. Treat it as a secondary source after Poly Haven and ambientCG.
+
+#### Sketchfab downloadable model catalogue
+- Free model discovery: https://sketchfab.com/features/free-3d-models
+- Every model has its own licence. Filter for downloadable assets and inspect the actual model page. Prefer CC0; CC-BY may be used only with the creator attribution preserved; do not use NC/ND assets in the shipped game without explicit permission.
+- The page also points to Fab's paid royalty-free marketplace; paid and free licences are not interchangeable.
+- Strong uses: scanned rocks, trees, buildings, vehicles, animals and cultural props. Inspect polygon count, UVs, PBR maps, rig, file format and commercial rights individually.
+
+#### Adobe Mixamo — character rigging and humanoid animations
+- Official FAQ: https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html
+- Adobe says Mixamo characters and animations can be used royalty-free in personal, commercial and non-profit projects, including video games, subject to Adobe's terms.
+- Useful for prototyping humanoid locomotion, combat and interaction animation. It does not solve animal-specific locomotion; horse, deer, tiger and bird animation must be sourced or authored separately.
+- Check current Adobe terms before each production import; retain exported files and the source/terms snapshot. Do not assume the Mixamo service or every third-party character upload has identical rights.
+
+### B. Additional developer code and runtime libraries
+
+#### Rapier — 2D/3D physics engine
+- Documentation: https://www.rapier.rs/docs/
+- Repository: https://github.com/dimforge/rapier.js
+- Licence: Apache-2.0.
+- Features include rigid-body physics, collision detection, joints, forces, sensors and JavaScript/TypeScript bindings. Potential uses: vehicle physics, dropped items, throwable objects, collision queries and ragdoll experiments.
+- Do not replace the current physics/gameplay layer wholesale. Benchmark wasm size, startup, memory and mobile CPU cost; compare with existing systems and integrate only for a demonstrated need.
+
+#### three-mesh-bvh — accelerated mesh queries
+- Repository: https://github.com/gkjohnson/three-mesh-bvh
+- Licence: MIT.
+- Accelerates raycasting and spatial queries on dense Three.js meshes. Potential uses: terrain interaction, accurate hitscan/interaction queries and complex static geometry.
+- It is not a renderer or a general physics engine. Use selectively; avoid building BVHs for every tiny object.
+
+#### meshoptimizer — mesh and geometry optimization
+- Repository: https://github.com/zeux/meshoptimizer
+- Licence: MIT.
+- Optimizes vertex/index cache and overdraw order, supports mesh simplification and compression workflows. Potential uses: offline GLB asset optimization and LOD generation.
+- It is primarily a C/C++ library with tooling and language bindings; do not add a native runtime dependency to the mobile web app merely to optimize assets. Prefer an offline build pipeline.
+
+#### glTF Transform — glTF/GLB processing pipeline
+- Website/docs: https://gltf-transform.dev/
+- Repository: https://github.com/donmccurdy/glTF-Transform
+- Licence: MIT.
+- Useful for pruning unused resources, resizing/compressing textures, quantization, mesh optimization, instancing and validating GLB assets before import.
+- Best fit is an offline asset-preparation tool. Preserve source masters and compare visual quality after every compression/quantization step.
+
+#### Howler.js — browser audio playback library
+- Repository: https://github.com/goldfire/howler.js
+- Licence: MIT.
+- Supports multiple web audio formats, sprite-based audio and playback controls. Potential uses: one-shot effects, UI feedback and ambience playback.
+- COX'S LAND already has an audio system; inspect current implementation first. Do not add a second audio engine unless it solves a measured limitation. Use mobile browser audio unlock/autoplay rules correctly.
+
+#### Basis Universal / KTX2 — GPU texture compression
+- Basis Universal repository: https://github.com/BinomialLLC/basis_universal
+- KTX Software repository: https://github.com/KhronosGroup/KTX-Software
+- Basis Universal reference encoder/transcoder uses Apache-2.0 with third-party components carrying their own licences; inspect the repository's LICENSES/NOTICE before redistributing modified tools.
+- Potential use: compress PBR textures into KTX2/Basis Universal for GPU-supported transcode targets, reducing download/storage and texture memory versus shipping large PNG/JPEG maps.
+- Check the target device's supported GPU formats and current Three.js KTX2Loader/transcoder setup. Do not assume ASTC is available on every low-end Android device; retain supported fallback formats and profile real devices.
+
+### C. Standards and sample validation resources
+
+#### Khronos glTF Sample Assets — per-model licence
+- Catalogue: https://github.khronos.org/glTF-Assets/
+- Every model has its own licence metadata. Use the catalogue primarily to validate GLB loading, PBR material support, animation, instancing, meshopt, KTX and other glTF extensions. Only ship a sample after checking its individual licence.
+- This source was already registered above; this section expands its developer testing role and does not count it as a new source entry.
+
+#### OpenGameArt — conditional discovery source, not blanket-approved
+- Website: https://opengameart.org/
+- Assets have different licences and creator conditions. Only use an individual asset after verifying its own licence and attribution requirements. Exclude non-commercial assets from a commercial/monetized release unless separate permission is obtained.
+- Useful for searching for audio, sprites, textures, UI and occasional 3D props. It is not counted among the 11 new approved/registered sources because licence consistency is per-item and must be checked first.
+
+## 9. Resource selection scorecard
+
+| Source | Main use | Licence confidence | Art/technical fit | Decision |
+| --- | --- | --- | --- | --- |
+| Poly Haven | Photoreal PBR/HDRI/3D | High: CC0 site-wide | High for realistic environment | First-choice |
+| ambientCG | PBR materials | High: CC0 | High | First-choice |
+| CGBookcase | PBR materials | High: creator CC0 statement | High | Secondary |
+| Quaternius | Models/rigged animation | High when pack licence file checked | Mixed; often stylized | Selective |
+| Sketchfab | Scanned 3D models | Per-model | Potentially high | Per-item approval |
+| Kenney | UI/props/audio | Per-pack; many CC0 | Often stylized | UI/prototype first |
+| Mixamo | Humanoid animations | Adobe's stated game-use rights | Humanoid only | Animation prototype |
+| Sonniss | Professional SFX | High: current GDC bundle licence | High | Audio priority |
+| Rapier | Physics | High: Apache-2.0 | Requires integration benchmark | Evaluate only if needed |
+| three-mesh-bvh | Mesh queries | High: MIT | High for targeted spatial queries | Evaluate |
+| meshoptimizer | Offline geometry optimization | High: MIT | High | Tool-pipeline candidate |
+| glTF Transform | Offline GLB optimization | High: MIT | High | Tool-pipeline candidate |
+| Howler.js | Audio playback | High: MIT | Existing audio system overlap | Audit before adding |
+| Basis Universal/KTX2 | Texture compression | High with component notices | High for mobile asset pipeline | Evaluate |
+| OpenGameArt | Mixed assets | Per-item | Mixed | Watch-list only |
+
+## 10. Daily acquisition accounting
+
+See `docs/RESOURCE_ACQUISITION_LEDGER.md` for the dated cumulative count and exact distinction between:
+- source/library entries researched and saved as developer references;
+- code repositories recorded for possible adaptation;
+- binary assets actually downloaded into the repository;
+- assets integrated into the runtime.
+
+Never count a link, licence note or sample catalogue as an imported game asset. Never count an imported binary as integrated until the runtime uses it and validation passes.
