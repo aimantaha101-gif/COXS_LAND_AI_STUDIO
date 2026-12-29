@@ -891,7 +891,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
         }
       }
       gameplay.performContextAction();
-      renderer.setWorldLootBoxes(gameplay.worldLootBoxes);
+      renderer.setWorldLootBoxes(gameplay.worldLootBoxes.map((box) => ({ ...box, y: world.terrainHeightAt(box.x, box.z) })));
       const vehicleAnchor = gameplay.consumeVehiclePlayerAnchor();
       if (vehicleAnchor && localPlayerRef) {
         localPlayerRef.position.x = vehicleAnchor.x;
