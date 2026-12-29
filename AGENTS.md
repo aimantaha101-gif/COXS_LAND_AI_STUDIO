@@ -250,3 +250,15 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Layer reactions additively over locomotion and ADS; call stride/locomotion pose first, then hit reaction. Death/ragdoll has higher priority and must not be overwritten by a hit flinch.
 - Rig profile data is not a finished animation clip. Verify actual runtime player, enemy and bot rigs before claiming visual completion.
 - Preserve reaction timing, cleanup and pooling within mobile performance budgets; no graphic gore.
+
+
+## Approved equipment progression and medical balance (2026-12-29)
+- Helmet progression is capped at exactly Level 1, Level 2 and Level 3. Never introduce Level 4 or a higher-numbered helmet unless the owner explicitly changes this rule.
+- Preserve the approved Level 3 helmet silhouette from the game-lobby concept, including its compact crown-mounted camera/sensor accessory. This is the signature top-tier helmet; do not redesign it into a different variant.
+- Medical items are separate loot: a detailed glass Antidote Bottle and a recognizable Syringe Injection prop.
+- A standalone Syringe restores 25 HP points (25% of the 100-point health scale) and does not directly restore EP.
+- A standalone Antidote Bottle restores 40 EP points.
+- Super Medi consumes one Syringe and one Antidote Bottle, then fully restores HP and EP to 100. For example, EP 1 becomes EP 100.
+- Medical items cannot revive a player whose HP is 0; teammate revive is a separate interaction.
+- Preserve these values consistently across authoritative gameplay, UI, tests and documentation unless the owner explicitly changes them.
+- The five equipment tasks are: (1) 10m ground-anchored Deployable Shield with 50 durability/front-arc blocking, (2) Vest L1-L3 protection/durability, (3) Helmet L1-L3 head protection/durability, (4) functional held/used Knife, and (5) fictional throwable Bomb gameplay. A rendered prop alone does not complete any gameplay task.
