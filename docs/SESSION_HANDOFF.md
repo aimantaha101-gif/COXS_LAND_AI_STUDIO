@@ -363,3 +363,14 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Preserve the small distant islet. Do not create duplicate overlapping islands if the current 90m offshore landform is the intended large island; enlarge/reposition it and add the proper bridge.
 - Keep all work on `feature/survival-item-systems-2026-12-29`; do not merge to main or combat branches without explicit approval.
 - Completion still requires typecheck, tests, build, CI, Google AI Studio Preview inspection and target Android/headphone testing. Do not report visual completion from code/docs alone.
+
+
+## 2026-12-29 — First 22 environment corrections implementation handoff
+- Work is isolated on `feature/environment-first-22-2026-12-29`, based on `feature/survival-item-systems-2026-12-29`. Do not merge.
+- Read `docs/ENVIRONMENT_FIRST_22_IMPLEMENTATION_REPORT.md` for exact implemented scope, changed files, CI evidence and limitations.
+- Current code includes 520m main-island radius, larger terrain plane, relocated offshore islets, two distinct mountain masses, a broad large-mountain plateau, a smaller green summit bench, lower separating valley, two procedural temples, snow patches, spring rocks, visible cliff backdrop, two distinct waterfall sheets, intermediate/plunge pools and a surface-water runout ribbon.
+- CI run `52476173026` type-check passed but the unit-test step failed two stale coordinate assertions (deep-sea fishing point and swim-test start). Both test points were updated afterward; latest branch head has not yet been re-run by CI.
+- Do not claim the current tests/build are passing. Latest corrected full CI and production build remain unverified.
+- No live Google AI Studio Preview or Android visual/performance validation has occurred. Temple collision/navigation and a fully carved waterfall stream channel remain outstanding.
+- Draft review PR: https://github.com/aimantaha101-gif/COXS_LAND_AI_STUDIO/pull/1. It is not merged.
+- Preserve the GLOBAL ULTRA-DETAIL STANDARD in `AGENTS.md` for all future work.
