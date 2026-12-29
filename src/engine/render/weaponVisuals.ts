@@ -6,16 +6,12 @@ export type WeaponVisual = THREE.Group & {
     weaponId: string;
     assetStatus: 'procedural-fallback';
     updatePose: (dtSeconds: number, state: 'idle' | 'fire' | 'reload') => void;
+    setMuzzleFlash: (visible: boolean) => void;
   };
 };
 
 const mat = (color: number, metalness = 0, roughness = 0.62) =>
   new THREE.MeshStandardMaterial({ color, metalness, roughness });
-const dark = mat(0x202629, 0.35, 0.48);
-const steel = mat(0x626d70, 0.82, 0.32);
-const polymer = mat(0x303a35, 0.08, 0.76);
-const wood = mat(0x62452f, 0.02, 0.84);
-const sight = mat(0x111819, 0.2, 0.24);
 
 function part(root: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, p: [number, number, number], r?: [number, number, number]): THREE.Mesh {
   const mesh = new THREE.Mesh(geometry, material);
@@ -29,6 +25,11 @@ function part(root: THREE.Group, geometry: THREE.BufferGeometry, material: THREE
 
 /** Lightweight class-silhouette firearm proxy. Replace with authored GLB assets without changing its API. */
 export function createWeaponVisual(def: WeaponDef): WeaponVisual {
+  const dark = mat(0x202629, 0.35, 0.48);
+  const steel = mat(0x626d70, 0.82, 0.32);
+  const polymer = mat(0x303a35, 0.08, 0.76);
+  const wood = mat(0x62452f, 0.02, 0.84);
+  const sight = mat(0x111819, 0.2, 0.24);
   const root = new THREE.Group() as WeaponVisual;
   root.name = `COXSLAND_Weapon_${def.id}`;
   const scale = def.weaponClass === 'pistol' ? 0.68 : def.weaponClass === 'sniper' ? 1.28 : def.weaponClass === 'shotgun' ? 1.16 : def.weaponClass === 'support' ? 1.34 : 1;
@@ -62,16 +63,20 @@ export function createWeaponVisual(def: WeaponDef): WeaponVisual {
   }
 
   const movingBolt = part(root, new THREE.BoxGeometry(0.035, 0.018, 0.11), steel, [0, 0.052, -0.04]);
+  const muzzleFlash = part(root, new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd166 }), [0, 0.012, -(bodyLength * 0.5 + barrelLength + 0.035)]);
+  muzzleFlash.visible = false;
   const originalBoltZ = movingBolt.position.z;
   let recoil = 0;
   let reload = 0;
   root.userData.weaponId = def.id;
   root.userData.assetStatus = 'procedural-fallback';
+  root.userData.setMuzzleFlash = (visible) => { muzzleFlash.visible = visible; };
   root.userData.updatePose = (dtSeconds, state) => {
     const dt = Math.max(0, Math.min(dtSeconds, 0.1));
     recoil = Math.max(0, recoil - dt * 5.5);
     reload = Math.max(0, reload - dt * 1.8);
     if (state === 'fire') recoil = 1;
+    muzzleFlash.visible = state === 'fire';
     if (state === 'reload') reload = 1;
     root.position.y = -recoil * 0.018 - reload * 0.035;
     root.rotation.x = recoil * 0.07 + reload * 0.22;

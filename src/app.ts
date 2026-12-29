@@ -11,6 +11,7 @@ import { createRenderer } from './engine/render/renderer.ts';
 import type { GuardVisualState } from './engine/render/islandScene.ts';
 import { watchLifecycle } from './platform/lifecycle.ts';
 import { GameplayManager } from './systems/gameplay/gameplayManager.ts';
+import { equipItem } from './systems/gameplay/survivalInventory.ts';
 import { formatMatchTime, type DayPhase } from './systems/match/matchClock.ts';
 import type { MatchOutcome, TeamStandingInput } from './systems/match/teamVictory.ts';
 import {
@@ -150,6 +151,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
   renderer.setCameraSettings(initialSettings.camera);
   renderer.setCharacterAppearance(initialSettings.character);
   renderer.setPlayerWeapon(gameplay.getActiveWeapon()?.state.defId ?? null);
+  renderer.setWorldWeaponDrops(gameplay.worldWeaponDrops);
   let cameraSettings = { ...initialSettings.camera };
   let aimActive = false;
   let recoilYaw = 0;
@@ -843,6 +845,20 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       }
     },
     contextAction(): void {
+      if (localPlayerRef) {
+        const nearbyDrop = gameplay.worldWeaponDrops
+          .filter((drop) => !drop.collected)
+          .map((drop) => ({ drop, distance: Math.hypot(drop.position.x - localPlayerRef!.position.x, drop.position.z - localPlayerRef!.position.z) }))
+          .filter((entry) => entry.distance <= 2.8)
+          .sort((left, right) => left.distance - right.distance)[0]?.drop;
+        if (nearbyDrop && gameplay.pickupWeaponDrop(nearbyDrop)) {
+          renderer.setWorldWeaponDrops(gameplay.worldWeaponDrops);
+          renderer.setPlayerWeapon(gameplay.getActiveWeapon()?.state.defId ?? null);
+          audio.playEvent('interact.loot', { allowSynthFallback: true });
+          pushHud(false);
+          return;
+        }
+      }
       gameplay.performContextAction();
       const vehicleAnchor = gameplay.consumeVehiclePlayerAnchor();
       if (vehicleAnchor && localPlayerRef) {
@@ -853,6 +869,22 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       renderer.setVehicleStates(gameplay.getVehicleVisualStates());
       audio.playEvent('interact.loot', { allowSynthFallback: true });
       pushHud(false);
+    },
+    dropWeapon(): void {
+      if (!localPlayerRef) return;
+      const drop = gameplay.dropActiveWeapon({ x: localPlayerRef.position.x, y: localPlayerRef.position.y, z: localPlayerRef.position.z });
+      if (!drop) return;
+      renderer.setWorldWeaponDrops(gameplay.worldWeaponDrops);
+      renderer.setPlayerWeapon(gameplay.getActiveWeapon()?.state.defId ?? null);
+      audio.playEvent('interact.loot', { allowSynthFallback: true });
+      pushHud(false);
+    },
+    equipHelmet(level: 1 | 2 | 3): boolean {
+      const result = equipItem(gameplay.inventory, `helmet.level${level}`);
+      if (!result.ok) return false;
+      renderer.setPlayerHelmet(level);
+      pushHud(false);
+      return true;
     },
     setAim(active: boolean): void {
       aimActive = active;

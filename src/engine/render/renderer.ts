@@ -22,6 +22,8 @@ import type { CombatDeathEvent, CombatHitEvent, CombatVfxImpactEvent, CombatVect
 import { CombatParticlePool } from './combatParticles.ts';
 import { getMinimumHdRenderSize } from './displayResolution.ts';
 import { attachHelmetToHead, attachWeaponToHand, type EquipmentAttachment } from './humanoidEquipment.ts';
+import { createWeaponVisual, disposeWeaponVisual } from './weaponVisuals.ts';
+import type { WorldWeaponDrop } from '../../systems/gameplay/weaponLootSystem.ts';
 
 export const modelLoader: AssetLoader = {
   load: async (url) => (await new GLTFLoader().loadAsync(url)).scene,
@@ -134,6 +136,7 @@ export function createRenderer(
   let helmetAttachment: EquipmentAttachment | null = null;
   let weaponAttachment: EquipmentAttachment | null = null;
   let weaponActionSeconds = 0;
+  const worldWeaponVisuals = new Map<string, THREE.Group>();
 
   let profile = quality;
   let lost = false;
@@ -235,6 +238,25 @@ export function createRenderer(
       }
     },
     setWeaponReloadPose(): void { weaponActionSeconds = 0.62; },
+    setWorldWeaponDrops(drops: readonly WorldWeaponDrop[]): void {
+      const activeIds = new Set(drops.filter((drop) => !drop.collected).map((drop) => drop.id));
+      for (const [id, visual] of worldWeaponVisuals) {
+        if (!activeIds.has(id)) { scene.remove(visual); disposeWeaponVisual(visual); worldWeaponVisuals.delete(id); }
+      }
+      for (const drop of drops) {
+        if (drop.collected) continue;
+        let visual = worldWeaponVisuals.get(drop.id);
+        if (!visual) {
+          const def = findWeapon(drop.state.defId);
+          if (!def || def.magazineSize <= 0) continue;
+          visual = createWeaponVisual(def);
+          visual.name = `WorldDrop_${drop.id}`;
+          worldWeaponVisuals.set(drop.id, visual);
+          scene.add(visual);
+        }
+        visual.position.set(drop.position.x, drop.position.y + 0.12, drop.position.z);
+      }
+    },
     setPlayerHitReaction(profile: HitReactionProfile | null): void {
       if (playerDeath) return;
       playerHitReaction = profile;
@@ -424,6 +446,8 @@ export function createRenderer(
       combatParticles.dispose();
       weaponAttachment?.dispose();
       helmetAttachment?.dispose();
+      for (const visual of worldWeaponVisuals.values()) disposeWeaponVisual(visual);
+      worldWeaponVisuals.clear();
       playerRig.dispose();
       envRT?.dispose();
       roomEnv?.dispose();
