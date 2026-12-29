@@ -20,6 +20,8 @@ export type WindUniforms = {
   uWindTime: { value: number };
   uWindPower: { value: number };
   uFoliageWetness: { value: number };
+  uPlayerXZ: { value: THREE.Vector2 };
+  uPlayerStrength: { value: number };
 };
 
 export function createWindUniforms(): WindUniforms {
@@ -27,6 +29,8 @@ export function createWindUniforms(): WindUniforms {
     uWindTime: { value: 0 },
     uWindPower: { value: 0.5 },
     uFoliageWetness: { value: 0 },
+    uPlayerXZ: { value: new THREE.Vector2(100000, 100000) },
+    uPlayerStrength: { value: 0 },
   };
 }
 
@@ -37,7 +41,7 @@ export function createWindUniforms(): WindUniforms {
 export function applyWindSway(
   material: THREE.MeshStandardMaterial,
   wind: WindUniforms,
-  opts: { heightRef: number; amplitude: number; speed: number; key: string },
+  opts: { heightRef: number; amplitude: number; speed: number; key: string; playerInteraction?: boolean },
 ): THREE.MeshStandardMaterial {
   material.customProgramCacheKey = () => opts.key;
   material.onBeforeCompile = (shader) => {
@@ -47,6 +51,8 @@ export function applyWindSway(
     shader.uniforms.uWindAmp = { value: opts.amplitude };
     shader.uniforms.uWindSpeed = { value: opts.speed };
     shader.uniforms.uFoliageWetness = wind.uFoliageWetness;
+    shader.uniforms.uPlayerXZ = wind.uPlayerXZ;
+    shader.uniforms.uPlayerStrength = wind.uPlayerStrength;
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -57,6 +63,8 @@ export function applyWindSway(
          uniform float uWindHRef;
          uniform float uWindAmp;
          uniform float uWindSpeed;
+         uniform vec2 uPlayerXZ;
+         uniform float uPlayerStrength;
          varying vec3 vWindWorldPos;`,
       )
       .replace(
@@ -74,6 +82,14 @@ export function applyWindSway(
                       + 0.42 * sin(uWindTime * (uWindSpeed * 1.93) + phase * 1.7);
            transformed.x += gust * bend * uWindAmp * (0.45 + uWindPower * 0.9);
            transformed.z += cos(uWindTime * (uWindSpeed * 0.87) + phase * 1.3) * bend * uWindAmp * 0.55 * (0.45 + uWindPower * 0.9);
+
+           #if 1
+             vec2 playerDelta = wSeed.xz - uPlayerXZ;
+             float playerDistance = length(playerDelta);
+             float playerFalloff = 1.0 - smoothstep(0.22, 1.35, playerDistance);
+             vec2 pushDir = playerDelta / max(0.001, playerDistance);
+             transformed.xz += pushDir * playerFalloff * uPlayerStrength * bend * 0.48;
+           #endif
          }`,
       )
       .replace(
