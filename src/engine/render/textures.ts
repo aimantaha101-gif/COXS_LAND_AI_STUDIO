@@ -190,6 +190,65 @@ export function createPalmBarkTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** Procedural tropical hardwood bark with longitudinal grain, scars and subtle lichen mottling. */
+export function createTropicalBarkTexture(): THREE.CanvasTexture {
+  const width = 256;
+  const height = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const base = ctx.createLinearGradient(0, 0, width, 0);
+    base.addColorStop(0, '#493a2d');
+    base.addColorStop(0.22, '#786047');
+    base.addColorStop(0.5, '#604a36');
+    base.addColorStop(0.78, '#85694d');
+    base.addColorStop(1, '#4e3d2d');
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, width, height);
+    for (let i = 0; i < 190; i++) {
+      const x = hash2(i, 2.7) * width;
+      const drift = (hash2(i, 8.1) - 0.5) * 18;
+      const lineWidth = 0.5 + hash2(i, 4.2) * 3.2;
+      ctx.strokeStyle = i % 3 === 0 ? 'rgba(35,25,17,0.34)' : 'rgba(190,153,108,0.18)';
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.bezierCurveTo(x + drift, height * 0.32, x - drift * 0.6, height * 0.68, x + drift * 0.35, height);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 24; i++) {
+      const x = hash2(i, 11.3) * width;
+      const y = hash2(i, 15.7) * height;
+      const rx = 2.5 + hash2(i, 21.2) * 5.5;
+      const ry = 5 + hash2(i, 24.4) * 12;
+      ctx.fillStyle = 'rgba(37,27,18,0.28)';
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, (hash2(i, 30) - 0.5) * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(177,143,103,0.22)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(x - 1, y - 2, rx * 0.7, ry * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    for (let i = 0; i < 2200; i++) {
+      const x = hash2(i, 42.1) * width;
+      const y = hash2(i, 47.9) * height;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(205,174,132,0.13)' : 'rgba(22,18,14,0.15)';
+      ctx.fillRect(x, y, 1 + hash2(i, 51) * 2, 1 + hash2(i, 54) * 4);
+    }
+    // Sparse moss/lichen flecks; keep them subtle so the bark does not read as painted camouflage.
+    for (let i = 0; i < 70; i++) {
+      const x = hash2(i, 62) * width;
+      const y = hash2(i, 68) * height;
+      ctx.fillStyle = 'rgba(105,119,69,0.10)';
+      ctx.beginPath(); ctx.ellipse(x, y, 2 + hash2(i, 73) * 4, 3 + hash2(i, 79) * 7, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 export function createPalmFrondTexture(): THREE.CanvasTexture {
   const w = 256;
   const h = 512;
