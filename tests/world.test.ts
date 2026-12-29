@@ -95,6 +95,10 @@ test('grass ecology produces deterministic habitat-specific density and natural 
   assert.equal(wet.biome, 'riverbank_wetland');
   assert.equal(cliff.biome, 'rocky_mountain');
   assert.equal(jungle.biome, 'jungle_floor');
+  const mountain = grassEcologyProfileAt(108, -185, {
+    surface: 'hill', elevation: 16, slope: 0.24, forestDensity: 0.82, riverDistance: 120, coastDistance: 180,
+  });
+  assert.equal(mountain.biome, 'coastal_mountain', 'upper forested slopes must retain the mixed mountain habitat');
   assert.ok(wet.density > cliff.density, 'wet riverbanks should support much more grass than exposed cliffs');
   assert.ok(cliff.exposedGround > 0.9, 'rocky slopes should preserve visible exposed ground');
   assert.ok(dense.flowerChance <= 0.09 && dense.seedHeadChance <= 0.36, 'flower and seed-head accents must remain naturally sparse');
