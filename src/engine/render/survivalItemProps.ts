@@ -34,3 +34,13 @@ export function createAmmoBoxLootVisual(family:'pistol'|'shortRange'|'longRange'
  const g=new THREE.Group();g.name=`COXSLAND_AmmoBox_${family}`;const m=materials();const colors={pistol:0xb28a43,shortRange:0x667b4a,longRange:0x3c526d};m.accent.color.setHex(colors[family]);add(g,new THREE.BoxGeometry(0.22,0.12,0.15),m.fabric,[0,0,0]);add(g,new THREE.BoxGeometry(0.225,0.018,0.155),m.metal,[0,0.069,0]);for(let i=0;i<3;i++)add(g,new THREE.BoxGeometry(0.025,0.055,0.012),m.dark,[-0.06+i*0.06,0.015,-0.082]);g.userData={itemId:family==='pistol'?'ammo.pistol':family==='shortRange'?'ammo.shortRange':'ammo.longRange',assetStatus:'procedural-fallback'};return g;
 }
 export function disposeSurvivalItemVisual(root:THREE.Object3D):void{root.traverse((node)=>{const mesh=node as THREE.Mesh;if(mesh.isMesh){mesh.geometry.dispose();const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const mat of mats)mat.dispose();}});}
+
+export function createLootBoxVisual(): THREE.Group {
+ const g=new THREE.Group();g.name='COXSLAND_WorldLootCrate';const m=materials();
+ add(g,new THREE.BoxGeometry(0.72,0.42,0.52),m.fabric,[0,0.22,0]);
+ add(g,new THREE.BoxGeometry(0.75,0.055,0.55),m.dark,[0,0.44,0]);
+ for(const x of [-0.29,0.29]){add(g,new THREE.BoxGeometry(0.055,0.46,0.57),m.accent,[x,0.22,0]);}
+ for(const z of [-0.19,0.19])add(g,new THREE.BoxGeometry(0.76,0.045,0.045),m.metal,[0,0.22,z]);
+ add(g,new THREE.BoxGeometry(0.18,0.13,0.025),m.metal,[0,0.25,-0.275]);
+ g.userData={kind:'world-loot-box',assetStatus:'procedural-fallback'};return g;
+}
