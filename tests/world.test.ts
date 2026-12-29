@@ -5,7 +5,7 @@ import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
 import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
-import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
+import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildNaturalPalmDeadFronds, buildNaturalPalmTrunk, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 
 const noopReport = () => {};
@@ -219,12 +219,14 @@ test('detailed vegetation builders create non-empty finite Jhau, fruit-tree, and
   const jackfruit = buildDetailedFruitTreeGeometry('jackfruit');
   const shrubA = buildDetailedShrubGeometry(0);
   const shrubB = buildDetailedShrubGeometry(1);
+  const palm = buildNaturalPalmTrunk(0);
+  const deadPalmFronds = buildNaturalPalmDeadFronds(palm.crownTip, 0);
 
   const geometries = [
     jhau.trunkGeo, jhau.canopyGeo,
     mango.trunkGeo, mango.leafGeo, mango.fruitGeo,
     jackfruit.trunkGeo, jackfruit.leafGeo, jackfruit.fruitGeo,
-    shrubA, shrubB,
+    shrubA, shrubB, palm.geometry, deadPalmFronds,
   ];
   for (const geometry of geometries) {
     const positions = geometry.attributes.position.array as ArrayLike<number>;
@@ -238,6 +240,7 @@ test('detailed vegetation builders create non-empty finite Jhau, fruit-tree, and
   assert.ok(jackfruit.leafGeo.attributes.position.count > 1000, 'Jackfruit must have individually modelled leaves');
   assert.ok(mango.fruitGeo.attributes.position.count > 0, 'Mango tree must visibly bear fruit');
   assert.ok(jackfruit.fruitGeo.attributes.position.count > 0, 'Jackfruit tree must visibly bear fruit');
+  assert.ok(deadPalmFronds.attributes.position.count > 500, 'Aged coconut palms must have detailed attached dry fronds');
   assert.notEqual(shrubA.attributes.position.count, shrubB.attributes.position.count, 'shrub variants must have different foliage geometry');
 
   geometries.forEach((geometry) => geometry.dispose());
