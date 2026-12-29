@@ -90,7 +90,7 @@ test('loot box partial pickup preserves remaining contents until capacity is ava
  const inventory=createInventory(0.2);
  const box=createLootBox('partial',{x:0,y:0,z:0},[{itemId:'medical.bandage',quantity:5},{itemId:'medical.bandage',quantity:2}]);
  const first=openLootBox(box,inventory);
- assert.equal(first.results[0].result.added,7);
+ assert.equal(first.results[0].result.added,2);
  assert.equal(box.opened,false);
  assert.deepEqual(box.contents,[{itemId:'medical.bandage',quantity:5}]);
  inventory.maxWeight=1;
