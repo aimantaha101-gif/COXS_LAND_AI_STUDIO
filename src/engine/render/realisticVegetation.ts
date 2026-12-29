@@ -664,16 +664,16 @@ function buildShrubLeaf(
  */
 export function buildDetailedShrubGeometry(variant: number): THREE.BufferGeometry {
   const kind = ((Math.floor(variant) % 4) + 4) % 4;
-  const palettes = [
+  const palettes: readonly (readonly [number, number, number])[] = [
     [0x263f29, 0x42663d, 0x78945a],
     [0x2d4329, 0x4d7040, 0x82985a],
     [0x244a31, 0x477a45, 0x86a45d],
     [0x263b25, 0x3e6438, 0x718b50],
   ];
-  const [baseHex, , tipHex] = palettes[kind];
-  const base = new THREE.Color(baseHex);
-  const mid = new THREE.Color(palettes[kind][1]);
-  const tip = new THREE.Color(tipHex);
+  const palette = palettes[kind] ?? palettes[0]!;
+  const base = new THREE.Color(palette[0]);
+  const mid = new THREE.Color(palette[1]);
+  const tip = new THREE.Color(palette[2]);
   const parts: THREE.BufferGeometry[] = [];
 
   const addWood = (points: THREE.Vector3[], radius: number, seed: number): void => {
