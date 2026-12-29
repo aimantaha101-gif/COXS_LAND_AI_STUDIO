@@ -340,6 +340,10 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   /** True along main coastal asphalt loop, Cox's Bazar town avenue, Dolphin Mor roundabout, or camp road. */
   isRoad(x: number, z: number): boolean {
     if (this.isOnOffshoreRoadBridge(x, z)) return true;
+    // Paved shore tie-ins connect both ends of the offshore bridge deck to walkable land.
+    if (Math.abs(x - OFFSHORE_ROAD_BRIDGE_DEF.centerX) <= 4.1 &&
+      ((z >= 466 && z <= OFFSHORE_ROAD_BRIDGE_DEF.centerZ - OFFSHORE_ROAD_BRIDGE_DEF.lengthZ * 0.5) ||
+       (z >= OFFSHORE_ROAD_BRIDGE_DEF.centerZ + OFFSHORE_ROAD_BRIDGE_DEF.lengthZ * 0.5 && z <= 630))) return true;
     // Dolphin Mor circular roundabout ring.
     const dmDist = Math.hypot(x - (-112), z - 135);
     if (dmDist >= 6.4 && dmDist <= 14.5) return true;
