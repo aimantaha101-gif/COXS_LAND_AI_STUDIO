@@ -28,11 +28,11 @@ export function createStandardLootBox(id: string, position: { x: number; y: numb
 }
 export function openLootBox(box: LootBox, inventory: InventoryState): { opened: boolean; results: Array<{ itemId: string; result: InventoryResult }> } {
   if (box.opened) return { opened: false, results: [] };
-  const results = box.contents.map(({ itemId, quantity }) => ({ itemId, result: addItem(inventory, itemId, quantity) }));
-  box.contents = box.contents.flatMap(({ itemId }) => {
-    const result = results.find((entry) => entry.itemId === itemId)?.result;
-    return result && result.remainder > 0 ? [{ itemId, quantity: result.remainder }] : [];
-  });
+  const totals = new Map<string, number>();
+  for (const entry of box.contents) totals.set(entry.itemId, (totals.get(entry.itemId) ?? 0) + entry.quantity);
+  const results = [...totals.entries()].map(([itemId, quantity]) => ({ itemId, result: addItem(inventory, itemId, quantity) }));
+  box.contents = results.filter((entry) => entry.result.remainder > 0)
+    .map((entry) => ({ itemId: entry.itemId, quantity: entry.result.remainder }));
   box.opened = box.contents.length === 0;
   return { opened: true, results };
 }
