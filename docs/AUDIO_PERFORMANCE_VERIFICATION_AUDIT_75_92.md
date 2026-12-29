@@ -16,7 +16,7 @@
 - `src/engine/audio.ts` provides distance attenuation, stereo panning via `StereoPannerNode`, looping audio and source cleanup. This is **stereo panning, not HRTF or binaural rendering**. No HRTF/binaural claim is permitted.
 - `src/app.ts` currently updates river/environment loops, but the audited runtime has no vehicle-engine loop update call for the vehicle types. Vehicle interaction state exists separately. Vehicle engine sound following a moving vehicle is therefore not verified/implemented in this runtime path.
 - Mono downmix behavior and output quality have not been tested. Wired 3.5mm, USB-C, Bluetooth and phone-speaker tests have not been performed.
-- Imported file presence does not itself prove licensing provenance, semantic suitability, event routing or audible quality. Before mapping files, confirm each file's source/license and inspect that it is the correct recording for its event.
+- The inventory identifies these WAVs as imported from the project repository and provides SHA-256 hashes. File presence and mapping do not by themselves prove licensing provenance or audible semantic quality; listen-check and license confirmation remain required.
 
 ## Performance findings — 80–85
 
@@ -34,7 +34,7 @@
 
 ## Implementation order
 
-1. Verify imported audio provenance and exact sound semantics; connect only approved WAVs through a verified asset map.
+1. Listen-check imported audio provenance and exact sound semantics; confirm license and keep only verified WAVs in the asset map.
 2. Add runtime tests for source-to-event mapping, moving vehicle engine loop start/update/stop, distance attenuation and left/right/center positioning.
 3. Implement and test mono-safe mix behavior without claiming HRTF/binaural; preserve stereo panning only where supported.
 4. Audit every performance policy consumer and every instancing/LOD/distance/frustum/chunk path; add deterministic regression tests and quality-tier coverage.
