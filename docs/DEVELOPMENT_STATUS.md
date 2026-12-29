@@ -310,3 +310,14 @@ Not yet verified: Google AI Studio Preview appearance, actual rain streak qualit
 ### CI checkpoint — grass/rain/offshore correction (2026-12-29)
 - CI run `52484175489` on code commit `1c619c7e32826b3465bb4c50acd3e34e7e6de83b` passed: Type-check, 166/166 unit tests and production build.
 - Subsequent changes include instanced offshore bridge deck boards and animated micro-ripple modulation in the procedural puddle shader. A fresh CI run for the latest head is pending; the earlier pass does not certify those later changes.
+
+
+## Audio, performance and verification audit — checklist 75–92 (2026-12-29)
+
+- Added `docs/AUDIO_PERFORMANCE_VERIFICATION_AUDIT_75_92.md` with a source-level audit and honest implementation/verification boundaries.
+- Imported audio inventory contains 37 WAVs, including combat/explosion and vehicle engine recordings, but the active canonical asset map still marks its 72 planned entries `awaiting_file`; imported WAVs are not automatically routed into the current AudioManager URL resolver.
+- AudioManager supports distance attenuation and stereo panning, not HRTF/binaural. No HRTF/binaural claim is made. Vehicle engine loop calls are not present in the audited `src/app.ts` runtime path. Mono and wired/USB-C/Bluetooth/phone-speaker output tests remain pending.
+- Deterministic micro-detail placement, instancing-oriented helpers and performance-tier policy exist, but complete LOD/distance/frustum/chunk consumer audit and low-end Android measurements remain pending.
+- Latest CI run `52484375511` on head `d66a1519668098a429b9427ade5f21a28f621a82` passed dependency installation, Type-check, Unit tests and Production build.
+- Google AI Studio Preview and Android target-device checks have not been performed. Do not infer visual quality, physical audio output or device performance from CI.
+- Preserve GLOBAL ULTRA-DETAIL STANDARD in `AGENTS.md`; keep this branch isolated and do not merge to Main without owner approval.
