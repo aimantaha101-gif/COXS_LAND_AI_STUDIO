@@ -307,3 +307,39 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Small offshore islet nominal radius is 25 m.
 - The large offshore island must connect to the mainland through a paved, vehicle-capable road bridge above the sea. The bridge is separate from the existing central river bridge and the wooden jetty.
 - Rain uses 1,000 streaks. Preserve the global ultra-detail standard and mobile performance budgets.
+
+## LOW-CLUTTER CODE STANDARD (MANDATORY)
+
+All development across COX'S LAND must follow a strict LOW-CLUTTER CODE approach while preserving the GLOBAL ULTRA-DETAIL STANDARD.
+
+### Code quality requirements
+
+- Write clean, concise, readable, maintainable and performance-conscious code.
+- Avoid unnecessarily long or complicated implementations, duplicate functions, duplicate systems and repeated logic.
+- Inspect and reuse existing utilities, components, shared systems and architecture before adding new ones.
+- Keep functions focused and reasonably sized, with clear and consistent naming.
+- Avoid unnecessary abstractions, excessive wrapper layers, over-engineering, dependencies and large libraries.
+- Remove dead code only after verifying that it is genuinely unused and safe to remove.
+- Keep comments for important logic, architectural decisions and non-obvious behaviour; avoid comments that merely restate the code.
+- Organize files logically without creating excessive tiny files.
+- Use efficient algorithms, data structures, rendering techniques, caching and bounded updates.
+- Avoid unnecessary per-frame calculations, allocations, repeated scene searches and avoidable GPU/CPU work.
+- Reuse meshes, materials, textures and objects where appropriate. Prefer instancing, LOD, culling and pooling when they provide measurable benefits.
+- Keep systems modular and testable without making them unnecessarily complicated.
+
+### Mandatory quality balance
+
+LOW-CLUTTER CODE does NOT mean low-detail graphics, reduced realism, missing functionality, fewer required features or rushed implementation.
+
+Maintain the GLOBAL ULTRA-DETAIL STANDARD for visual quality while keeping the underlying code efficient, organized and maintainable.
+
+Before adding code, inspect whether the existing system can be improved with a smaller, cleaner and safer change. Do not rewrite working systems unnecessarily. Do not sacrifice functionality, visual quality, stability, correctness or maintainability merely to reduce line count.
+
+Every implementation must be:
+1. Visually detailed where the feature requires visual detail.
+2. Functionally complete, not a visual-only mockup.
+3. Cleanly structured and free from unnecessary duplication.
+4. Optimized for the project's supported Android performance targets.
+5. Testable, maintainable and compatible with existing project architecture.
+
+Preserve this LOW-CLUTTER CODE STANDARD together with the GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md and all persistent project instructions. Read and follow both standards in every future development session.
