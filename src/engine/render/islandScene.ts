@@ -35,6 +35,7 @@ import { createHumanoidRig, type HumanoidRig } from './humanoidMesh.ts';
 import type { HitReactionProfile } from '../../systems/combat/hitReactionProfiles.ts';
 import type { CombatDeathStyle, CombatVector3 } from '../../core/combatContracts.ts';
 import { createCommercialAircraft } from './aircraftModels.ts';
+import { createMountainLandmarks } from './mountainLandmarks.ts';
 import { createRealisticRoadMaterial } from './realisticRoadSystem.ts';
 import { createWeatherSurfaceSystem } from './weatherSurface.ts';
 import {
@@ -1561,6 +1562,10 @@ export function createIslandScene(
   // High-detail terrain with integrated Sitakunda mountain range + PBR sand ripples & wet shoreline shader.
   const terrain = buildTerrainMesh(world, shoreline, weatherSurface, maxAnisotropy, track);
   group.add(terrain);
+
+  // Completed mountain landmark set: both temples, covered verandas, waterfall pools,
+  // snow/ice ridge, conifers and a highland bear den, all grounded to terrain samples.
+  group.add(createMountainLandmarks(world, track));
 
   // Proper paved asphalt roads with curbs, lane lines & sidewalks + Dolphin Mor roundabout.
   const roadTex = track(createAsphaltRoadTexture());
