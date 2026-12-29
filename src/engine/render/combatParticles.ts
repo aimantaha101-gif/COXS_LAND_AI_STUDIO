@@ -35,6 +35,8 @@ function normalized(v: CombatVector3): THREE.Vector3 {
 export class CombatParticlePool {
   private readonly mesh: THREE.InstancedMesh;
   private readonly dummy = new THREE.Object3D();
+  private readonly scene: THREE.Scene;
+  private readonly world: IslandWorld;
   private readonly particles: Particle[];
   private readonly blood = new BloodWoundScheduler();
   private readonly groundMarks = new BloodGroundMarkLedger();
@@ -43,7 +45,9 @@ export class CombatParticlePool {
   private cursor = 0;
   private disposed = false;
 
-  constructor(private readonly scene: THREE.Scene, private readonly world: IslandWorld, capacity = 240) {
+  constructor(scene: THREE.Scene, world: IslandWorld, capacity = 240) {
+    this.scene = scene;
+    this.world = world;
     const geometry = new THREE.SphereGeometry(0.035, 5, 4);
     const material = new THREE.MeshBasicMaterial({
       color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false,
@@ -195,7 +199,7 @@ export class CombatParticlePool {
       } else {
         this.dummy.position.set(mark.position.x, mark.position.y, mark.position.z);
         this.dummy.rotation.set(-Math.PI / 2, 0, 0);
-        this.dummy.scale.set(mark.scale * Math.sqrt(mark.opacity));
+        this.dummy.scale.setScalar(mark.scale * Math.sqrt(mark.opacity));
         this.markMesh.setColorAt(i, new THREE.Color(0x7b101a).multiplyScalar(mark.opacity));
       }
       this.dummy.updateMatrix();
