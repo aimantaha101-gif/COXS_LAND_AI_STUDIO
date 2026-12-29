@@ -73,6 +73,8 @@ export type AudioEventKey =
   | 'combat.reloadMagazineOut'
   | 'combat.reloadMagazineIn'
   | 'combat.reloadChamber'
+  | 'combat.reloadActionOpen'
+  | 'combat.reloadActionClose'
   | 'combat.reloadShellInsert'
   | 'combat.shellEject'
   | 'combat.shellImpact'
@@ -113,6 +115,8 @@ export type AudioEventKey =
   mk('combat.reloadMagazineOut', 'combat', 'sfx', false, true, 16, 120),
   mk('combat.reloadMagazineIn', 'combat', 'sfx', false, true, 16, 120),
   mk('combat.reloadChamber', 'combat', 'sfx', false, true, 16, 120),
+  mk('combat.reloadActionOpen', 'combat', 'sfx', false, true, 16, 150),
+  mk('combat.reloadActionClose', 'combat', 'sfx', false, true, 16, 150),
   mk('combat.reloadShellInsert', 'combat', 'sfx', false, true, 16, 180),
   mk('combat.shellEject', 'combat', 'sfx', false, true, 22, 55),
   mk('combat.shellImpact', 'combat', 'sfx', false, true, 12, 55),
