@@ -26,6 +26,25 @@ test('3D hitscan rejects out-of-range, zero-direction and empty targets', () => 
   assert.equal(resolveHitscanTarget({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0, z: -1 }, 50, []), null);
 });
 
+test('left and right arm zones are resolved independently of the torso', () => {
+  const left = resolveHitscanTarget(
+    { x: -0.31, y: 1.22, z: 0 },
+    { x: 0, y: 0, z: -1 },
+    20,
+    [{ id: 'guard', position: { x: 0, y: 0, z: -6 }, yaw: 0 }],
+  );
+  const right = resolveHitscanTarget(
+    { x: 0.31, y: 1.22, z: 0 },
+    { x: 0, y: 0, z: -1 },
+    20,
+    [{ id: 'guard', position: { x: 0, y: 0, z: -6 }, yaw: 0 }],
+  );
+  assert.ok(left);
+  assert.ok(right);
+  assert.equal(left.bodyPart, 'leftUpperArm');
+  assert.equal(right.bodyPart, 'rightUpperArm');
+});
+
 test('solid world AABBs block shots before the hit point, not behind it', () => {
   const origin = { x: 0, y: 1.2, z: 0 };
   const point = { x: 0, y: 1.2, z: -10 };
