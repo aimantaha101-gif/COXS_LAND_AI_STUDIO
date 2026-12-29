@@ -437,3 +437,24 @@ Important verification boundary:
 - Permanent specification: `docs/REALISTIC_GRASS_AND_ROAD_INTEGRATION_MASTER.md`.
 - Pending verification: run typecheck/tests/build/manifest verification; inspect actual road edges, building paths, close/prone camera grass and wind in Preview; profile 3–5 GB Android devices. Macro mask ratio is not a measurement of visible rendered blade coverage.
 - Continue from the latest branch HEAD; do not reset or overwrite newer commits. Save, commit and push all follow-up changes to the approved feature branch; never push to main without permission.
+
+
+## Grass ecosystem implementation — 2026-12-29
+
+Working branch: `feature/environment-first-22-2026-12-29`. Continue from the current branch HEAD; do not switch to the stale branch mentioned in the older handoff section.
+
+Implemented and pushed in this phase:
+- New `src/systems/world/grassEcology.ts`: deterministic eight-habitat ecology field (dense tropical, sparse open, tall/flowering, coastal mountain, rocky mountain, jungle floor, riverbank/wetland, sandy coast), using multi-scale patch noise and slope/elevation/forest/river/coast inputs.
+- `islandWorld.ts`: integrated ecology-based probability, weighted habitat species selection, variable heights, sparse flower/seed-head flags, low coastal growth and rare rock crack pockets; preserved existing road/bridge/building/door access exclusions and added waterfall-stream exclusion.
+- `realisticVegetation.ts`: subtle blade ribbing/edge waviness and shared flower/seed-head geometry.
+- `islandScene.ts`: separate InstancedMesh accent rendering, included in existing quality-profile scaling.
+- `tests/world.test.ts`: deterministic profile, habitat, sparse accent, exclusion and accent-geometry regression tests.
+- Master spec: `docs/GRASS_ECOSYSTEM_ULTRA_DETAIL_MASTER.md`; persistent rules appended to `AGENTS.md`.
+
+Next actions:
+1. Check latest GitHub Actions run and fix any typecheck/test/build errors.
+2. Run manifest verification if CI does not include it.
+3. Inspect actual close, mid-range, aerial and mountain-cliff views; tune density and flower/seed-head scale only from observed results.
+4. Benchmark memory and FPS on representative 3–5 GB Android devices; do not claim performance targets without measurements.
+
+Honest boundary: no in-game visual/device inspection or FPS/RAM benchmark has yet been performed for this grass phase.
