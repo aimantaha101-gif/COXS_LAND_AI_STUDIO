@@ -1,7 +1,7 @@
 // Package 02: Player movement, physics, and lightweight collision.
 // Pure TypeScript only: no React, DOM, or Three.js.
 import { WORLD } from '../../core/config.ts';
-import type { GameSystem, MoveState, PlayerState, SaveSection, Vec3, WorldQuery } from '../../core/contracts.ts';
+import type { GameSystem, MoveState, PlayerStance, PlayerState, SaveSection, Vec3, WorldQuery } from '../../core/contracts.ts';
 import type { Game } from '../../core/game.ts';
 import type { CollisionBox } from '../world/worldStructures.ts';
 
@@ -210,6 +210,12 @@ export class PlayerSystem implements GameSystem, SaveSection {
       rt.intent.run = Boolean(cmd.run);
     });
 
+    this.game.commands.handle('stance', (cmd) => {
+      const player = this.players.find((entry) => entry.id === cmd.player);
+      if (!player) return;
+      player.stance = cmd.stance;
+    });
+
     this.game.commands.handle('jump', (cmd) => {
       const rt = this.runtime.get(cmd.player);
       if (!rt) return;
@@ -227,6 +233,7 @@ export class PlayerSystem implements GameSystem, SaveSection {
         velocity: { x: 0, y: 0, z: 0 },
         yaw: this.spawnYaw,
         moveState: 'idle',
+        stance: 'stand',
       };
       this.players.push(player);
       this.runtime.set(player.id, this.createRuntime());
@@ -280,13 +287,18 @@ export class PlayerSystem implements GameSystem, SaveSection {
     const inWater = this.world.isWater(pos.x, pos.z);
     const inputMag = Math.hypot(rt.intent.x, rt.intent.z);
     const moving = inputMag > 0.01;
-    const running = moving && rt.intent.run && !inWater;
+    const stance: PlayerStance = player.stance ?? 'stand';
+    const running = moving && rt.intent.run && !inWater && stance === 'stand';
 
     const maxSpeed = inWater
       ? PLAYER_CONFIG.swimSpeed
-      : running
-        ? PLAYER_CONFIG.runSpeed
-        : PLAYER_CONFIG.walkSpeed;
+      : stance === 'prone'
+        ? 1.05
+        : stance === 'crouch'
+          ? 2.25
+          : running
+            ? PLAYER_CONFIG.runSpeed
+            : PLAYER_CONFIG.walkSpeed;
 
     const targetVx = moving ? rt.intent.x * maxSpeed : 0;
     const targetVz = moving ? rt.intent.z * maxSpeed : 0;
@@ -330,7 +342,7 @@ export class PlayerSystem implements GameSystem, SaveSection {
       const surfaceY = Math.max(this.waterSurfaceAt(pos.x, pos.z), this.world.heightAt(pos.x, pos.z)) + PLAYER_CONFIG.swimDepthOffset + bob;
       vel.y = approach(vel.y, (surfaceY - pos.y) * 5.2, PLAYER_CONFIG.gravity * dt);
     } else {
-      if (rt.jumpRequested && rt.grounded) {
+      if (rt.jumpRequested && rt.grounded && stance === 'stand') {
         vel.y = PLAYER_CONFIG.jumpSpeed;
         rt.grounded = false;
         rt.landTimer = 0;
@@ -396,7 +408,8 @@ export class PlayerSystem implements GameSystem, SaveSection {
     // Solid AABB wall, building, closed gate, vehicle & bridge rail collisions.
     const boxes = this.collisionBoxesProvider();
     if (boxes.length > 0) {
-      resolveBoxCollisions(pos, PLAYER_CONFIG.radius, PLAYER_CONFIG.height, boxes);
+      const collisionHeight = stance === 'prone' ? 0.55 : stance === 'crouch' ? 1.15 : PLAYER_CONFIG.height;
+      resolveBoxCollisions(pos, PLAYER_CONFIG.radius, collisionHeight, boxes);
     }
 
     // Keep player inside playable expanded ocean bounds.
@@ -456,6 +469,7 @@ export class PlayerSystem implements GameSystem, SaveSection {
       id: p.id,
       position: { x: p.position.x, y: p.position.y, z: p.position.z },
       yaw: p.yaw,
+      stance: p.stance ?? 'stand',
     }));
   }
 
@@ -471,6 +485,7 @@ export class PlayerSystem implements GameSystem, SaveSection {
         yaw: p.yaw,
         velocity: { x: 0, y: 0, z: 0 },
         moveState: 'idle',
+        stance: p.stance === 'crouch' || p.stance === 'prone' ? p.stance : 'stand',
       };
     });
     this.players.splice(0, this.players.length, ...loaded);
