@@ -1,5 +1,5 @@
 // Centralized local audio asset map for COX'S LAND.
-// Maps all 37 expected WAV files and 9 explicitly missing files from docs/AUDIO_ASSET_MANIFEST.md
+// Maps 72 expected WAV files (37 supplied-plan + 35 generated combat/medical) and 9 explicitly missing files.
 // using relative local paths under ./audio/ (compatible with Vite base: './' and Capacitor Android APK).
 // No external or Google Drive URLs. Pure TypeScript only.
 import type { AudioEventKey, AudioFolder } from './audioRegistry.ts';
@@ -52,7 +52,7 @@ const a = (
   status: 'awaiting_file',
 });
 
-/** Exact 37-file inventory matching docs/AUDIO_ASSET_MANIFEST.md & Audio Direction List. */
+/** 72 planned WAVs: 37 original audio entries plus 35 combat/medical generated entries. */
 export const LOCAL_AUDIO_ASSETS: readonly LocalAudioAsset[] = [
   // Movement (20 files)
   a('walking_normal_01', 'walking_normal_01.wav', 'Part_3.zip', 'player', 'player.walk', 'normal walking footsteps', true, true),
