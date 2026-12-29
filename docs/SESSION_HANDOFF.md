@@ -375,3 +375,12 @@ Keep the old central river bridge separate from the new offshore road bridge. Ve
 ## 2026-12-29 — Fifteen environment items implemented in source
 
 Added two procedural mountain temples (including veranda, pillars and approach stairs), two-stage snowmelt waterfall with source/intermediate/plunge pools and outlet channel, terrain-sampled snow/ice, a highland conifer grove, bear den habitat dressing, and doubled broadleaf/ground-cover population targets. Added a regression test for the 15-feature landmark pack and vegetation population baseline. These are source implementations, not a visual or Android QA sign-off. Bear AI, waterfall animation/foam behavior, final collision review and mobile performance validation remain separate checks.
+
+
+## 2026-12-29 — Vegetation and bird-life source implementation
+
+Added/improved the vegetation package on the current survival-item branch: variable attached coconut dead fronds; species-correct branch-attached mango/jackfruit foliage and fruit; distinct rain-tree/koroi/arjun canopy builders; 34-culm bamboo clumps with internode rings/leaves; expanded shrub target and branch/root detail; grass seed heads; grounded leaf litter/twigs/moss/roots/stones; native flowers around the small shrine; and 55 habitat-local birds across parrot, shalik, crow, kite and elai-moyna categories with flight/perch cycles.
+
+New/updated modules: `src/engine/render/groundCoverDetails.ts`, `src/engine/render/realisticVegetation.ts`, `src/engine/render/islandScene.ts`, `src/engine/render/wildlifeAndWreck.ts`, `src/systems/world/islandWorld.ts`, `tests/world.test.ts`.
+
+Important boundary: the separate mammal wildlife AI package and the 10–15 horse per-match bonding/riding/rig/locomotion system remain pending. Do not claim those as done. Check the newest CI on this branch; no live preview or Android visual/FPS validation has been performed. Preserve AGENTS.md Global Ultra-Detail Standard.
