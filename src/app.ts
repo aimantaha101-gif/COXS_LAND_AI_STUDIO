@@ -19,6 +19,7 @@ import {
 } from './systems/settings/gameSettings.ts';
 import { loadGameSettings } from './systems/settings/settingsStorage.ts';
 import { footstepKeyForSurface, type SurfaceAudioType } from './data/audioRegistry.ts';
+import { getWeaponAudioProfile, getWeaponReloadTimeline, NORMAL_MEDI_AUDIO, SUPER_MEDI_AUDIO } from './data/combatAudioProfiles.ts';
 import { getEssentialAudioAssets, getPresentAudioUrl } from './data/audioAssetMap.ts';
 import { findWeapon } from './systems/gameplay/weaponCatalog.ts';
 import { getWeaponHandlingProfile } from './systems/gameplay/weaponHandlingProfiles.ts';
@@ -653,15 +654,15 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
         recoilPitch -= (handling?.recoilVertical ?? 0.6) * (aimActive ? 0.0021 : 0.0032);
         recoilYaw += Math.sin((combatSequence + 1) * 1.71) * (handling?.recoilHorizontal ?? 0.2) * 0.0016;
         playerFlashTimer = 0.11;
-        const key =
-          def.weaponClass === 'pistol'
-            ? 'combat.pistolFire'
-            : def.weaponClass === 'shotgun'
-              ? 'combat.shotgunFire'
-              : def.weaponClass === 'closeRange' && def.magazineSize === 0
-                ? 'combat.knifeSwing'
-                : 'combat.rifleFire';
-        audio.playEvent(key, { allowSynthFallback: true });
+        const audioProfile = getWeaponAudioProfile(def);
+        if (audioProfile.fireEvent) audio.playEvent(audioProfile.fireEvent);
+        else audio.playEvent('combat.knifeSwing');
+        if (audioProfile.casingEject) {
+          audio.playEventSequence([
+            { event: 'combat.shellEject', atSec: 0.02 },
+            { event: 'combat.shellImpact', atSec: 0.24 },
+          ]);
+        }
 
         // Vehicle glazing uses a forward-cone hit check; visual state is pushed to the renderer below.
         if (localPlayerRef) {
@@ -789,8 +790,10 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       pushHud(false);
     },
     reload(): void {
+      const active = gameplay.getActiveWeapon();
+      const def = active ? findWeapon(active.state.defId) : undefined;
+      if (def) audio.playEventSequence(getWeaponReloadTimeline(def).events);
       gameplay.reloadActiveWeapon();
-      audio.playEvent('combat.reload', { allowSynthFallback: true });
       pushHud(false);
     },
     cycleWeapon(): void {
@@ -803,13 +806,19 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       if (gameplay.useAntidoteBottle()) pushHud(false);
     },
     useSyringeInjection(): void {
-      if (gameplay.useSyringeInjection()) pushHud(false);
+      if (gameplay.useSyringeInjection()) {
+        audio.playEventSequence(NORMAL_MEDI_AUDIO.events);
+        pushHud(false);
+      }
     },
     useAntidoteBottle(): void {
       if (gameplay.useAntidoteBottle()) pushHud(false);
     },
     useSuperMedi(): void {
-      if (gameplay.useSuperMedi()) pushHud(false);
+      if (gameplay.useSuperMedi()) {
+        audio.playEventSequence(SUPER_MEDI_AUDIO.events);
+        pushHud(false);
+      }
     },
     contextAction(): void {
       gameplay.performContextAction();
