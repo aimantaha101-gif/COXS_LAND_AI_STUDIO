@@ -19,6 +19,8 @@ export type SpatialAudioOptions = {
   pan?: number; // -1 (left) .. +1 (right)
   surfaceFallback?: 'water' | 'sand' | 'wetSand' | 'mud' | 'grass' | 'rock' | 'road';
   allowSynthFallback?: boolean;
+  /** Schedule a one-shot relative to the current AudioContext clock. */
+  delaySeconds?: number;
 };
 
 type ProceduralLoopHandle = {
@@ -123,7 +125,7 @@ export class AudioManager implements AudioApi {
     return true;
   }
 
-  play(soundId: string, bus: SoundBus, loop = false, distanceMeters = 0, maxDistance = 0, pan = 0): void {
+  play(soundId: string, bus: SoundBus, loop = false, distanceMeters = 0, maxDistance = 0, pan = 0, startAtTime = 0): void {
     if (!this.enabled[bus] || this.masterVolume <= 0.001 || this.volumes[bus] <= 0.001) return;
     if (maxDistance > 0 && distanceMeters >= maxDistance) return;
 
@@ -169,7 +171,7 @@ export class AudioManager implements AudioApi {
           localGain.disconnect();
           panner?.disconnect();
         };
-        source.start();
+        source.start(Math.max(context.currentTime, startAtTime));
       },
       (error: unknown) => {
         this.buffers.delete(soundId);
@@ -421,7 +423,7 @@ export class AudioManager implements AudioApi {
   }
 
   /**
-   * Centralized playback for all 51 AUDIO_REGISTRY events.
+   * Centralized playback for all 86 AUDIO_REGISTRY events.
    * Plays licensed asset from ASSET_MANIFEST if loaded; never fakes missing audio tracks.
    */
   playEvent(key: AudioEventKey, options?: SpatialAudioOptions): void {
@@ -434,7 +436,8 @@ export class AudioManager implements AudioApi {
 
     const url = this.urlFor(key);
     if (url) {
-      this.play(key, entry.bus, entry.loop, dist, entry.maxDistance, options?.pan ?? 0);
+      const delay = Math.max(0, Math.min(8, options?.delaySeconds ?? 0));
+      this.play(key, entry.bus, entry.loop, dist, entry.maxDistance, options?.pan ?? 0, (this.context?.currentTime ?? 0) + delay);
       return;
     }
 
@@ -451,6 +454,18 @@ export class AudioManager implements AudioApi {
       this.playCategory('sfxInteractLoot', undefined, dist);
     } else if (key === 'music.victory') this.playCategory('musicVictory');
     else if (key === 'music.defeat') this.playCategory('musicDefeat');
+  }
+
+
+  /** Schedules a sequence of Foley events against the AudioContext clock. */
+  playEventSequence(
+    cues: readonly { event: AudioEventKey; atSec: number }[],
+    options?: Omit<SpatialAudioOptions, 'delaySeconds'>,
+  ): void {
+    for (const cue of cues) {
+      if (!Number.isFinite(cue.atSec) || cue.atSec < 0) continue;
+      this.playEvent(cue.event, { ...options, delaySeconds: cue.atSec });
+    }
   }
 
   /**
