@@ -208,6 +208,7 @@ export function buildWorldStructures(
   isletCenter: { x: number; z: number },
   terrainHeightAt: (x: number, z: number) => number,
   bridgeInfo: { centerX: number; centerZ: number; lengthX: number; widthZ: number; deckY: number },
+  offshoreBridgeInfo: { centerX: number; centerZ: number; lengthZ: number; widthX: number; deckY: number },
 ): WorldStructures {
   const ax = armyCenter.x;
   const az = armyCenter.z;
@@ -650,6 +651,21 @@ export function buildWorldStructures(
     { id: 'bf-b1', kind: 'bench', cx: -92, cz: 174, yaw: 0, color: 0x7c5a38 },
     { id: 'bf-b2', kind: 'bench', cx: -126, cz: 172, yaw: 0, color: 0x7c5a38 },
   ];
+
+  // Paved offshore sea bridge: concrete side barriers with collision, while both landings stay open.
+  for (const side of [-1, 1]) {
+    const rx = offshoreBridgeInfo.centerX + side * (offshoreBridgeInfo.widthX * 0.5 - 0.22);
+    collisionBoxes.push({
+      id: `offshore-road-bridge-rail-${side > 0 ? 'east' : 'west'}`,
+      minX: rx - 0.28,
+      maxX: rx + 0.28,
+      minZ: offshoreBridgeInfo.centerZ - offshoreBridgeInfo.lengthZ * 0.5,
+      maxZ: offshoreBridgeInfo.centerZ + offshoreBridgeInfo.lengthZ * 0.5,
+      minY: offshoreBridgeInfo.deckY - 0.2,
+      maxY: offshoreBridgeInfo.deckY + 1.25,
+      tag: 'bridgeRail',
+    });
+  }
 
   // Bridge guard rails prevent falling off bridge sides while keeping ends fully open & walkable.
   for (const side of [-1, 1]) {
