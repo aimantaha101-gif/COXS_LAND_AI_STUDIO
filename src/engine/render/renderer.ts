@@ -64,7 +64,7 @@ export function createRenderer(
 ) {
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.name !== 'low', powerPreference: quality.name === 'low' ? 'default' : 'high-performance' });
   } catch {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'default' });
   }
@@ -120,7 +120,8 @@ export function createRenderer(
   scene.add(sun);
   scene.add(sun.target);
 
-  const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const anisotropyCap = quality.name === 'low' ? 1 : quality.name === 'medium' ? 2 : quality.name === 'high' ? 4 : 8;
+  const maxAnisotropy = Math.min(anisotropyCap, renderer.capabilities.getMaxAnisotropy());
   const islandScene = createIslandScene(scene, world, maxAnisotropy, supportsVertexTextures);
 
   // Composite procedural tactical player rig (articulated limbs, vest, backpack, helmet, visor, rifle).
