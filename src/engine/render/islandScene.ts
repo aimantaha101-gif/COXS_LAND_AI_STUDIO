@@ -68,6 +68,7 @@ import {
 import { createWaterSurface } from './waterSurface.ts';
 import { createMountainLandmarks } from './mountainLandmarks.ts';
 import { createWildlifeAndWreck } from './wildlifeAndWreck.ts';
+import { buildDetailedBanyanTree, buildDetailedBambooTree } from './treeDetailModels.ts';
 import type { VegetationForm } from '../../systems/world/bangladeshGroundVegetation.ts';
 
 export type GuardVisualState = {
@@ -1637,37 +1638,50 @@ export function createIslandScene(
     group.add(crowns);
   }
 
-  // Iconic Banyans, Bamboo, Keya & dense multi-lobe Broadleaf jungle trees.
+  // Iconic Banyan, Bamboo, Keya & dense tropical jungle trees.
+  // Banyan crowns now use visible branch networks, aerial roots and individual elliptic leaves,
+  // replacing the former smooth multi-lobe blob canopy.
   if (world.props.banyans.length > 0) {
-    const trunks = track(new THREE.InstancedMesh(track(buildBanyanTrunkGeometry()), track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 })), world.props.banyans.length));
+    const banyan = buildDetailedBanyanTree();
+    const trunks = track(new THREE.InstancedMesh(
+      track(banyan.trunkGeo),
+      track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 })),
+      world.props.banyans.length,
+    ));
     trunks.castShadow = true;
+    trunks.receiveShadow = true;
     applyInstances(trunks, world.props.banyans, [0x6c5a46, 0x5b4a39]);
     group.add(trunks);
-    const crowns = track(
-      new THREE.InstancedMesh(
-        track(buildOrganicCanopyGeometry([[3.7, 1.28, 0.56, 1.2, 0, 6.2], [2.4, 1.15, 0.52, 1.1, 2.6, 5.2], [2.3, 1.1, 0.54, 1.15, -2.5, 5.3]])),
-        track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.84 })),
-        world.props.banyans.length,
-      ),
-    );
-    crowns.castShadow = true;
-    applyInstances(crowns, world.props.banyans, [0x2a5f2d, 0x346e34, 0x244f27]);
-    group.add(crowns);
+    const leaves = track(new THREE.InstancedMesh(
+      track(banyan.canopyGeo),
+      track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.86 })),
+      world.props.banyans.length,
+    ));
+    leaves.castShadow = true;
+    applyInstances(leaves, world.props.banyans, [0xffffff, 0xe1edcf, 0xd2e6c2]);
+    group.add(leaves);
   }
 
+  // Bamboo is rendered as separate segmented culms with node rings, fine branchlets and
+  // narrow lanceolate leaf sprays; no generic spherical foliage puffs.
   if (world.props.bamboo.length > 0) {
-    const culms = track(new THREE.InstancedMesh(track(buildBambooCulmsGeometry()), track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68 })), world.props.bamboo.length));
+    const bamboo = buildDetailedBambooTree();
+    const culms = track(new THREE.InstancedMesh(
+      track(bamboo.culmGeo),
+      track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 })),
+      world.props.bamboo.length,
+    ));
+    culms.castShadow = true;
     applyInstances(culms, world.props.bamboo, [0x798f46, 0x899f50, 0x6a7e3d]);
     group.add(culms);
-    const puffs = track(
-      new THREE.InstancedMesh(
-        track(buildOrganicCanopyGeometry([[1.2, 1.3, 0.55, 1.2, 0.9, 6.7], [1.1, 1.2, 0.58, 1.1, -0.9, 6.4], [1.0, 1.25, 0.55, 1.1, 0, 7.2]])),
-        track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 })),
-        world.props.bamboo.length,
-      ),
-    );
-    applyInstances(puffs, world.props.bamboo, [0x598f3f, 0x679d47, 0x4a7b34]);
-    group.add(puffs);
+    const foliage = track(new THREE.InstancedMesh(
+      track(bamboo.leafGeo),
+      track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.82 })),
+      world.props.bamboo.length,
+    ));
+    foliage.castShadow = true;
+    applyInstances(foliage, world.props.bamboo, [0xffffff, 0xdcebc6, 0xc9dfa9]);
+    group.add(foliage);
   }
 
   if (world.props.keya.length > 0) {
