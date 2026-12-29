@@ -231,3 +231,28 @@ GitHub Actions run #209 for code/test commit `ccafe0f0a66b582d043ea7cb237ab9501d
 
 ### Persistent global standard
 Preserve the GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md. Entire game must remain highly detailed, realistic, functional, visually polished and mobile-optimized. Append this requirement at the bottom of every future development prompt.
+
+
+## New active work — Humanoid Character 3D Asset Pipeline (2026-12-29)
+
+Current branch: feature/character-3d-asset-pipeline
+Base branch: feature/body-hit-reaction
+Base commit: 573ad3b54416d724ae261ca0a4fc861392620e9a
+
+First code/documentation milestone:
+- src/engine/render/characterAssetRuntime.ts adds a reusable GLTF runtime with skeleton-safe cloning, animation clip role matching (idle/walk/run/jump/fall/land/swim/death), semantic humanoid bone inspection, AnimationMixer fades, playback speed and cleanup.
+- tests/character-asset-runtime.test.ts adds unit coverage for clip mapping, bone inspection and runtime lifecycle.
+- docs/design/characters/CHARACTER_3D_MODEL_MASTER_SPEC.md defines the final humanoid model, anatomy, skeleton, animation names, PBR materials, LOD/performance budgets and integration gates.
+
+Current status:
+- Code foundation and specification are committed.
+- The active player renderer still uses createHumanoidRig() from src/engine/render/humanoidMesh.ts. Do not claim the new GLB runtime is active in-game.
+- Final character GLB, Blender source, PBR textures, animation clips, retargeting/IK, renderer integration and Preview/device verification are still pending.
+- Keep the procedural player as a safe fallback until the final asset passes import, rig, animation, visual and mobile-performance checks.
+
+Next single task:
+1. Check GitHub Actions for the latest commit on this branch and fix any failure.
+2. Prepare a consistent character reference sheet and a licensed game-ready humanoid GLB using a specialized 3D workflow.
+3. Validate scale/orientation, skeleton and clips before connecting it to renderer.ts.
+4. Run typecheck, unit tests, production build and CI; then separately perform Preview and Android-device visual checks.
+5. Preserve GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md; update this handoff and DEVELOPMENT_STATUS at every milestone.
