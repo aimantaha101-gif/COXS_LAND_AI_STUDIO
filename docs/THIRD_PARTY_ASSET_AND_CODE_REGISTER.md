@@ -31,6 +31,7 @@
 
 ### yomotsu/vegetation
 - Repository: https://github.com/yomotsu/vegetation
+- Reviewed source revision: `aade61cb2eec00aa8297df683ebe2cd10d085504` (main, 2026-12-01).
 - Licence: MIT (verified from its package metadata and repository).
 - Compatibility: package declares Three.js >= r170; COX'S LAND currently uses r180.
 - Useful published techniques: deterministic procedural generation, five LOD levels (including billboard impostor), Web Worker generation, grass/flower/tree/rock/pebble generation and collider data.
@@ -39,6 +40,7 @@
 
 ### HackettYam/threejs-terrain-generator
 - Repository: https://github.com/HackettYam/threejs-terrain-generator
+- Reviewed source revision: `d8505a45209ea8c9eff2169dc1f20a72b8760f28` (main, 2026-08-11).
 - Licence: MIT (repository declares MIT).
 - Useful ideas: biome splat weights, six biome classes, deterministic seeds, texture blending and instanced decoration.
 - Important limitation: small, lightly adopted project; its reported performance figures are author-provided, not independently validated. It is a reference, not a production dependency. Review source, tests, edge cases and shader compatibility before copying any code.
@@ -48,6 +50,7 @@
 - Examples: https://threejs.org/examples/
 - Documentation: https://threejs.org/docs/
 - Repository: https://github.com/mrdoob/three.js
+- Current project dependency: Three.js `0.180.0`; official `r180` tag commit reviewed: `0af9729d0c143a86a1d725d6e2c3ad83301f3f34`.
 - Use official examples for supported Three.js APIs, instancing, LOD, loaders, environment lighting and shader patterns. Do not copy large example scenes wholesale. Project's existing Three.js dependency is already MIT-licensed; do not add a duplicate Three.js package.
 
 ## 3. Sound libraries
