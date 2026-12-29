@@ -253,6 +253,7 @@ export function createRenderer(
       }
     },
     setWeaponReloadPose(): void { weaponActionSeconds = 0.62; },
+    setPlayerStance(stance: 'stand' | 'crouch' | 'prone' | 'getUp', progress = 1): void { playerRig.setStance(stance, progress); },
     setWorldLootBoxes(boxes: readonly LootBox[]): void {
       const activeIds = new Set(boxes.filter((box) => !box.opened).map((box) => box.id));
       for (const [id, visual] of worldLootBoxVisuals) {
@@ -360,6 +361,7 @@ export function createRenderer(
         );
       } else {
         playerRig.setStride(simTime, speedNorm, playerMuzzleFlash);
+        playerRig.setActionPose(weaponActionSeconds > 0 ? 'reload' : playerMuzzleFlash ? 'aim' : 'none', weaponActionSeconds > 0 ? 1 - weaponActionSeconds / 0.62 : 1);
         if (playerHitReaction) {
           playerHitReactionElapsed += dt;
           if (playerHitReactionElapsed >= playerHitReaction.durationSeconds) {
