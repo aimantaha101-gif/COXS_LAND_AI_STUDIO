@@ -128,7 +128,7 @@ export function createRenderer(
     withBackpack: true,
   });
   scene.add(playerRig.group);
-  const combatParticles = new CombatParticlePool(scene, 240);
+  const combatParticles = new CombatParticlePool(scene, world, 240);
   const latestTargetPositions = new Map<string, CombatVector3>();
 
   let profile = quality;
