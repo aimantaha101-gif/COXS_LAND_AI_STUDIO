@@ -14,7 +14,7 @@ export type WildlifeSpecies =
 export type WildlifeAIState =
   | 'idle' | 'wander' | 'graze' | 'forage' | 'drink' | 'perch' | 'hop'
   | 'patrol' | 'stalk' | 'alert' | 'flee' | 'hide' | 'climb' | 'hang'
-  | 'swim' | 'school' | 'crawl' | 'burrow' | 'investigate' | 'chase' | 'follow' | 'glide'
+  | 'swim' | 'school' | 'crawl' | 'burrow' | 'investigate' | 'chase' | 'follow' | 'glide' | 'thermal-glide' | 'scuttle'
   | 'attack' | 'defend' | 'call-for-help' | 'return-to-habitat' | 'rest';
 
 export type WildlifeAbility =
