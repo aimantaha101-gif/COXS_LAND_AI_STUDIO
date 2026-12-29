@@ -262,3 +262,14 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Medical items cannot revive a player whose HP is 0; teammate revive is a separate interaction.
 - Preserve these values consistently across authoritative gameplay, UI, tests and documentation unless the owner explicitly changes them.
 - The five equipment tasks are: (1) 10m ground-anchored Deployable Shield with 50 durability/front-arc blocking, (2) Vest L1-L3 protection/durability, (3) Helmet L1-L3 head protection/durability, (4) functional held/used Knife, and (5) fictional throwable Bomb gameplay. A rendered prop alone does not complete any gameplay task.
+
+
+## COX'S LAND combat and medical audio production standard
+- Read and preserve `docs/COMBAT_AUDIO_PRODUCTION_SPEC.md` before changing weapon, combat, shield, bomb, syringe, antidote or Super Medi audio.
+- Every one of the 35 firearm definitions must route to its correct weapon-class audio profile; do not use one generic gunshot as the final sound for all weapons.
+- Separate firing, reload stages, dry click, casing ejection/landing and impact material sounds. Sync reload cues to the actual reload animation and cancel scheduled cues on interruption.
+- Use hit-material-specific events for flesh, armor, helmet, wood, metal, concrete, glass and the round Deployable Shield. The approved shield is not a Gloo Wall.
+- Bomb sounds are original fictional game audio only. Never include real-world construction or handling instructions in assets/prompts.
+- Normal standalone Syringe use animation/audio duration is 2.0 seconds; Super Medi use duration is 3.0 seconds. Normal Syringe is prefilled and does not open/puncture the antidote bottle. Super Medi opens the intact glass bottle's rubber stopper, inserts the syringe, draws medicine, withdraws, injects, and finishes. The bottle must not shatter.
+- Do not mark any audio asset present until the real WAV bytes are in the exact public folder, format/duration/peak are verified and playback is auditioned. Event registry or generated prompt alone is not a delivered asset.
+- Keep audio event routing synchronized with authoritative gameplay, positional mix, animation cancellation, mobile voice limits and audio settings.
