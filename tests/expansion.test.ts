@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { AutoRunController, AUTO_RUN_CANCEL_THRESHOLD } from '../src/ui/autoRunController.ts';
+import { AutoRunController } from '../src/ui/autoRunController.ts';
 import { DAY_FRACTION, MatchClock, MATCH_DURATION, formatMatchTime } from '../src/systems/match/matchClock.ts';
 import { evaluateTeamVictory, MIN_MATCH_END_SECONDS, type TeamStandingInput } from '../src/systems/match/teamVictory.ts';
 import { WEAPON_CATALOG, computeFalloffDamage, createWeaponState, findWeapon } from '../src/systems/gameplay/weaponCatalog.ts';
@@ -18,47 +18,49 @@ import {
   riverCenterX,
 } from '../src/systems/world/islandWorld.ts';
 
-test('AutoRunController: joystick movement cancels persistent auto-run until RUN is tapped again', () => {
+test('AutoRunController: RUN is a manual sprint modifier and never starts movement by itself', () => {
   const ctrl = new AutoRunController();
+
   const idle = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
   assert.equal(idle.autoRunActive, false);
   assert.equal(idle.run, false);
+  assert.equal(idle.x, 0);
   assert.equal(idle.z, 0);
 
-  // Tap RUN once -> persistent forward run with zero manual input.
+  // RUN toggles sprint mode, but movement still requires a live direction.
   assert.equal(ctrl.toggle(), true);
-  const autoForward = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
-  assert.equal(autoForward.autoRunActive, true);
-  assert.equal(autoForward.run, true);
-  assert.equal(autoForward.z, -1);
+  const standing = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
+  assert.equal(standing.autoRunActive, true);
+  assert.equal(standing.run, false);
+  assert.equal(standing.x, 0);
+  assert.equal(standing.z, 0);
 
-  // Any joystick direction is a deliberate manual takeover and cancels running.
-  const steered = ctrl.resolve({ x: 0.7, z: 0 }, { x: 0, z: 0 }, false);
-  assert.equal(steered.autoRunActive, false);
-  assert.equal(steered.run, false);
-  assert.equal(steered.x, 0.7);
-  assert.equal(steered.z, 0);
-  assert.equal(ctrl.isActive(), false);
+  const joystickSprint = ctrl.resolve({ x: 0.7, z: -0.4 }, { x: 0, z: 0 }, false);
+  assert.equal(joystickSprint.autoRunActive, true);
+  assert.equal(joystickSprint.run, true);
+  assert.equal(joystickSprint.x, 0.7);
+  assert.equal(joystickSprint.z, -0.4);
 
-  // Pulling backward is manual walking/reversing, never a hidden auto-run state.
-  const reverse = ctrl.resolve({ x: 0, z: 0.95 }, { x: 0, z: 0 }, false);
-  assert.equal(reverse.run, false);
-  assert.equal(reverse.autoRunActive, false);
-  assert.ok(reverse.z > 0);
-
-  // Releasing joystick does not restart run; player must tap RUN again.
   const released = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
   assert.equal(released.run, false);
+  assert.equal(released.x, 0);
   assert.equal(released.z, 0);
-  assert.equal(released.autoRunActive, false);
+  assert.equal(released.autoRunActive, true);
 
-  assert.equal(ctrl.toggle(), true);
-  const restarted = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
-  assert.equal(restarted.run, true);
-  assert.equal(restarted.z, -1);
+  const keyboardSprint = ctrl.resolve({ x: 0, z: 0 }, { x: 0.25, z: -1 }, false);
+  assert.equal(keyboardSprint.run, true);
+  assert.equal(keyboardSprint.x, 0.25);
+  assert.equal(keyboardSprint.z, -1);
+
+  const shiftSprint = ctrl.resolve({ x: 0, z: 0 }, { x: 0, z: -1 }, true);
+  assert.equal(shiftSprint.run, true);
+  assert.equal(shiftSprint.z, -1);
 
   assert.equal(ctrl.toggle(), false);
-  ctrl.toggle();
+  const walking = ctrl.resolve({ x: 0, z: -1 }, { x: 0, z: 0 }, false);
+  assert.equal(walking.run, false);
+  assert.equal(walking.z, -1);
+
   ctrl.reset();
   assert.equal(ctrl.isActive(), false);
 });
