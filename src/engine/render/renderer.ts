@@ -18,6 +18,8 @@ import { createHumanoidRig } from './humanoidMesh.ts';
 import { createIslandScene, type GuardVisualState, type VehicleSceneState } from './islandScene.ts';
 import { sampleOceanWaveHeight } from './waterSurface.ts';
 import type { HitReactionProfile } from '../../systems/combat/hitReactionProfiles.ts';
+import type { CombatHitEvent, CombatVfxImpactEvent, CombatVector3 } from '../../core/combatContracts.ts';
+import { CombatParticlePool } from './combatParticles.ts';
 import { getMinimumHdRenderSize } from './displayResolution.ts';
 
 export const modelLoader: AssetLoader = {
@@ -126,6 +128,8 @@ export function createRenderer(
     withBackpack: true,
   });
   scene.add(playerRig.group);
+  const combatParticles = new CombatParticlePool(scene, 240);
+  const latestTargetPositions = new Map<string, CombatVector3>();
 
   let profile = quality;
   let lost = false;
@@ -199,6 +203,13 @@ export function createRenderer(
   setQuality(quality);
 
   return {
+    spawnCombatImpact(event: CombatVfxImpactEvent): void {
+      combatParticles.spawnImpact(event);
+    },
+    spawnBloodHit(event: CombatHitEvent): void {
+      combatParticles.spawnBloodHit(event);
+      combatParticles.startBloodWound(event, latestTargetPositions.get(event.targetId) ?? event.hitPoint, simTime);
+    },
     setVehicleStates(states: readonly VehicleSceneState[]): void {
       islandScene.setVehicleStates(states);
     },
@@ -235,6 +246,11 @@ export function createRenderer(
       simTime += dt;
 
       const { x, y, z } = player.position;
+      latestTargetPositions.clear();
+      latestTargetPositions.set(player.id, { x, y, z });
+      for (const guard of guards ?? []) {
+        latestTargetPositions.set(guard.id, { x: guard.x, y: guard.y, z: guard.z });
+      }
 
       // Sync sun (shadow frustum tracks player), ambient light, fog, sky dome, clouds, rain, river & ocean.
       sun.color.setHex(lighting.sunColor);
@@ -250,6 +266,7 @@ export function createRenderer(
       fog.color.setHex(lighting.fogColor);
       (scene.background as THREE.Color).setHex(lighting.skyHorizon);
       islandScene.update(simTime, lighting, player.position, guards);
+      combatParticles.update(dt, simTime, latestTargetPositions);
 
       playerRig.group.position.set(x, y, z);
       playerRig.group.rotation.y = player.yaw;
@@ -364,6 +381,7 @@ export function createRenderer(
       canvas.removeEventListener('webglcontextrestored', onRestored);
       window.removeEventListener('resize', resize);
       islandScene.dispose();
+      combatParticles.dispose();
       playerRig.dispose();
       envRT?.dispose();
       roomEnv?.dispose();
