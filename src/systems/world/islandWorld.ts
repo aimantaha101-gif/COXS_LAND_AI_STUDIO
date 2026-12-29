@@ -247,6 +247,8 @@ const WATERFALL_STREAM_SEGMENT_LENGTHS = WATERFALL_STREAM_PATH.slice(0, -1).map(
 const WATERFALL_STREAM_TOTAL_LENGTH = WATERFALL_STREAM_SEGMENT_LENGTHS.reduce((sum, length) => sum + length, 0);
 
 function nearestWaterfallStreamPoint(x: number, z: number): { distance: number; progress: number } {
+  // Fast reject for the vast majority of terrain samples outside the narrow alpine creek corridor.
+  if (x < -28 || x > 365 || z < -211 || z > -136) return { distance: Infinity, progress: 0 };
   let bestDistance = Infinity;
   let bestProgress = 0;
   let traversed = 0;
@@ -402,7 +404,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     if (nearest.distance > 8.5) return baseHeight;
     const channelBlend = 1 - smoothstep(2.4, 8.5, nearest.distance);
     const channelFloorY = this.waterfallStreamStartY +
-      (RIVER_LEVEL + 0.14 - this.waterfallStreamStartY) * nearest.progress;
+      (RIVER_LEVEL - 0.35 - this.waterfallStreamStartY) * nearest.progress;
     return baseHeight * (1 - channelBlend) + channelFloorY * channelBlend;
   }
 
