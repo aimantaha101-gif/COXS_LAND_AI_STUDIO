@@ -265,6 +265,13 @@ test('main island is approximately 1km wide and Saint Martin is separated by a 5
   assert.equal(ISLAND_LINK_BRIDGE.width, 12);
   assert.ok(world.oceanBound > OFFSHORE_ISLET.x + OFFSHORE_ISLET.radius);
   assert.equal(world.isWater(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z), false);
+
+  const bridgeMidX = (ISLAND_LINK_BRIDGE.startX + ISLAND_LINK_BRIDGE.endX) * 0.5;
+  assert.equal(world.isOnIslandLinkBridge(bridgeMidX, ISLAND_LINK_BRIDGE.centerZ), true);
+  assert.equal(world.isWater(bridgeMidX, ISLAND_LINK_BRIDGE.centerZ), false);
+  assert.equal(world.heightAt(bridgeMidX, ISLAND_LINK_BRIDGE.centerZ), ISLAND_LINK_BRIDGE.deckY);
+  assert.ok(world.heightAt(ISLAND_LINK_BRIDGE.startX - 19, 0) > world.terrainHeightAt(ISLAND_LINK_BRIDGE.startX - 19, 0),
+    'main-island bridge approach should rise smoothly above the shore terrain');
 });
 
 test('two offshore islands are generated within the playable ocean boundary', () => {
