@@ -251,6 +251,49 @@ export function createDeployableShield(height = 1.65): THREE.Group {
   grip.position.set(0, 0.12, -0.19);
   root.add(grip);
 
+  // Fine structural details: six low-profile perimeter rivets.
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const lobe = 1 + 0.022 * Math.cos(6 * a);
+    const rivet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.008, 8, 6),
+      edgeSteel,
+    );
+    rivet.position.set(
+      Math.cos(a) * rx * lobe * 0.965,
+      Math.sin(a) * ry * lobe * 0.965,
+      0.091,
+    );
+    root.add(rivet);
+  }
+
+  // Subtle top and bottom reinforcement tabs.
+  for (const side of [-1, 1]) {
+    const tab = new THREE.Mesh(
+      new THREE.BoxGeometry(width * 0.22, 0.045, 0.022),
+      darkSteel,
+    );
+    tab.position.set(0, side * height * 0.345, 0.092);
+    root.add(tab);
+
+    const tabMark = new THREE.Mesh(
+      new THREE.BoxGeometry(width * 0.11, 0.006, 0.006),
+      ivoryInk,
+    );
+    tabMark.position.set(0, side * height * 0.345, 0.106);
+    root.add(tabMark);
+  }
+
+  // Three restrained vertical reinforcement ribs beneath the painted face.
+  for (const xFactor of [-0.42, 0, 0.42]) {
+    const rib = new THREE.Mesh(
+      new THREE.BoxGeometry(0.012, height * 0.48, 0.012),
+      green,
+    );
+    rib.position.set(xFactor * rx, 0, 0.079);
+    root.add(rib);
+  }
+
   root.traverse((object) => {
     if (object instanceof THREE.Mesh) {
       object.castShadow = true;
