@@ -25,6 +25,8 @@ import { attachHelmetToHead, attachVestToBody, attachBackpackToBody, attachWeapo
 import { createWeaponVisual, disposeWeaponVisual } from './weaponVisuals.ts';
 import type { WorldWeaponDrop } from '../../systems/gameplay/weaponLootSystem.ts';
 import { findWeapon } from '../../systems/gameplay/weaponCatalog.ts';
+import type { LootBox } from '../../systems/gameplay/worldLootSystem.ts';
+import { createLootBoxVisual } from './survivalItemProps.ts';
 
 export const modelLoader: AssetLoader = {
   load: async (url) => (await new GLTFLoader().loadAsync(url)).scene,
@@ -140,6 +142,7 @@ export function createRenderer(
   let weaponAttachment: EquipmentAttachment | null = null;
   let weaponActionSeconds = 0;
   const worldWeaponVisuals = new Map<string, THREE.Group>();
+  const worldLootBoxVisuals = new Map<string, THREE.Group>();
 
   let profile = quality;
   let lost = false;
@@ -249,6 +252,18 @@ export function createRenderer(
       }
     },
     setWeaponReloadPose(): void { weaponActionSeconds = 0.62; },
+    setWorldLootBoxes(boxes: readonly LootBox[]): void {
+      const activeIds = new Set(boxes.filter((box) => !box.opened).map((box) => box.id));
+      for (const [id, visual] of worldLootBoxVisuals) {
+        if (!activeIds.has(id)) { scene.remove(visual); visual.traverse((node) => { const mesh = node as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; mats.forEach((mat) => mat.dispose()); } }); worldLootBoxVisuals.delete(id); }
+      }
+      for (const box of boxes) {
+        if (box.opened) continue;
+        let visual = worldLootBoxVisuals.get(box.id);
+        if (!visual) { visual = createLootBoxVisual(); visual.name = `WorldLootBox_${box.id}`; worldLootBoxVisuals.set(box.id, visual); scene.add(visual); }
+        visual.position.set(box.x, box.y, box.z);
+      }
+    },
     setWorldWeaponDrops(drops: readonly WorldWeaponDrop[]): void {
       const activeIds = new Set(drops.filter((drop) => !drop.collected).map((drop) => drop.id));
       for (const [id, visual] of worldWeaponVisuals) {
@@ -461,6 +476,8 @@ export function createRenderer(
       backpackAttachment?.dispose();
       for (const visual of worldWeaponVisuals.values()) disposeWeaponVisual(visual);
       worldWeaponVisuals.clear();
+      for (const visual of worldLootBoxVisuals.values()) { scene.remove(visual); visual.traverse((node) => { const mesh = node as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; mats.forEach((mat) => mat.dispose()); } }); }
+      worldLootBoxVisuals.clear();
       playerRig.dispose();
       envRT?.dispose();
       roomEnv?.dispose();
