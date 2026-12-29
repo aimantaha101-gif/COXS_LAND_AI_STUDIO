@@ -85,3 +85,52 @@
 - **Footsteps**: `footstep.road`, `footstep.rock`, `footstep.water`
 - **Environment**: `env.jungleAmbience`, `env.birdsInsects`, `env.dayNight`, `env.rainStorm`, `env.campfire`
 - **Music & UI**: `music.menu`, `music.match`, `music.victory`, `music.defeat`, `interact.loot`
+
+
+
+## Additional Combat & Medical Audio Pack — 35 Generated WAVs
+
+All files below are newly specified for COX'S LAND. Their manifest status is **awaiting generation / awaiting file** until actual WAV bytes are delivered, checked and placed in the exact path. Do not mark them present from a prompt or a code registry entry alone.
+
+| # | Target path | Event key | Exact sound |
+|---|---|---|---|
+| 38 | `public/audio/combat/smg_fire_family_01.wav` | `combat.smgFire` | SMG / automatic pistol firing |
+| 39 | `public/audio/combat/dmr_fire_family_01.wav` | `combat.dmrFire` | DMR semi-auto shot |
+| 40 | `public/audio/combat/sniper_fire_family_01.wav` | `combat.sniperFire` | Bolt-action sniper shot |
+| 41 | `public/audio/combat/lmg_fire_family_01.wav` | `combat.lmgFire` | LMG burst |
+| 42 | `public/audio/combat/crossbow_release_01.wav` | `combat.crossbowRelease` | Crossbow string release |
+| 43 | `public/audio/combat/reload_magazine_out_01.wav` | `combat.reloadMagazineOut` | Magazine removal |
+| 44 | `public/audio/combat/reload_magazine_in_01.wav` | `combat.reloadMagazineIn` | Magazine insertion |
+| 45 | `public/audio/combat/reload_chamber_01.wav` | `combat.reloadChamber` | Chamber / action ready click |
+| 46 | `public/audio/combat/reload_action_open_01.wav` | `combat.reloadActionOpen` | Double-barrel opening |
+| 47 | `public/audio/combat/reload_action_close_01.wav` | `combat.reloadActionClose` | Double-barrel closing |
+| 48 | `public/audio/combat/reload_shell_insert_01.wav` | `combat.reloadShellInsert` | Shotgun shell insertion |
+| 49 | `public/audio/combat/shell_eject_01.wav` | `combat.shellEject` | Spent casing ejection |
+| 50 | `public/audio/combat/shell_impact_01.wav` | `combat.shellImpact` | Spent casing landing |
+| 51 | `public/audio/combat/hit_flesh_soft_01.wav` | `combat.hitFlesh` | Non-graphic character hit |
+| 52 | `public/audio/combat/hit_armor_plate_01.wav` | `combat.hitArmor` | Armor impact |
+| 53 | `public/audio/combat/hit_helmet_metal_01.wav` | `combat.hitHelmet` | Helmet impact |
+| 54 | `public/audio/combat/hit_wood_01.wav` | `combat.hitWood` | Wood impact |
+| 55 | `public/audio/combat/hit_metal_01.wav` | `combat.hitMetal` | Metal impact |
+| 56 | `public/audio/combat/hit_concrete_01.wav` | `combat.hitConcrete` | Concrete impact |
+| 57 | `public/audio/combat/hit_glass_01.wav` | `combat.hitGlass` | Glass impact |
+| 58 | `public/audio/combat/hit_deployable_shield_01.wav` | `combat.hitShield` | Deployable shield impact |
+| 59 | `public/audio/combat/deployable_shield_land_lock_01.wav` | `combat.shieldDeploy` | Shield landing and locking |
+| 60 | `public/audio/combat/deployable_shield_break_01.wav` | `combat.shieldBreak` | Shield break |
+| 61 | `public/audio/explosions/bomb_throw_land_01.wav` | `combat.bombThrow` | Fictional bomb throw and landing |
+| 62 | `public/audio/explosions/bomb_explosion_outdoor_01.wav` | `explosion.bomb` | Fictional outdoor explosion |
+| 63 | `public/audio/explosions/bomb_fuse_warning_01.wav` | `explosion.bombFuse` | Fictional fuse warning |
+| 64 | `public/audio/medical/medical_glass_bottle_handle_01.wav` | `medical.bottleHandle` | Intact glass vial handling |
+| 65 | `public/audio/medical/medical_syringe_uncap_01.wav` | `medical.syringeUncap` | Prefilled syringe cap removal |
+| 66 | `public/audio/medical/medical_syringe_withdraw_01.wav` | `medical.syringeWithdraw` | Syringe withdrawal from stopper |
+| 67 | `public/audio/medical/medical_rubber_stopper_open_01.wav` | `medical.stopperOpen` | Rubber stopper opening |
+| 68 | `public/audio/medical/medical_syringe_pierce_stopper_01.wav` | `medical.syringePierceStopper` | Needle hub enters rubber stopper |
+| 69 | `public/audio/medical/medical_draw_medicine_01.wav` | `medical.drawMedicine` | Medicine drawn into syringe |
+| 70 | `public/audio/medical/medical_injection_01.wav` | `medical.injection` | Non-graphic injection |
+| 71 | `public/audio/medical/medical_normal_use_complete_01.wav` | `medical.normalUse` | Normal Medi completion |
+| 72 | `public/audio/medical/medical_super_medi_complete_01.wav` | `medical.superMediUse` | Super Medi completion |
+
+- Combat and explosion clips are positional one-shots; medical Foley is close, non-positional one-shot.
+- Normal Syringe sequence is 2.0 seconds and uses a prefilled syringe cap + injection + completion cue.
+- Super Medi sequence is 3.0 seconds and uses intact glass vial handling, rubber stopper opening, syringe pierce/draw/withdraw, injection and completion. **No glass bottle shattering.**
+- The approved Deployable Shield has its own sound family; do not add Gloo Wall audio.
