@@ -32,6 +32,7 @@ import {
 export type WorldObstacle = { x: number; z: number; radius: number };
 
 export const SEA_LEVEL = 0;
+export const TARGET_TREE_POPULATION = 2500;
 export const EXPANDED_ISLAND_RADIUS = 500;
 export const OCEAN_SWIM_BOUND = 1_050;
 
@@ -782,7 +783,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     // Relax spacing gradually only for the final shortfall; never place trees on roads, water,
     // building pads, the spawn point or the bridge approach.
     let treeFillAttempts = 0;
-    while (trees.length < 2500 && treeFillAttempts < 180000) {
+    while (trees.length < TARGET_TREE_POPULATION && treeFillAttempts < 180000) {
       treeFillAttempts++;
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
@@ -799,8 +800,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       trees.push(prop);
       obstacles.push({ x, z, radius: 0.58 * prop.scale });
     }
-    if (trees.length !== 2500) {
-      throw new Error(`Tree population generation failed: expected 2500, generated ${trees.length} after ${treeFillAttempts} fill attempts.`);
+    if (trees.length !== TARGET_TREE_POPULATION) {
+      throw new Error(`Tree population generation failed: expected ${TARGET_TREE_POPULATION}, generated ${trees.length} after ${treeFillAttempts} fill attempts.`);
     }
 
     // 7. Rocks & hillside boulders (never inside river channel or building pads).
