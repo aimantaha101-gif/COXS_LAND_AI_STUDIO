@@ -1,0 +1,137 @@
+import type { AudioEventKey } from './audioRegistry.ts';
+import type { WeaponDef } from '../systems/gameplay/weaponCatalog.ts';
+
+export type WeaponReloadStyle = 'magazine' | 'boltAction' | 'shellByShell' | 'boxBelt' | 'crossbow' | 'none';
+export type WeaponAudioProfile = {
+  readonly fireEvent: AudioEventKey | null;
+  readonly reloadStyle: WeaponReloadStyle;
+  readonly reloadEvents: readonly AudioEventKey[];
+  readonly reloadDurationSec: number;
+  readonly casingEject: boolean;
+  readonly profileLabel: string;
+};
+
+const MAGAZINE_RELOAD = [
+  'combat.reloadMagazineOut',
+  'combat.reloadMagazineIn',
+  'combat.reloadChamber',
+] as const satisfies readonly AudioEventKey[];
+const BOLT_RELOAD = [
+  'combat.reloadShellInsert',
+  'combat.reloadChamber',
+] as const satisfies readonly AudioEventKey[];
+const SHELL_RELOAD = [
+  'combat.reloadShellInsert',
+  'combat.reloadShellInsert',
+  'combat.reloadShellInsert',
+  'combat.reloadChamber',
+] as const satisfies readonly AudioEventKey[];
+const BOX_RELOAD = [
+  'combat.reloadMagazineOut',
+  'combat.reloadMagazineIn',
+  'combat.reloadChamber',
+] as const satisfies readonly AudioEventKey[];
+
+export function getWeaponAudioProfile(weapon: WeaponDef): WeaponAudioProfile {
+  const id = weapon.id;
+  if (weapon.weaponClass === 'pistol') {
+    return {
+      fireEvent: id === 'wpn-p4' ? 'combat.smgFire' : 'combat.pistolFire',
+      reloadStyle: 'magazine',
+      reloadEvents: MAGAZINE_RELOAD,
+      reloadDurationSec: weapon.reloadSec,
+      casingEject: true,
+      profileLabel: id === 'wpn-p1' ? 'heavy-pistol' : id === 'wpn-p3' || id === 'wpn-p7' ? 'slow-pistol' : 'service-pistol',
+    };
+  }
+  if (weapon.weaponClass === 'rifle') {
+    return {
+      fireEvent: 'combat.rifleFire',
+      reloadStyle: 'magazine',
+      reloadEvents: MAGAZINE_RELOAD,
+      reloadDurationSec: weapon.reloadSec,
+      casingEject: true,
+      profileLabel: id === 'wpn-r2' || id === 'wpn-r8' ? 'deep-heavy-rifle' : 'balanced-rifle',
+    };
+  }
+  if (weapon.weaponClass === 'sniper') {
+    const boltAction = id === 'wpn-s2' || id === 'wpn-s3' || id === 'wpn-s4';
+    return {
+      fireEvent: boltAction ? 'combat.sniperFire' : 'combat.dmrFire',
+      reloadStyle: boltAction ? 'boltAction' : 'magazine',
+      reloadEvents: boltAction ? BOLT_RELOAD : MAGAZINE_RELOAD,
+      reloadDurationSec: weapon.reloadSec,
+      casingEject: true,
+      profileLabel: boltAction ? 'bolt-action-precision' : 'semi-auto-marksman',
+    };
+  }
+  if (weapon.weaponClass === 'shotgun') {
+    return {
+      fireEvent: 'combat.shotgunFire',
+      reloadStyle: 'shellByShell',
+      reloadEvents: SHELL_RELOAD,
+      reloadDurationSec: weapon.reloadSec,
+      casingEject: false,
+      profileLabel: id === 'wpn-sg5' ? 'double-barrel-shotgun' : 'pump-or-magazine-shotgun',
+    };
+  }
+  if (weapon.weaponClass === 'closeRange') {
+    const isSmg = ['wpn-c4', 'wpn-c5', 'wpn-c6', 'wpn-c7', 'wpn-c8', 'wpn-c9'].includes(id);
+    return {
+      fireEvent: isSmg ? 'combat.smgFire' : null,
+      reloadStyle: isSmg ? 'magazine' : 'none',
+      reloadEvents: isSmg ? MAGAZINE_RELOAD : [],
+      reloadDurationSec: weapon.reloadSec,
+      casingEject: isSmg,
+      profileLabel: isSmg ? 'compact-smg' : 'melee-tool',
+    };
+  }
+  if (id === 'wpn-sp1') {
+    return {
+      fireEvent: 'combat.crossbowRelease',
+      reloadStyle: 'crossbow',
+      reloadEvents: ['combat.reloadChamber'],
+      reloadDurationSec: weapon.reloadSec,
+      casingEject: false,
+      profileLabel: 'crossbow',
+    };
+  }
+  return {
+    fireEvent: 'combat.lmgFire',
+    reloadStyle: 'boxBelt',
+    reloadEvents: BOX_RELOAD,
+    reloadDurationSec: weapon.reloadSec,
+    casingEject: true,
+    profileLabel: 'support-lmg',
+  };
+}
+
+export type MedicalAudioSequence = {
+  readonly durationSec: 2 | 3;
+  readonly events: readonly { event: AudioEventKey; atSec: number }[];
+};
+
+/** Audio cue timeline is synchronized to the requested item-use animation duration. */
+export const NORMAL_MEDI_AUDIO: MedicalAudioSequence = {
+  durationSec: 2,
+  events: [
+    { event: 'medical.bottleHandle', atSec: 0.0 },
+    { event: 'medical.stopperOpen', atSec: 0.18 },
+    { event: 'medical.syringePierceStopper', atSec: 0.48 },
+    { event: 'medical.drawMedicine', atSec: 0.72 },
+    { event: 'medical.injection', atSec: 1.35 },
+    { event: 'medical.normalUse', atSec: 1.86 },
+  ],
+};
+
+export const SUPER_MEDI_AUDIO: MedicalAudioSequence = {
+  durationSec: 3,
+  events: [
+    { event: 'medical.bottleHandle', atSec: 0.0 },
+    { event: 'medical.stopperOpen', atSec: 0.24 },
+    { event: 'medical.syringePierceStopper', atSec: 0.62 },
+    { event: 'medical.drawMedicine', atSec: 0.96 },
+    { event: 'medical.injection', atSec: 2.05 },
+    { event: 'medical.superMediUse', atSec: 2.82 },
+  ],
+};
