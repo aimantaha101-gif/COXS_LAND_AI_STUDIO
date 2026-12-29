@@ -83,7 +83,7 @@ test('syringe injection restores a small amount of HP and does not restore EP', 
   const manager = createManager();
   manager.vitals.health = 50;
   assert.equal(manager.useSyringeInjection(), true);
-  assert.equal(manager.vitals.health, 70);
+  assert.equal(manager.vitals.health, 75);
   assert.equal(manager.vitals.ep, 0);
   assert.equal(manager.syringeInjectionCount, 0);
   assert.equal(manager.useSyringeInjection(), false);
@@ -94,8 +94,8 @@ test('Super Medi consumes one syringe and one antidote for combined recovery', (
   manager.vitals.health = 30;
   manager.vitals.ep = 10;
   assert.equal(manager.useSuperMedi(), true);
-  assert.equal(manager.vitals.health, 90);
-  assert.equal(manager.vitals.ep, 70);
+  assert.equal(manager.vitals.health, 100);
+  assert.equal(manager.vitals.ep, 100);
   assert.equal(manager.syringeInjectionCount, 0);
   assert.equal(manager.antidoteBottleCount, 0);
   assert.equal(manager.useSuperMedi(), false);
@@ -110,4 +110,16 @@ test('medical items are not consumed when their target vital is already full', (
   assert.equal(manager.useSuperMedi(), false);
   assert.equal(manager.syringeInjectionCount, 1);
   assert.equal(manager.antidoteBottleCount, 1);
+});
+
+
+test('Super Medi fully restores EP even when EP starts at one percent', () => {
+  const manager = createManager();
+  manager.vitals.health = 41;
+  manager.vitals.ep = 1;
+  assert.equal(manager.useSuperMedi(), true);
+  assert.equal(manager.vitals.health, 100);
+  assert.equal(manager.vitals.ep, 100);
+  assert.equal(manager.syringeInjectionCount, 0);
+  assert.equal(manager.antidoteBottleCount, 0);
 });
