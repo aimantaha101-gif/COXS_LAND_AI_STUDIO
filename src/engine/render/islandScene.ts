@@ -1764,7 +1764,7 @@ export function createIslandScene(
       const bushGeo = track(buildDetailedShrubGeometry(variant));
       const bushMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 }));
       const bushes = track(new THREE.InstancedMesh(bushGeo, bushMat, placements.length));
-      applyInstances(bushes, placements, [0xffffff, 0xe1edcf, 0xd2e6c2], 0.04);
+      applyInstances(bushes, placements, [0xffffff, 0xe1edcf, 0xd2e6c2, 0xb8c98b, 0x9fb477, 0xc7b77b, 0x718b52], 0.12);
       bushes.castShadow = true;
       group.add(bushes);
     }
