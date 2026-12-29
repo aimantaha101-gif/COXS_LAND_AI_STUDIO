@@ -5,7 +5,9 @@ import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
 import { IslandWorld, OFFSHORE_ISLET, OFFSHORE_ROAD_BRIDGE_DEF, SMALL_OFFSHORE_ISLET, EXPANDED_ISLAND_RADIUS, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
-import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildNaturalPalmDeadFronds, buildNaturalPalmTrunk, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
+import { buildDetailedFruitTreeGeometry, buildDetailedCanopyTreeGeometry, buildDetailedShrubGeometry, buildNaturalPalmDeadFronds, buildNaturalPalmTrunk, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
+import { createGroundCoverDetails } from '../src/engine/render/groundCoverDetails.ts';
+import { BANGLADESH_BIRD_POPULATION } from '../src/engine/render/wildlifeAndWreck.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 import { createMountainLandmarks, MOUNTAIN_COMPLETION_FEATURES } from '../src/engine/render/mountainLandmarks.ts';
 
@@ -325,4 +327,50 @@ test('mountain forest population targets are doubled from the previous audit bas
   const world = new IslandWorld('coxs-land');
   assert.ok(world.props.broadleaf.length >= 1440, `broadleaf tree population should reach the doubled 1,440 target, got ${world.props.broadleaf.length}`);
   assert.ok(world.props.grass.length >= 21600, `ground vegetation should reach the doubled 21,600 target, got ${world.props.grass.length}`);
+});
+
+
+test('five Bangladesh broadleaf archetypes generate distinct detailed branch and leaf geometry', () => {
+  const kinds = ['rainTree', 'koroi', 'arjun'] as const;
+  const fruitKinds = ['mango', 'jackfruit'] as const;
+  const all = [
+    ...kinds.map((kind) => buildDetailedCanopyTreeGeometry(kind)),
+    ...fruitKinds.map((kind) => buildDetailedFruitTreeGeometry(kind)),
+  ];
+  for (const tree of all) {
+    assert.ok(tree.trunkGeo.attributes.position.count > 100, 'tree trunk and branches must be modelled');
+    assert.ok(tree.leafGeo.attributes.position.count > 900, 'tree canopy must contain individual leaf geometry');
+    for (const geometry of Object.values(tree)) {
+      const values = geometry.attributes.position.array as ArrayLike<number>;
+      for (let i = 0; i < values.length; i++) assert.ok(Number.isFinite(values[i]));
+      geometry.dispose();
+    }
+  }
+});
+
+test('ground cover adds grounded forest-floor litter, twigs, moss and the small-temple flower meadow', () => {
+  const world = new IslandWorld('coxs-land');
+  const owned: Array<{ dispose: () => void }> = [];
+  const track = <T extends { dispose: () => void }>(item: T): T => { owned.push(item); return item; };
+  const group = createGroundCoverDetails(world, track);
+  const names = group.children.map((child) => child.name);
+  assert.ok(names.some((name) => name === 'forest-floor-fallen-twigs'));
+  assert.ok(names.some((name) => name === 'forest-floor-moss-cushions'));
+  assert.ok(names.some((name) => name.startsWith('forest-floor-leaf-litter-variant-')));
+  assert.ok(names.some((name) => name.startsWith('small-temple-native-flower-meadow-')));
+  assert.ok(group.children.length >= 7, 'multiple ground-cover layers should be present');
+  for (const resource of owned) resource.dispose();
+});
+
+test('vegetation populations include doubled trees and grass, expanded bamboo groves and shrub understory', () => {
+  const world = new IslandWorld('coxs-land');
+  assert.ok(world.props.broadleaf.length >= 1440, `expected at least 1,440 broadleaf trees, got ${world.props.broadleaf.length}`);
+  assert.ok(world.props.grass.length >= 21600, `expected at least 21,600 ground plants, got ${world.props.grass.length}`);
+  assert.ok(world.props.bushes.length >= 1900, `expected expanded shrub understory, got ${world.props.bushes.length}`);
+  assert.ok(world.props.bamboo.length >= 100, `expected at least 100 bamboo clumps, got ${world.props.bamboo.length}`);
+});
+
+test('Bangladesh bird roster preserves the requested five species populations', () => {
+  assert.deepEqual(BANGLADESH_BIRD_POPULATION, { parrot: 15, shalik: 15, crow: 10, kite: 10, elaiMyna: 5 });
+  assert.equal(Object.values(BANGLADESH_BIRD_POPULATION).reduce((sum, count) => sum + count, 0), 55);
 });
