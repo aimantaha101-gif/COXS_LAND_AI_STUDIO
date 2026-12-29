@@ -109,7 +109,7 @@ test('MISSING_AUDIO_FILES tracks all 9 missing recordings with no substitution a
 });
 
 
-test('all 35 firearm definitions resolve to distinct weapon-class audio routing profiles', () => {
+test('all 35 firearm definitions resolve to the correct weapon-class audio routing profiles', () => {
   const firearms = WEAPON_CATALOG.filter((weapon) => weapon.magazineSize > 0 && weapon.id !== 'wpn-sp1');
   assert.equal(firearms.length, 35);
   for (const weapon of firearms) {
