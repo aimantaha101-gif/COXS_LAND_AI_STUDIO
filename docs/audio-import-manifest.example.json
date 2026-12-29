@@ -1,0 +1,19 @@
+{
+  "assets": [
+    {
+      "source": "/absolute/path/outside-repo/recording.wav",
+      "target": "public/audio/combat/example_gunfire_01.wav",
+      "preset": "gunfire",
+      "channels": 1,
+      "maxDurationSec": 8,
+      "overwrite": false,
+      "provenance": {
+        "sourceUrl": "https://official-asset-page.example/sound",
+        "license": "CC0 1.0 OR exact verified license",
+        "creator": "Creator name",
+        "downloadedAt": "YYYY-MM-DD",
+        "attribution": ""
+      }
+    }
+  ]
+}
