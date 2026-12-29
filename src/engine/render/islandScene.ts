@@ -48,6 +48,9 @@ import {
   applyWindSway,
   buildErodedCoastalRock,
   buildDetailedFruitTreeGeometry,
+  buildDetailedBanyanGeometry,
+  buildDetailedBambooGeometry,
+  buildDetailedKeyaGeometry,
   buildDetailedCanopyTreeGeometry,
   buildDetailedShrubGeometry,
   buildNaturalPalmCrown,
@@ -121,105 +124,6 @@ function mergeGeometriesSimple(geos: THREE.BufferGeometry[], includeUv = false, 
   if (uvs) merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   if (colors) merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return merged;
-}
-
-
-
-function buildBanyanTrunkGeometry(): THREE.BufferGeometry {
-  const main = new THREE.CylinderGeometry(0.68, 1.18, 5.0, 9);
-  main.translate(0, 2.5, 0);
-  const parts: THREE.BufferGeometry[] = [main];
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 + 0.3;
-    const root = new THREE.CylinderGeometry(0.11, 0.22, 4.7, 6);
-    root.rotateZ((i % 2 === 0 ? 1 : -1) * 0.12);
-    root.translate(Math.cos(a) * 2.35, 2.3, Math.sin(a) * 2.35);
-    parts.push(root);
-  }
-  return mergeGeometriesSimple(parts);
-}
-
-function buildOrganicCanopyGeometry(lobes: Array<[number, number, number, number, number, number]>): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < lobes.length; i++) {
-    const [r, sx, sy, sz, ox, oy] = lobes[i];
-    const g = new THREE.IcosahedronGeometry(r, 1);
-    const pos = g.attributes.position;
-    for (let v = 0; v < pos.count; v++) {
-      const x = pos.getX(v);
-      const y = pos.getY(v);
-      const z = pos.getZ(v);
-      const n = 0.88 + Math.sin(x * 2.3 + i) * Math.cos(z * 2.1 - i) * 0.16;
-      pos.setXYZ(v, x * sx * n + ox, y * sy * n + oy, z * sz * n + (i % 2 === 0 ? 0.6 : -0.6));
-    }
-    g.computeVertexNormals();
-    parts.push(g);
-  }
-  return mergeGeometriesSimple(parts);
-}
-
-function buildBambooCulmsGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  // A true clump contains 30–40 separate culms, not a handful of oversized stems.
-  for (let i = 0; i < 34; i++) {
-    const a = i * 2.399963;
-    const ring = Math.sqrt((i + 0.5) / 34) * 1.08;
-    const h = 6.1 + ((i * 17) % 9) * 0.43;
-    const lean = Math.sin(i * 1.71) * 0.075;
-    const culm = new THREE.CylinderGeometry(0.052 + (i % 3) * 0.006, 0.085 + (i % 4) * 0.008, h, 7, 1);
-    culm.translate(0, h * 0.5, 0);
-    culm.rotateZ(lean);
-    culm.rotateY(a);
-    culm.translate(Math.cos(a) * ring, 0, Math.sin(a) * ring);
-    parts.push(culm);
-    // Raised node rings at natural internode intervals.
-    for (let node = 1; node <= 4; node++) {
-      const y = h * node / 5;
-      const ringGeo = new THREE.TorusGeometry(0.065 + (i % 3) * 0.006, 0.012, 4, 7);
-      ringGeo.rotateX(Math.PI * 0.5);
-      ringGeo.rotateY(a);
-      ringGeo.translate(Math.cos(a) * ring, y, Math.sin(a) * ring);
-      parts.push(ringGeo);
-    }
-    // Narrow upper leaves, grouped around alternating upper nodes.
-    for (let leaf = 0; leaf < 3; leaf++) {
-      const yaw = a + (leaf - 1) * 0.7;
-      const blade = new THREE.PlaneGeometry(0.12, 0.78 + (leaf % 2) * 0.16, 1, 3);
-      const pos = blade.attributes.position;
-      for (let v = 0; v < pos.count; v++) {
-        const t = (pos.getY(v) + 0.5) / 1.0;
-        pos.setX(v, pos.getX(v) * (1 - t * 0.88));
-        pos.setZ(v, t * t * 0.16);
-      }
-      blade.computeVertexNormals();
-      blade.rotateX(0.88 + leaf * 0.12);
-      blade.rotateY(yaw);
-      blade.translate(Math.cos(a) * ring, h * 0.78 + leaf * 0.12, Math.sin(a) * ring);
-      parts.push(blade);
-    }
-  }
-  return mergeGeometriesSimple(parts);
-}
-
-function buildKeyaGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const blade = new THREE.PlaneGeometry(0.32, 2.3, 1, 3);
-    const pos = blade.attributes.position;
-    for (let v = 0; v < pos.count; v++) {
-      const y = pos.getY(v) + 1.15;
-      const t = y / 2.3;
-      pos.setX(v, pos.getX(v) * (1 - t * 0.85));
-      pos.setZ(v, t * t * 0.72);
-      pos.setY(v, y);
-    }
-    blade.rotateX(0.32 + (i % 2) * 0.2);
-    blade.rotateY(a);
-    blade.computeVertexNormals();
-    parts.push(blade);
-  }
-  return mergeGeometriesSimple(parts);
 }
 
 
@@ -1679,7 +1583,7 @@ export function createIslandScene(
   const palmTrunkMat = track(new THREE.MeshStandardMaterial({ map: palmBarkTex, roughness: 0.92 }));
   const palmFrondMat = track(
     applyWindSway(
-      new THREE.MeshStandardMaterial({ map: palmFrondTex, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.7 }),
+      new THREE.MeshStandardMaterial({ map: palmFrondTex, vertexColors: true, alphaTest: 0.28, side: THREE.DoubleSide, roughness: 0.76 }),
       wind,
       { heightRef: 11.0, amplitude: 0.28, speed: 1.45, key: 'coxs-palm-wind-v1' },
     ),
@@ -1758,39 +1662,51 @@ export function createIslandScene(
 
   // Iconic Banyans, Bamboo, Keya & dense multi-lobe Broadleaf jungle trees.
   if (world.props.banyans.length > 0) {
-    const trunks = track(new THREE.InstancedMesh(track(buildBanyanTrunkGeometry()), track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 })), world.props.banyans.length));
-    trunks.castShadow = true;
+    const banyan = buildDetailedBanyanGeometry();
+    const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96 }));
+    const leafMat = track(applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, roughness: 0.88 }),
+      wind,
+      { heightRef: 10.5, amplitude: 0.18, speed: 1.05, key: 'coxs-banyan-canopy-wind-v2' },
+    ));
+    const trunks = track(new THREE.InstancedMesh(track(banyan.trunkGeo), trunkMat, world.props.banyans.length));
+    const leaves = track(new THREE.InstancedMesh(track(banyan.leafGeo), leafMat, world.props.banyans.length));
+    trunks.castShadow = true; leaves.castShadow = true; leaves.receiveShadow = true;
     applyInstances(trunks, world.props.banyans, [0x6c5a46, 0x5b4a39]);
-    group.add(trunks);
-    const crowns = track(
-      new THREE.InstancedMesh(
-        track(buildOrganicCanopyGeometry([[3.7, 1.28, 0.56, 1.2, 0, 6.2], [2.4, 1.15, 0.52, 1.1, 2.6, 5.2], [2.3, 1.1, 0.54, 1.15, -2.5, 5.3]])),
-        track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.84 })),
-        world.props.banyans.length,
-      ),
-    );
-    crowns.castShadow = true;
-    applyInstances(crowns, world.props.banyans, [0x2a5f2d, 0x346e34, 0x244f27]);
-    group.add(crowns);
+    applyInstances(leaves, world.props.banyans, [0xffffff, 0xd5e8c3, 0xc3dcae]);
+    group.add(trunks, leaves);
   }
 
   if (world.props.bamboo.length > 0) {
-    const culms = track(new THREE.InstancedMesh(track(buildBambooCulmsGeometry()), track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 })), world.props.bamboo.length));
-    culms.castShadow = true;
+    const bamboo = buildDetailedBambooGeometry();
+    const culmMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.66, metalness: 0.0 }));
+    const leafMat = track(applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, roughness: 0.82 }),
+      wind,
+      { heightRef: 8.0, amplitude: 0.22, speed: 1.3, key: 'coxs-bamboo-leaf-wind-v2' },
+    ));
+    const culms = track(new THREE.InstancedMesh(track(bamboo.culmGeo), culmMat, world.props.bamboo.length));
+    const leaves = track(new THREE.InstancedMesh(track(bamboo.leafGeo), leafMat, world.props.bamboo.length));
+    culms.castShadow = true; leaves.castShadow = true; leaves.receiveShadow = true;
     applyInstances(culms, world.props.bamboo, [0x798f46, 0x899f50, 0x6a7e3d]);
-    group.add(culms);
+    applyInstances(leaves, world.props.bamboo, [0xffffff, 0xd9e8b8, 0xc4d99a]);
+    group.add(culms, leaves);
   }
 
   if (world.props.keya.length > 0) {
-    const keya = track(
-      new THREE.InstancedMesh(
-        track(buildKeyaGeometry()),
-        track(new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.78 })),
-        world.props.keya.length,
-      ),
-    );
-    applyInstances(keya, world.props.keya, [0x568d3e, 0x659a47, 0x487933]);
-    group.add(keya);
+    const keya = buildDetailedKeyaGeometry();
+    const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }));
+    const leafMat = track(applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, roughness: 0.78 }),
+      wind,
+      { heightRef: 2.6, amplitude: 0.16, speed: 1.45, key: 'coxs-keya-leaf-wind-v2' },
+    ));
+    const trunks = track(new THREE.InstancedMesh(track(keya.trunkGeo), trunkMat, world.props.keya.length));
+    const leaves = track(new THREE.InstancedMesh(track(keya.leafGeo), leafMat, world.props.keya.length));
+    trunks.castShadow = true; leaves.castShadow = true;
+    applyInstances(trunks, world.props.keya, [0x795b3e, 0x6c5138]);
+    applyInstances(leaves, world.props.keya, [0xffffff, 0xd7e8b8, 0xc3d99b]);
+    group.add(trunks, leaves);
   }
 
   if (world.props.broadleaf.length > 0) {
