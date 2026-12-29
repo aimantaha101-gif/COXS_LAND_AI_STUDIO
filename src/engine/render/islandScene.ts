@@ -72,6 +72,7 @@ import {
 import { createWaterSurface } from './waterSurface.ts';
 import { createWildlifeAndWreck } from './wildlifeAndWreck.ts';
 import { createGroundCoverDetails } from './groundCoverDetails.ts';
+import { createRainImpactSystem } from './rainImpactSystem.ts';
 import type { VegetationForm } from '../../systems/world/bangladeshGroundVegetation.ts';
 
 export type GuardVisualState = {
@@ -1583,6 +1584,8 @@ export function createIslandScene(
   group.add(rain.points);
   const wetFootsteps = buildWetFootstepSplashSystem(world, track);
   group.add(wetFootsteps.group);
+  const rainImpacts = createRainImpactSystem(world, track);
+  group.add(rainImpacts.group);
 
   // Synchronized dynamic shoreline & wind uniforms shared across ocean, wet sand, wet rocks & foliage.
   const shoreline = track(createShorelineInteraction((x, z) => world.terrainHeightAt(x, z)));
@@ -2044,6 +2047,7 @@ export function createIslandScene(
       rain.update(timeSec, lighting.rainIntensity);
       if (playerPos) rain.points.position.set(playerPos.x, 0, playerPos.z);
       wetFootsteps.update(timeSec, playerPos, Math.max(weatherSurface.uniforms.uRainWetness.value, weatherSurface.uniforms.uGroundSaturation.value));
+      rainImpacts.update(timeSec, lighting.rainIntensity, playerPos);
 
       river.texture.offset.y = -timeSec * 0.24;
       ocean.update(timeSec, lighting);

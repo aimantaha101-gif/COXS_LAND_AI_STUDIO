@@ -28,21 +28,21 @@ function makeLeafGeometry(track: Track, length: number, width: number, bend: num
 
 function makeFlowerGeometry(track: Track, variant: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const stem = track(new THREE.CylinderGeometry(0.012, 0.018, 0.32 + variant * 0.035, 5));
-  stem.translate(0, 0.16 + variant * 0.017, 0);
+  const stem = track(new THREE.CylinderGeometry(0.009, 0.013, 0.24 + variant * 0.025, 5));
+  stem.translate(0, 0.12 + variant * 0.012, 0);
   parts.push(stem);
   const petalCount = variant === 0 ? 5 : variant === 1 ? 6 : 8;
-  const petalLength = 0.11 + variant * 0.018;
+  const petalLength = 0.085 + variant * 0.012;
   for (let i = 0; i < petalCount; i++) {
     const a = (i / petalCount) * Math.PI * 2;
-    const petal = track(new THREE.SphereGeometry(0.1, 7, 5));
-    petal.scale(0.72, 0.32, 1.0);
+    const petal = track(new THREE.SphereGeometry(0.075, 7, 5));
+    petal.scale(0.7, 0.28, 1.0);
     petal.rotateY(-a);
-    petal.translate(Math.cos(a) * petalLength, 0.34 + variant * 0.035, Math.sin(a) * petalLength);
+    petal.translate(Math.cos(a) * petalLength, 0.255 + variant * 0.02, Math.sin(a) * petalLength);
     parts.push(petal);
   }
-  const center = track(new THREE.SphereGeometry(0.065, 7, 5));
-  center.translate(0, 0.35 + variant * 0.035, 0);
+  const center = track(new THREE.SphereGeometry(0.045, 7, 5));
+  center.translate(0, 0.265 + variant * 0.02, 0);
   parts.push(center);
   const geo = new THREE.BufferGeometry();
   const geometries = parts.map((part) => part.toNonIndexed());
@@ -230,7 +230,7 @@ export function createGroundCoverDetails(world: IslandWorld, track: Track): THRE
       if (Math.hypot(x - meadowCenter.x, z - meadowCenter.z) < 10.5) continue;
       dummy.position.set(x, h + 0.015, z);
       dummy.rotation.set(0, rand() * Math.PI * 2, (rand() - 0.5) * 0.08);
-      const scale = 0.72 + rand() * 0.6;
+      const scale = 0.62 + rand() * 0.3;
       dummy.scale.setScalar(scale);
       dummy.updateMatrix();
       flowers.setMatrixAt(index++, dummy.matrix);
