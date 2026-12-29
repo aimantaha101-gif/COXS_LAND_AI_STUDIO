@@ -29,3 +29,18 @@ See `docs/THIRD_PARTY_ASSET_AND_CODE_REGISTER.md` for source URLs, licence notes
 | glTF sample models | Khronos glTF Sample Assets | Per-model licence | Testing/reference only until individual licence is checked |
 
 **Rule:** A researched candidate is not an imported asset. Do not change this table to “integrated” until the actual file exists, its licence and provenance are recorded, and it passes project validation.
+
+
+## Additional researched candidates (not imported)
+
+The 2026-12-29 expansion added 11 source entries to `docs/THIRD_PARTY_ASSET_AND_CODE_REGISTER.md`: Kenney, Quaternius, CGBookcase, Sketchfab, Adobe Mixamo, Rapier, three-mesh-bvh, meshoptimizer, glTF Transform, Howler.js, and Basis Universal/KTX Software.
+
+These are reference candidates only. No binary asset or runtime dependency from these sources was added in that expansion. Apply each pack's exact licence and technical checks before importing. In particular:
+- Kenney's All-in-1 mega-bundle is paid; do not label it free. Check each individual pack's licence.
+- Quaternius packs can be CC0 or QAL; inspect the included licence. QAL prohibits standalone redistribution of the asset itself.
+- Sketchfab models have per-model licences.
+- Mixamo rights are governed by Adobe's current terms.
+- Basis Universal/KTX Software includes third-party components with separate notices/licences.
+- OpenGameArt remains a per-item watch-list and is not counted among the 21 catalogued source entries.
+
+See `docs/RESOURCE_ACQUISITION_LEDGER.md` for the cumulative count and actual download/integration totals.
