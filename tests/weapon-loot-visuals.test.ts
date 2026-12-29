@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WEAPON_CATALOG, createWeaponState, findWeapon } from '../src/systems/gameplay/weaponCatalog.ts';
+import { createInventory, addItem, getItemCount } from '../src/systems/gameplay/survivalInventory.ts';
+import { reloadWeaponFromInventory } from '../src/systems/gameplay/ammunitionSystem.ts';
+import { createWorldWeaponDrop, dropWeaponFromLoadout, pickupWorldWeapon } from '../src/systems/gameplay/weaponLootSystem.ts';
+import { createWeaponVisual } from '../src/engine/render/weaponVisuals.ts';
+
+test('all catalog firearm definitions can produce a procedural 3D visual', () => {
+  for (const def of WEAPON_CATALOG.filter((item) => item.magazineSize > 0)) {
+    const visual = createWeaponVisual(def);
+    assert.equal(visual.userData.weaponId, def.id);
+    assert.equal(visual.userData.assetStatus, 'procedural-fallback');
+    assert.ok(visual.children.length >= 5);
+    visual.userData.updatePose(1 / 60, 'fire');
+  }
+});
+
+test('weapon drop preserves magazine and reserve and can be picked up only once', () => {
+  const pistol = findWeapon('wpn-p1')!;
+  const loadout = [createWeaponState(pistol), createWeaponState(findWeapon('wpn-r1')!)];
+  loadout[0].magazine = 3;
+  loadout[0].reserve = 11;
+  const dropped = dropWeaponFromLoadout(loadout, 0, { x: 2, y: 0, z: 4 }, () => 'drop-1');
+  assert.equal(dropped.ok, true);
+  assert.equal(loadout.length, 1);
+  assert.equal(dropped.drop?.state.magazine, 3);
+  assert.equal(dropped.drop?.state.reserve, 11);
+  assert.equal(pickupWorldWeapon(loadout, dropped.drop!).ok, true);
+  assert.equal(pickupWorldWeapon(loadout, dropped.drop!).ok, false);
+});
+
+test('weapon pickup respects the configured loadout slot limit', () => {
+  const loadout = [createWeaponState(findWeapon('wpn-p1')!), createWeaponState(findWeapon('wpn-r1')!)];
+  const drop = createWorldWeaponDrop('drop-2', 'wpn-s1', { x: 0, y: 0, z: 0 })!;
+  assert.equal(pickupWorldWeapon(loadout, drop, 2).ok, false);
+});
+
+test('inventory ammunition reloads the matching magazine and leaves other ammo untouched', () => {
+  const inventory = createInventory();
+  addItem(inventory, 'ammo.pistol', 25);
+  addItem(inventory, 'ammo.longRange', 40);
+  const def = findWeapon('wpn-p2')!;
+  const state = createWeaponState(def);
+  state.magazine = 5;
+  const result = reloadWeaponFromInventory(inventory, def, state);
+  assert.equal(result.loaded, 10);
+  assert.equal(state.magazine, 15);
+  assert.equal(getItemCount(inventory, 'ammo.pistol'), 15);
+  assert.equal(getItemCount(inventory, 'ammo.longRange'), 40);
+});
+
+test('unknown weapon IDs cannot create world drops', () => {
+  assert.equal(createWorldWeaponDrop('drop-x', 'not-a-weapon', { x: 0, y: 0, z: 0 }), null);
+});
