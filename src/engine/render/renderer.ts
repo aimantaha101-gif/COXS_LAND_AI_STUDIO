@@ -18,7 +18,7 @@ import { createHumanoidRig } from './humanoidMesh.ts';
 import { createIslandScene, type GuardVisualState, type VehicleSceneState } from './islandScene.ts';
 import { sampleOceanWaveHeight } from './waterSurface.ts';
 import type { HitReactionProfile } from '../../systems/combat/hitReactionProfiles.ts';
-import type { CombatHitEvent, CombatVfxImpactEvent, CombatVector3 } from '../../core/combatContracts.ts';
+import type { CombatDeathEvent, CombatHitEvent, CombatVfxImpactEvent, CombatVector3 } from '../../core/combatContracts.ts';
 import { CombatParticlePool } from './combatParticles.ts';
 import { getMinimumHdRenderSize } from './displayResolution.ts';
 
@@ -136,6 +136,8 @@ export function createRenderer(
   let simTime = 0;
   let playerHitReaction: HitReactionProfile | null = null;
   let playerHitReactionElapsed = 0;
+  let playerDeath: CombatDeathEvent | null = null;
+  let playerDeathElapsed = 0;
   let appliedShadowSize = 0;
 
   // Live customizable third-person camera state initialized to current defaults.
@@ -215,8 +217,14 @@ export function createRenderer(
     },
     setQuality,
     setPlayerHitReaction(profile: HitReactionProfile | null): void {
+      if (playerDeath) return;
       playerHitReaction = profile;
       playerHitReactionElapsed = 0;
+    },
+    setPlayerDeath(event: CombatDeathEvent): void {
+      playerDeath = event;
+      playerDeathElapsed = 0;
+      playerHitReaction = null;
     },
     setCameraSettings(next: CameraSettings): void {
       camSettings = { ...next };
@@ -272,18 +280,29 @@ export function createRenderer(
       playerRig.group.rotation.y = player.yaw;
       const speedNorm =
         player.moveState === 'run' ? 1.0 : player.moveState === 'walk' ? 0.55 : player.moveState === 'swim' ? 0.45 : 0;
-      playerRig.setStride(simTime, speedNorm, playerMuzzleFlash);
-      if (playerHitReaction) {
-        playerHitReactionElapsed += dt;
-        if (playerHitReactionElapsed >= playerHitReaction.durationSeconds) {
-          playerHitReaction = null;
-          playerHitReactionElapsed = 0;
-          playerRig.setHitReaction(null, 0);
-        } else {
-          playerRig.setHitReaction(playerHitReaction, playerHitReactionElapsed);
-        }
+      if (playerDeath) {
+        playerDeathElapsed += dt;
+        playerRig.setDeathPose(
+          playerDeath.fallDirection,
+          player.yaw,
+          playerDeathElapsed,
+          playerDeath.durationSeconds,
+          playerDeath.deathStyle,
+        );
       } else {
-        playerRig.setHitReaction(null, 0);
+        playerRig.setStride(simTime, speedNorm, playerMuzzleFlash);
+        if (playerHitReaction) {
+          playerHitReactionElapsed += dt;
+          if (playerHitReactionElapsed >= playerHitReaction.durationSeconds) {
+            playerHitReaction = null;
+            playerHitReactionElapsed = 0;
+            playerRig.setHitReaction(null, 0);
+          } else {
+            playerRig.setHitReaction(playerHitReaction, playerHitReactionElapsed);
+          }
+        } else {
+          playerRig.setHitReaction(null, 0);
+        }
       }
       playerRig.setMuzzleFlash(playerMuzzleFlash);
 
