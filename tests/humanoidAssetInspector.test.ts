@@ -42,4 +42,25 @@ testCase('accepts a weighted humanoid and reports anchors, clips and mobile budg
   assert.deepEqual(report.anchors, { rightHand: true, leftHand: true, head: true, hips: true });
   assert.deepEqual(report.missingCommonAnimations, []);
   assert.equal(report.triangleCount, 1);
+  assert.equal(report.weightedVertexCount, 3);
+  assert.equal(report.invalidSkinWeightVertexCount, 0);
+});
+
+
+testCase('rejects a SkinnedMesh with no skin weights instead of treating bone presence as a usable rig', () => {
+  const root = new THREE.Group();
+  const bone = new THREE.Bone();
+  bone.name = 'Hips';
+  root.add(bone);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+  const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshStandardMaterial());
+  mesh.add(bone);
+  mesh.bind(new THREE.Skeleton([bone]));
+  root.add(mesh);
+
+  const report = inspectHumanoidAsset(root, []);
+  assert.equal(report.usable, false);
+  assert.equal(report.weightedVertexCount, 0);
+  assert.ok(report.errors.some((error) => error.includes('valid normalized skin weights')));
 });
