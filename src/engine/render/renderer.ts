@@ -143,6 +143,7 @@ export function createRenderer(
   let weaponAttachment: EquipmentAttachment | null = null;
   let weaponActionSeconds = 0;
   let playerAiming = false;
+  let aimBlend = 0;
   let renderedStance: PlayerStance = 'stand';
   let stanceTransitionFrom: PlayerStance = 'stand';
   let stanceTransitionTo: PlayerStance = 'stand';
@@ -366,8 +367,10 @@ export function createRenderer(
           playerDeath.deathStyle,
         );
       } else {
-        playerRig.setStride(simTime, speedNorm, playerAiming || playerMuzzleFlash);
-        playerRig.setActionPose(weaponActionSeconds > 0 ? 'reload' : playerAiming || playerMuzzleFlash ? 'aim' : 'none', weaponActionSeconds > 0 ? 1 - weaponActionSeconds / 0.62 : 1);
+        aimBlend += ((playerAiming || playerMuzzleFlash ? 1 : 0) - aimBlend) * (1 - Math.exp(-12 * dt));
+        playerRig.setStride(simTime, speedNorm, false);
+        if (weaponActionSeconds > 0) playerRig.setActionPose('reload', 1 - weaponActionSeconds / 0.62);
+        else if (aimBlend > 0.005) playerRig.setActionPose('aim', aimBlend);
         const nextStance = player.stance ?? 'stand';
         if (nextStance !== renderedStance) {
           stanceTransitionFrom = renderedStance;
@@ -376,11 +379,22 @@ export function createRenderer(
           stanceTransitionElapsed = 0;
         }
         stanceTransitionElapsed = Math.min(0.58, stanceTransitionElapsed + dt);
-        const stanceProgress = THREE.MathUtils.clamp(stanceTransitionElapsed / (stanceTransitionTo === 'prone' ? 0.58 : 0.38), 0, 1);
+        const transitionDuration = stanceTransitionFrom === 'prone' && stanceTransitionTo === 'crouch'
+          ? 0.76
+          : stanceTransitionFrom === 'crouch' && stanceTransitionTo === 'prone'
+            ? 0.76
+            : stanceTransitionTo === 'prone' ? 0.58 : 0.38;
+        const stanceProgress = THREE.MathUtils.clamp(stanceTransitionElapsed / transitionDuration, 0, 1);
         if (stanceTransitionTo === 'stand') {
           if (stanceTransitionFrom === 'prone') playerRig.setStance('getUp', stanceProgress);
           else if (stanceTransitionFrom === 'crouch') playerRig.setStance('crouch', 1 - stanceProgress);
           else playerRig.setStance('stand', 1);
+        } else if (stanceTransitionFrom === 'prone' && stanceTransitionTo === 'crouch') {
+          if (stanceProgress < 0.5) playerRig.setStance('getUp', stanceProgress * 2);
+          else playerRig.setStance('crouch', (stanceProgress - 0.5) * 2);
+        } else if (stanceTransitionFrom === 'crouch' && stanceTransitionTo === 'prone') {
+          if (stanceProgress < 0.5) playerRig.setStance('crouch', 1 - stanceProgress * 2);
+          else playerRig.setStance('prone', (stanceProgress - 0.5) * 2);
         } else {
           playerRig.setStance(stanceTransitionTo, stanceProgress);
         }
