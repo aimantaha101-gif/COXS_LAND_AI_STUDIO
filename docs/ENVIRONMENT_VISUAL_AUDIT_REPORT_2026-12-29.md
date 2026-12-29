@@ -270,3 +270,24 @@ Implemented in source on this branch:
 Implementation files: `src/engine/render/mountainLandmarks.ts`, `src/engine/render/islandScene.ts`, `src/systems/world/islandWorld.ts`, and `tests/world.test.ts`.
 
 **Completion boundary:** the procedural source systems and regression tests have been added. A bear animal/AI is not included by the habitat-den item; waterfall flow animation, terrain-following snow coverage at all ridge faces, visual realism, temple/player collision, and mobile FPS still require running-scene/device QA. Do not describe those as visually signed off until inspected in preview and on target Android hardware.
+
+
+## 13. Vegetation and bird-life implementation update — 2026-12-29
+
+The following eleven vegetation/bird audit items now have source implementations on `feature/survival-item-systems-2026-12-29`:
+
+1. Mature coconut palms: one-to-three attached drooping dry fronds by crown variant.
+2. Mango leaves: narrow lanceolate leaves attached alternately along branch axes.
+3. Jackfruit leaves: broader elliptic leaves attached along branches, not radial flower-like rosettes.
+4. Mango fruit: tapered hanging fruit with visible stems and green-to-golden skin variation.
+5. Jackfruit fruit: larger elongated hanging fruit with stems and subtle irregular rind bumps.
+6. Tree population/archetypes: 1,440 broadleaf placements split across mango, jackfruit, rain tree, koroi and arjun.
+7. Shrubs: target raised to 2,100, with added woody stems and root structure.
+8. Ground grass: target 21,600; tall-grass seed heads and existing six detailed 3D forms retained.
+9. Forest floor: instanced fallen leaves, twigs, moss, exposed roots and partly embedded stones.
+10. Small-temple meadow: three restrained native flower variants around a clear access ring.
+11. Birds: 55 birds across five requested categories, with habitat-local flight and perch/landing cycles.
+
+Bamboo grove detail is an additional improvement: 120 clump placements are targeted, and each rendered clump has 34 culms with node rings and upper leaves.
+
+**Verification boundary:** source and regression tests are added; visual quality and mobile performance still require live preview/Android checks. The separate mammal wildlife AI roster and horse bonding/riding/locomotion system remain pending, including deer, monkeys, elephants, foxes, hyenas, bears, tiger/tigress and 10–15 horses per match. Do not treat this eleven-item vegetation/bird pass as completion of the full animal AI master package.
