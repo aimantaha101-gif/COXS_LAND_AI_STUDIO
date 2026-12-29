@@ -777,7 +777,7 @@ export function buildDetailedBambooGeometry(): { culmGeo: THREE.BufferGeometry; 
       const p = curve.getPointAt(n / 7);
       const tangent = curve.getTangentAt(n / 7);
       const ring = new THREE.TorusGeometry(0.064 + (i % 3) * 0.006, 0.014, 5, 10);
-      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent);
+      ring.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent));
       ring.translate(p.x, p.y, p.z); culms.push(ring);
     }
     for (let branch = 0; branch < 3; branch++) {
