@@ -566,11 +566,21 @@ function buildOffshoreBridgeGroup(track: <T extends { dispose: () => void }>(ite
 
   // Individually readable transverse deck boards, kept in one shared geometry/material batch.
   const plankGeo = track(new THREE.BoxGeometry(0.34, 0.07, OFFSHORE_BRIDGE_DEF.width - 0.42));
-  for (let x = -OFFSHORE_BRIDGE_DEF.length * 0.5 + 0.3; x < OFFSHORE_BRIDGE_DEF.length * 0.5; x += 0.62) {
-    const plank = new THREE.Mesh(plankGeo, plankMat);
-    plank.position.set(x, OFFSHORE_BRIDGE_DEF.deckY + 0.035, 0);
-    group.add(plank);
+  const plankCount = Math.ceil(OFFSHORE_BRIDGE_DEF.length / 0.62);
+  const planks = track(new THREE.InstancedMesh(plankGeo, plankMat, plankCount));
+  const plankTransform = new THREE.Object3D();
+  for (let i = 0; i < plankCount; i++) {
+    const x = -OFFSHORE_BRIDGE_DEF.length * 0.5 + 0.3 + i * 0.62;
+    plankTransform.position.set(x, OFFSHORE_BRIDGE_DEF.deckY + 0.035, 0);
+    plankTransform.rotation.set(0, 0, 0);
+    plankTransform.scale.set(1, 1, 1);
+    plankTransform.updateMatrix();
+    planks.setMatrixAt(i, plankTransform.matrix);
   }
+  planks.instanceMatrix.needsUpdate = true;
+  planks.castShadow = true;
+  planks.receiveShadow = true;
+  group.add(planks);
 
   const railGeo = track(new THREE.BoxGeometry(OFFSHORE_BRIDGE_DEF.length, 0.16, 0.2));
   const postGeo = track(new THREE.BoxGeometry(0.22, 0.94, 0.22));
