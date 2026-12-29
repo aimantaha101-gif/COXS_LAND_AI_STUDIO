@@ -274,3 +274,19 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Status: **code implementation partial; visual verification and latest full CI verification pending**. Latest GitHub Actions run 52477468636 passed dependency installation, Type-check, all 162 unit tests (0 failures) and Production Build. An earlier run exposed two legacy map-coordinate assumptions; the tests were corrected and the latest run passes. Do not claim the corrections are visually complete.
 - Temple collision/navigation, live Preview inspection, Android performance validation and final visual tuning remain outstanding. The waterfall now has a deterministic carved creek routed around the mountain flank; regression tests also check both falls, creek descent, temple slab/plinth alignment and veranda supports. Visual continuity still needs Preview inspection.
 - Use the master plan's implementation order and completion gates.
+
+## 2026-12-29 — Waterfall source, shrub, mountain jungle and manual joystick update
+
+Implemented on `feature/environment-first-22-2026-12-29`:
+- Waterfall spring mouth now has a layered 15-boulder overhang; water cascade remains positioned behind the boulder lip to read as emerging from rock gaps.
+- Five world obstacle circles form a restricted collision line across the waterfall spring mouth.
+- Shrub geometry now includes multiple woody stems, varied broad/narrow curved leaves and secondary foliage; the renderer uses a wider natural multi-tone foliage palette.
+- Ground vegetation target doubled from 10,800 to 21,600 placements, with acceptance weighting toward the two mountain slopes and connecting valley; shrub target doubled from 1,500 to 3,000.
+- Added an instanced flower meadow around the smaller green-mountain temple: 156 flowers with varied pale, pink, yellow, blue and greenish petal tones.
+- RUN now acts as a sprint toggle only. It does not initiate movement without a joystick/keyboard direction; joystick release stops the character. The player system already turns toward movement intent, and a regression test now checks rightward steering yaw.
+- Added/updated tests for manual sprint, yaw steering, vegetation population, spring-mouth collision placements and flower-meadow existence.
+
+Pending verification:
+- Latest GitHub Actions run for the current HEAD must be checked. Typecheck, tests and production build are not yet marked passed.
+- Preview and Android checks remain pending: water visibly emerging from under the boulders, enemy pathing exclusion at the spring, shrub visual realism, flower meadow scale, mountain vegetation density, manual joystick direction/rotation and RUN toggle behavior.
+- Do not claim the enemy collision requirement or visual quality is fully verified until runtime pathing and rendered visuals have been inspected.
