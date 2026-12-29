@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { test } from 'node:test';
 import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
