@@ -19,6 +19,8 @@ type BirdRig = {
   species: 'parrot' | 'shalik' | 'crow' | 'kite' | 'elaiMyna';
 };
 
+export const BANGLADESH_BIRD_POPULATION = { parrot: 15, shalik: 15, crow: 10, kite: 10, elaiMyna: 5 } as const;
+
 /**
  * Five-species Bangladesh bird population with habitat-local flight, perching and takeoff/
  * landing cycles. Geometry/materials are shared; the 55 birds are lightweight rigs.
@@ -62,7 +64,7 @@ export function createWildlifeAndWreck(parent: THREE.Group, world: IslandWorld):
   birdMats.forEach((m) => shared.push(m.back, m.belly, m.beak, m.accent));
 
   const birds: BirdRig[] = [];
-  const counts = [15, 15, 10, 10, 5];
+  const counts = [BANGLADESH_BIRD_POPULATION.parrot, BANGLADESH_BIRD_POPULATION.shalik, BANGLADESH_BIRD_POPULATION.crow, BANGLADESH_BIRD_POPULATION.kite, BANGLADESH_BIRD_POPULATION.elaiMyna];
   const habitat = [
     { x: 105, z: -235, radius: 34, altitude: 11 },
     { x: -110, z: -200, radius: 27, altitude: 7 },
