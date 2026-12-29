@@ -37,6 +37,9 @@ export function createHumanoidRig(opts: {
   const own = <T extends Disposable>(v: T): T => (resources.push(v), v);
   const group = new THREE.Group();
   group.name = 'COXSLAND_ArticulatedHumanoid';
+  // The first-pass survivor is intentionally larger in the third-person view.
+  // Collision and movement remain owned by PlayerSystem and are not scaled.
+  group.scale.setScalar(1.2);
 
   const material = (color: number, roughness: number, metalness = 0) =>
     own(new THREE.MeshStandardMaterial({ color, roughness, metalness }));
@@ -51,6 +54,11 @@ export function createHumanoidRig(opts: {
   const clothDark = material(0x202a27, 0.9);
   const nail = material(0xc7a995, 0.48);
   const seam = material(0x151b1b, 0.9);
+  const canvas = material(0x59634b, 0.9);
+  const webbing = material(0x252e28, 0.88);
+  const highlight = material(0x879078, 0.82);
+  const eyeMat = material(0x171b1a, 0.38);
+  const mouthMat = material(0x49342b, 0.86);
 
   const mesh = (
     parent: THREE.Object3D,
@@ -78,7 +86,8 @@ export function createHumanoidRig(opts: {
   const capsule = (p: THREE.Object3D, radius: number, length: number, mat: THREE.Material, at: [number, number, number]) =>
     mesh(p, new THREE.CapsuleGeometry(radius, length, 4, 8), mat, at);
 
-  // Torso silhouette, pelvis, layered tactical carrier and readable equipment.
+  // Torso silhouette: rounded cloth volume under a layered tactical carrier.
+  capsule(group, 0.18, 0.29, suit, [0, 1.18, 0]);
   box(group, [0.39, 0.17, 0.25], vest, [0, 0.91, 0]);
   box(group, [0.43, 0.48, 0.25], suit, [0, 1.19, 0]);
   const defaultVestShell = box(group, [0.455, 0.36, 0.285], vest, [0, 1.19, -0.012]);
@@ -86,12 +95,25 @@ export function createHumanoidRig(opts: {
   box(group, [0.25, 0.07, 0.28], clothDark, [0, 1.0, -0.012]);
   // Plate panels, stitching strips, radio and magazine pouches.
   for (const side of [-1, 1]) {
+    // MOLLE-style front pouches with flap seams and retention tabs.
     box(group, [0.105, 0.12, 0.052], boot, [side * 0.115, 1.13, -0.165]);
     box(group, [0.105, 0.12, 0.052], boot, [side * 0.115, 1.29, -0.165]);
     box(group, [0.014, 0.31, 0.012], seam, [side * 0.19, 1.2, -0.164]);
     box(group, [0.065, 0.105, 0.055], metal, [side * 0.205, 1.04, -0.12]);
+    box(group, [0.075, 0.012, 0.008], highlight, [side * 0.115, 1.34, -0.194]);
+    box(group, [0.022, 0.024, 0.009], webbing, [side * 0.115, 1.255, -0.196]);
+    // Shoulder webbing runs from collar to the lower plate carrier.
+    box(group, [0.045, 0.34, 0.035], webbing, [side * 0.135, 1.2, -0.145], [0, 0, side * -0.12]);
+    const pad = sphere(group, 0.085, vest, [side * 0.255, 1.37, 0.002], 1.08, 0.62, 1.0);
+    pad.name = side < 0 ? 'leftShoulderPad' : 'rightShoulderPad';
   }
   box(group, [0.09, 0.12, 0.07], metal, [-0.245, 1.32, 0.005]);
+  // Chest radio, antenna, utility belt and compact field pouch.
+  box(group, [0.075, 0.13, 0.055], canvas, [-0.205, 1.43, -0.095]);
+  box(group, [0.012, 0.12, 0.012], metal, [-0.205, 1.52, -0.1]);
+  box(group, [0.42, 0.055, 0.29], webbing, [0, 0.955, -0.012]);
+  box(group, [0.075, 0.075, 0.035], metal, [0, 0.955, -0.165]);
+  box(group, [0.11, 0.13, 0.08], canvas, [0.255, 0.99, 0.015]);
   if (opts.withBackpack) {
     const defaultBackpack = new THREE.Group();
     defaultBackpack.name = 'defaultBackpack';
@@ -108,10 +130,22 @@ export function createHumanoidRig(opts: {
   group.add(headPivot);
   capsule(headPivot, 0.065, 0.075, skin, [0, 0, 0]);
   sphere(headPivot, 0.132, skin, [0, 0.14, 0], 0.9, 1.08, 0.88);
+  // Readable human face under the helmet: eyes, brows, nose, mouth and ears.
+  for (const side of [-1, 1]) {
+    sphere(headPivot, 0.012, eyeMat, [side * 0.047, 0.158, -0.113], 1.0, 0.78, 0.55);
+    box(headPivot, [0.032, 0.008, 0.012], mouthMat, [side * 0.047, 0.181, -0.108], [0, 0, side * -0.08]);
+    sphere(headPivot, 0.034, skin, [side * 0.119, 0.13, -0.002], 0.48, 0.82, 0.65);
+  }
+  capsule(headPivot, 0.012, 0.035, skin, [0, 0.11, -0.126]);
+  box(headPivot, [0.045, 0.009, 0.008], mouthMat, [0, 0.065, -0.116]);
   const defaultHelmetShell = sphere(headPivot, 0.151, helmet, [0, 0.185, 0.012], 1.02, 0.62, 0.98);
   defaultHelmetShell.name = 'defaultHelmetShell';
   box(headPivot, [0.235, 0.068, 0.105], visorMat, [0, 0.14, -0.112]);
   box(headPivot, [0.15, 0.025, 0.035], boot, [0, 0.055, -0.118]);
+  // Chin strap and side-mounted ear protection make the helmet sit naturally.
+  box(headPivot, [0.025, 0.17, 0.018], webbing, [-0.112, 0.045, -0.018], [0.22, 0, -0.12]);
+  box(headPivot, [0.025, 0.17, 0.018], webbing, [0.112, 0.045, -0.018], [0.22, 0, 0.12]);
+  box(headPivot, [0.17, 0.018, 0.02], webbing, [0, -0.005, -0.105]);
   for (const side of [-1, 1]) {
     const defaultHelmetEar = sphere(headPivot, 0.04, helmet, [side * 0.14, 0.13, 0.005], 0.72, 1.1, 0.8);
     defaultHelmetEar.name = 'defaultHelmetEar';
@@ -124,7 +158,7 @@ export function createHumanoidRig(opts: {
     const palm = new THREE.Group();
     palm.position.set(0, -0.285, -0.005);
     wrist.add(palm);
-    box(palm, [0.115, 0.145, 0.052], skin, [0, -0.045, -0.012]);
+    box(palm, [0.115, 0.145, 0.052], rubber, [0, -0.045, -0.012]);
     // Palm crease accents remain subtle at gameplay camera distance.
     box(palm, [0.078, 0.006, 0.004], seam, [0, -0.035, -0.041]);
     box(palm, [0.058, 0.005, 0.004], seam, [0.006, -0.067, -0.041]);
@@ -143,16 +177,16 @@ export function createHumanoidRig(opts: {
       root.position.set(fx, -0.105, -0.018);
       palm.add(root);
       const len = lengths[index];
-      capsule(root, 0.012, len, skin, [0, -len * 0.5, 0]);
+      capsule(root, 0.012, len, rubber, [0, -len * 0.5, 0]);
       const middle = new THREE.Group();
       middle.position.y = -len;
       root.add(middle);
-      capsule(middle, 0.0105, len * 0.72, skin, [0, -len * 0.36, 0]);
+      capsule(middle, 0.0105, len * 0.72, rubber, [0, -len * 0.36, 0]);
       const distal = new THREE.Group();
       distal.position.y = -len * 0.72;
       middle.add(distal);
-      capsule(distal, 0.009, len * 0.48, skin, [0, -len * 0.24, 0]);
-      sphere(distal, 0.0095, skin, [0, -len * 0.46, 0]);
+      capsule(distal, 0.009, len * 0.48, rubber, [0, -len * 0.24, 0]);
+      sphere(distal, 0.0095, rubber, [0, -len * 0.46, 0]);
       box(distal, [0.012, 0.014, 0.004], nail, [0, -len * 0.39, -0.009]);
       fingerChains.push({ root, middle, distal, thumb: false });
     });
@@ -161,11 +195,11 @@ export function createHumanoidRig(opts: {
     thumb.position.set(side * 0.057, -0.018, -0.012);
     thumb.rotation.z = side * -0.62;
     palm.add(thumb);
-    capsule(thumb, 0.014, 0.06, skin, [side * 0.014, -0.03, 0]);
+    capsule(thumb, 0.014, 0.06, rubber, [side * 0.014, -0.03, 0]);
     const thumbTip = new THREE.Group();
     thumbTip.position.set(side * 0.028, -0.058, 0);
     thumb.add(thumbTip);
-    capsule(thumbTip, 0.012, 0.045, skin, [side * 0.006, -0.022, 0]);
+    capsule(thumbTip, 0.012, 0.045, rubber, [side * 0.006, -0.022, 0]);
     box(thumbTip, [0.014, 0.016, 0.004], nail, [side * 0.006, -0.031, -0.01]);
     fingerChains.push({ root: thumb, middle: thumbTip, distal: thumbTip, thumb: true });
   };
@@ -193,6 +227,11 @@ export function createHumanoidRig(opts: {
     capsule(ankle, 0.048, 0.08, boot, [0, -0.045, 0]);
     box(ankle, [0.105, 0.11, 0.205], boot, [0, -0.105, -0.045]);
     box(ankle, [0.11, 0.035, 0.13], rubber, [0, -0.163, -0.07]);
+    // Boot tongue, lace bars and reinforced toe cap.
+    box(ankle, [0.052, 0.065, 0.018], canvas, [0, -0.055, -0.145]);
+    for (let lace = 0; lace < 3; lace++) {
+      box(ankle, [0.052, 0.006, 0.008], highlight, [0, -0.065 - lace * 0.018, -0.157]);
+    }
     // Five toe bones/nail plates are reserved for the close local-player rig.
     if (opts.withBackpack) {
       const toeFan = new THREE.Group();
@@ -221,6 +260,8 @@ export function createHumanoidRig(opts: {
     group.add(shoulder);
     sphere(shoulder, 0.078, vest, [0, 0, 0], 1.0, 1.0, 1.05);
     capsule(shoulder, 0.059, 0.20, suit, [0, -0.145, 0]);
+    // Reinforced sleeve cuff and forearm guard.
+    capsule(shoulder, 0.064, 0.045, canvas, [0, -0.245, -0.006]);
     const elbow = new THREE.Group();
     elbow.position.set(0, -0.27, 0);
     shoulder.add(elbow);
