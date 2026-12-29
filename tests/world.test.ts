@@ -219,7 +219,7 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
 
   const game = new Game(new MemoryStore(), noopReport);
   const playerSystem = new PlayerSystem(game, world, [], {
-    position: { x: 950, y: 0, z: 0 },
+    position: { x: 880, y: 0, z: 0 },
     worldBound: world.oceanBound,
   });
   game.add(world);
@@ -254,7 +254,6 @@ test('main island is approximately 1km wide and Saint Martin is separated by a 5
   assert.equal(EXPANDED_ISLAND_RADIUS, 500);
   assert.equal(world.radius, 500);
 
-  const centerDistance = Math.hypot(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z);
   const nominalSeaGap = OFFSHORE_ISLET.x - OFFSHORE_ISLET.radius - ISLAND_LINK_BRIDGE.startX;
   assert.ok(nominalSeaGap >= 450 && nominalSeaGap <= 550,
     `Saint Martin should sit about 500m beyond the main island coast, got ${nominalSeaGap}m`);
