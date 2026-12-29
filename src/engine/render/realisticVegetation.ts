@@ -194,12 +194,12 @@ export function createGroundSpeciesGeometries(): Record<VegetationForm, THREE.Bu
 
   // 1. tuft — asymmetric coastal/roadside grass tuft (15 narrow curved blades)
   const tuftParts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 15; i++) {
-    const h = 0.55 + ((i * 29) % 10) * 0.06;
+  for (let i = 0; i < 22; i++) {
+    const h = 0.55 + ((i * 29) % 13) * 0.055;
     const w = 0.038 + (i % 3) * 0.011;
-    const bend = 0.16 + ((i * 17) % 7) * 0.048;
+    const bend = 0.16 + ((i * 17) % 9) * 0.042;
     const b = buildCurvedBlade(w, h, bend, ((i % 2 === 0 ? 1 : -1) * 0.28), 0.012, darkRoot, warmTip, 4);
-    const a = (i / 15) * Math.PI * 2 + (i % 3) * 0.19;
+    const a = (i / 22) * Math.PI * 2 + (i % 3) * 0.19;
     const r = (i % 4) * 0.048;
     b.rotateX(0.08 + (i % 3) * 0.11);
     b.rotateY(a);
@@ -225,13 +225,13 @@ export function createGroundSpeciesGeometries(): Record<VegetationForm, THREE.Bu
 
   // 3. clump — dense layered jungle understory clump (broad curved arching leaves)
   const clumpParts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 12; i++) {
-    const inner = i < 5;
+  for (let i = 0; i < 18; i++) {
+    const inner = i < 7;
     const h = inner ? 0.85 + (i % 3) * 0.14 : 0.62 + (i % 4) * 0.12;
     const w = inner ? 0.075 : 0.095;
     const bend = inner ? 0.24 : 0.42;
     const b = buildCurvedBlade(w, h, bend, (i % 2 === 0 ? 1 : -1) * 0.24, 0.02, darkRoot, midGreen, 4);
-    const a = (i / 12) * Math.PI * 2 + (inner ? 0.2 : 0.55);
+    const a = (i / 18) * Math.PI * 2 + (inner ? 0.2 : 0.55);
     const r = inner ? 0.04 : 0.11;
     b.rotateX(inner ? 0.08 : 0.28);
     b.rotateY(a);
@@ -241,12 +241,12 @@ export function createGroundSpeciesGeometries(): Record<VegetationForm, THREE.Bu
 
   // 4. tallGrass — tall slender wild grass (Saccharum/Imperata) with drooping graceful plumes
   const tallParts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 15; i++) {
     const h = 0.92 + ((i * 31) % 8) * 0.085;
     const w = 0.036 + (i % 2) * 0.012;
     const bend = 0.28 + ((i * 13) % 6) * 0.065;
     const b = buildCurvedBlade(w, h, bend, (i % 2 === 0 ? 1 : -1) * 0.35, 0.014, darkRoot, warmTip, 5);
-    const a = (i / 11) * Math.PI * 2;
+    const a = (i / 15) * Math.PI * 2;
     const r = (i % 3) * 0.055;
     b.rotateX(0.06 + (i % 2) * 0.08);
     b.rotateY(a);
