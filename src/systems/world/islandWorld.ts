@@ -32,8 +32,8 @@ import {
 export type WorldObstacle = { x: number; z: number; radius: number };
 
 export const SEA_LEVEL = 0;
-export const EXPANDED_ISLAND_RADIUS = 380;
-export const OCEAN_SWIM_BOUND = 540;
+export const EXPANDED_ISLAND_RADIUS = 520;
+export const OCEAN_SWIM_BOUND = 720;
 
 export const RIVER_LEVEL = 0.65;
 
@@ -48,7 +48,7 @@ export const BRIDGE_DEF = {
 export const OFFSHORE_ISLET = {
   x: 340,
   z: 270,
-  // 90 m radius gives roughly 5.6% of the 380 m main-island footprint by area.
+  // Preserved offshore island; the dedicated bridge/island correction is scheduled for a later pass.
   radius: 90,
 } as const;
 
@@ -384,23 +384,43 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       riverHillSuppress;
 
     // Large Sitakunda-inspired mountain range along the north/northeast massif (integrated into real terrain!).
-    const massifDx = (x - 108) / 145;
-    const massifDz = (z + 205) / 108;
+    const massifDx = (x - 110) / 175;
+    const massifDz = (z + 205) / 132;
     const massifDist = Math.hypot(massifDx, massifDz);
     const massifEnv = 1 - smoothstep(0.18, 1.12, massifDist);
     const ridgeNoiseA = 1 - Math.abs(fbm(x * 0.0095, z * 0.0095, this.seedNum + 701, 4) * 2 - 1);
     const ridgeNoiseB = fbm(x * 0.018, z * 0.018, this.seedNum + 809, 3);
     const sitakundaMassif =
-      massifEnv * (18.0 + Math.pow(ridgeNoiseA, 1.45) * 26.0 + ridgeNoiseB * 9.0) * smoothstep(26, 62, rDist);
+      massifEnv * (22.0 + Math.pow(ridgeNoiseA, 1.45) * 31.0 + ridgeNoiseB * 10.0) * smoothstep(26, 62, rDist);
 
     // Secondary northwest green ridge connected to the Sitakunda massif (zero detached floating cones!).
-    const nwDist = Math.hypot((x + 110) / 120, (z + 200) / 96);
+    const nwDist = Math.hypot((x + 110) / 145, (z + 200) / 112);
     const nwEnv = 1 - smoothstep(0.15, 1.05, nwDist);
     const nwRidgeNoise = 1 - Math.abs(fbm(x * 0.011, z * 0.011, this.seedNum + 911, 3) * 2 - 1);
-    const nwMassif = nwEnv * (12.0 + Math.pow(nwRidgeNoise, 1.4) * 18.0) * riverHillSuppress;
+    const nwMassif = nwEnv * (16.0 + Math.pow(nwRidgeNoise, 1.4) * 22.0) * riverHillSuppress;
 
     const seabed = -8.8 * (1 - shelf) - 1.9 * (shelf * (1 - landMask));
     let h = seabed + beachLift + hills + ridge + sitakundaMassif + nwMassif + detail;
+
+    // Broad, playable upper plateau on the larger snowy mountain. The soft elliptical
+    // shoulder blends into the massif instead of producing a detached flat-topped cone.
+    const largePlateauDist = Math.hypot((x - 110) / 112, (z + 205) / 84);
+    const largePlateauBlend = 1 - smoothstep(0.72, 1.16, largePlateauDist);
+    const largePlateauNoise = (fbm(x * 0.018, z * 0.018, this.seedNum + 1201, 3) - 0.5) * 1.25;
+    const largePlateauHeight = 56.0 + largePlateauNoise;
+    h = h * (1 - largePlateauBlend) + largePlateauHeight * largePlateauBlend;
+
+    // Lower green mountain: a smaller summit bench for the second temple and meadow.
+    const smallPlateauDist = Math.hypot((x + 110) / 52, (z + 200) / 40);
+    const smallPlateauBlend = 1 - smoothstep(0.72, 1.18, smallPlateauDist);
+    const smallPlateauNoise = (fbm(x * 0.026, z * 0.026, this.seedNum + 1207, 2) - 0.5) * 0.9;
+    h = h * (1 - smallPlateauBlend) + (32.0 + smallPlateauNoise) * smallPlateauBlend;
+
+    // A deliberate traversable valley separates the two mountain masses.
+    const valleyAlong = 1 - smoothstep(108, 268, Math.abs(z + 205));
+    const valleyAcross = 1 - smoothstep(16, 52, Math.abs(x));
+    const valleyBlend = valleyAlong * valleyAcross * 0.82;
+    h = h * (1 - valleyBlend) + 17.5 * valleyBlend;
 
     // Gently level the Cox's Bazar coastal district strip so mid-rise hotels, roads & Dolphin Mor sit cleanly.
     if (x >= -225 && x <= -70 && z >= 42 && z <= 176) {
