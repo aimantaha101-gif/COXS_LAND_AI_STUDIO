@@ -5,6 +5,9 @@ import { createInventory, addItem, getItemCount } from '../src/systems/gameplay/
 import { reloadWeaponFromInventory } from '../src/systems/gameplay/ammunitionSystem.ts';
 import { createWorldWeaponDrop, dropWeaponFromLoadout, pickupWorldWeapon } from '../src/systems/gameplay/weaponLootSystem.ts';
 import { createWeaponVisual } from '../src/engine/render/weaponVisuals.ts';
+import { attachHelmetToHead, attachWeaponToHand } from '../src/engine/render/humanoidEquipment.ts';
+import { createHumanoidRig } from '../src/engine/render/humanoidMesh.ts';
+import { GameplayManager } from '../src/systems/gameplay/gameplayManager.ts';
 
 test('all catalog firearm definitions can produce a procedural 3D visual', () => {
   for (const def of WEAPON_CATALOG.filter((item) => item.magazineSize > 0)) {
@@ -52,4 +55,60 @@ test('inventory ammunition reloads the matching magazine and leaves other ammo u
 
 test('unknown weapon IDs cannot create world drops', () => {
   assert.equal(createWorldWeaponDrop('drop-x', 'not-a-weapon', { x: 0, y: 0, z: 0 }), null);
+});
+
+test('helmet attachment replaces the default proxy and restores it on detach', () => {
+  const rig = createHumanoidRig({
+    suitHex: 0x2f6f4e, vestHex: 0x3b4436, skinHex: 0xc2936d,
+    helmetHex: 0x2d3a2c, visorHex: 0x1e293b, withRifle: true, withBackpack: true,
+  });
+  const shell = rig.headPivot.getObjectByName('defaultHelmetShell');
+  assert.ok(shell);
+  const attachment = attachHelmetToHead(rig.headPivot, 2);
+  assert.equal(shell.visible, false);
+  assert.equal(attachment.root.parent, rig.headPivot);
+  attachment.dispose();
+  assert.equal(shell.visible, true);
+  rig.dispose();
+});
+
+test('weapon attachment mounts to the humanoid wrist and supports muzzle flash state', () => {
+  const rig = createHumanoidRig({
+    suitHex: 0x2f6f4e, vestHex: 0x3b4436, skinHex: 0xc2936d,
+    helmetHex: 0x2d3a2c, visorHex: 0x1e293b, withRifle: true, withBackpack: true,
+  });
+  const wrist = rig.rightArm.userData.wrist as import('three').Object3D;
+  const attachment = attachWeaponToHand(wrist, 'wpn-r1');
+  assert.ok(attachment);
+  assert.equal(attachment.root.parent, wrist);
+  attachment.root.userData.setMuzzleFlash(true);
+  attachment.root.userData.updatePose(1 / 60, 'fire');
+  attachment.dispose();
+  rig.dispose();
+});
+
+test('GameplayManager seeds ammo inventory, consumes it on timed reload and supports weapon drop/pickup', () => {
+  const manager = new GameplayManager({
+    isWater: () => false,
+    isRiverWater: () => false,
+    isRoad: () => false,
+    fishingZoneAt: () => null,
+    armyCampCenter: { x: 0, z: 0 },
+  }, 12, () => [], () => null, 'weapon-inventory-test');
+  const active = manager.getActiveWeapon();
+  assert.ok(active);
+  const def = findWeapon(active.state.defId)!;
+  const family = def.weaponClass === 'pistol' ? 'ammo.pistol' : 'ammo.longRange';
+  const before = getItemCount(manager.inventory, family);
+  active.state.magazine = 0;
+  assert.equal(manager.reloadActiveWeapon(), true);
+  manager.update(def.reloadSec + 0.05);
+  assert.equal(active.state.magazine, def.magazineSize);
+  assert.equal(getItemCount(manager.inventory, family), before - def.magazineSize);
+  const dropped = manager.dropActiveWeapon({ x: 1, y: 0, z: 2 });
+  assert.ok(dropped);
+  assert.equal(manager.loadout.length, 1);
+  assert.equal(manager.pickupWeaponDrop(dropped), true);
+  assert.equal(manager.loadout.length, 2);
+  assert.equal(manager.pickupWeaponDrop(dropped), false);
 });
