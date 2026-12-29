@@ -1758,14 +1758,14 @@ export function createIslandScene(
   }
 
   if (world.props.bushes.length > 0) {
-    // Four species-like shrub silhouettes with individual curved leaves; no two-blob placeholder bushes.
+    // Four natural shrub silhouettes: layered broadleaf, low-spreading, palm-like strap-leaf and irregular jungle forms.
     for (let variant = 0; variant < 4; variant++) {
       const placements = world.props.bushes.filter((_, i) => i % 4 === variant);
       if (placements.length === 0) continue;
       const bushGeo = track(buildDetailedShrubGeometry(variant));
       const bushMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 }));
       const bushes = track(new THREE.InstancedMesh(bushGeo, bushMat, placements.length));
-      applyInstances(bushes, placements, [0xffffff, 0xe1edcf, 0xd2e6c2, 0xb8c98b, 0x9fb477, 0xc7b77b, 0x718b52], 0.12);
+      applyInstances(bushes, placements, [0x263d2a, 0x35583a, 0x456b40, 0x587847, 0x6b8550, 0x7b8954], 0.055);
       bushes.castShadow = true;
       group.add(bushes);
     }
