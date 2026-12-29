@@ -56,5 +56,5 @@ export function createSurvivalMaterialSet(quality: 'low' | 'medium' | 'high' | '
   };
 }
 export function disposeSurvivalMaterialSet(set: Record<SurvivalMaterialKey, THREE.MeshStandardMaterial>): void {
-  Object.values(set).forEach((material) => material.dispose());
+  Object.values(set).forEach((material) => { material.map?.dispose(); material.dispose(); });
 }
