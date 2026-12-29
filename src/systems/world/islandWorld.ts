@@ -821,6 +821,26 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       obstacles.push({ x, z, radius: 0.62 * prop.scale });
     }
 
+    // 4b. Upper mountain canopy: the summit plateau is forested too, not left bare.
+    // Keep one deliberately open flower-meadow around the smaller temple summit at (-110, -200).
+    const flowerMeadowCenter = { x: -110, z: -200 };
+    const flowerMeadowRadius = 29;
+    for (let i = 0; i < 18000 && broadleaf.length < 1320; i++) {
+      const x = 108 + (rand() * 2 - 1) * 178;
+      const z = -205 + (rand() * 2 - 1) * 142;
+      if (!clearOfZones(x, z)) continue;
+      if (Math.hypot(x - flowerMeadowCenter.x, z - flowerMeadowCenter.z) < flowerMeadowRadius) continue;
+      const h = this.terrainHeightAt(x, z);
+      const slope = this.slopeAt(x, z);
+      const density = mountainForestDensityAt(x, z);
+      if (h < 18.0 || h > 59.0 || slope > 0.58 || density < 0.32) continue;
+      if (!hasSpacing(x, z, density > 0.72 ? 3.35 : 4.2)) continue;
+      const prop = makeProp(x, h - 0.24, z, rand, 1.05, 1.72, 0.075);
+      broadleaf.push(prop);
+      trees.push(prop);
+      obstacles.push({ x, z, radius: 0.68 * prop.scale });
+    }
+
     // 5. Lush riverbank jungle grove lining BOTH sides of the central river (keeping bridge visible!).
     for (let z = -148; z <= 220; z += 7.5) {
       if (Math.abs(z - BRIDGE_DEF.centerZ) < 15) continue;
