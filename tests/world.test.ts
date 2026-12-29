@@ -52,6 +52,7 @@ test('island has surrounding ocean, dry beach spawn, hills, and rocky high groun
   assert.ok(world.props.bushes.length >= 2900, `expected doubled shrub population, got ${world.props.bushes.length}`);
   // A continuous collision line protects the narrow waterfall spring mouth.
   assert.ok(world.obstacles.filter((obstacle) => obstacle.x === 252).length >= 5);
+  assert.ok(world.getActiveCollisionBoxes().some((box) => box.id === 'waterfall-spring-boulder-barrier'));
 });
 
 test('expanded world has a high snowy mountain, lower green mountain, separating valley and two waterfall drops', () => {
