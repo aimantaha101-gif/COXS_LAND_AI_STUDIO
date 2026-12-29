@@ -363,6 +363,68 @@ export function getWaterfallCascadeProfile(world: IslandWorld): {
   return { sourceY, intermediateY, lowerY };
 }
 
+function addTempleFlowerGarden(group: THREE.Group, track: Track, world: IslandWorld): void {
+  const flowerCount = 156;
+  const stemGeo = track(new THREE.CylinderGeometry(0.018, 0.028, 0.48, 5));
+  const leafGeo = track(new THREE.SphereGeometry(0.11, 6, 5));
+  const petalGeo = track(new THREE.SphereGeometry(0.105, 7, 5));
+  const centerGeo = track(new THREE.SphereGeometry(0.075, 7, 5));
+  const stemMat = track(new THREE.MeshStandardMaterial({ color: 0x426d32, roughness: 0.9 }));
+  const leafMat = track(new THREE.MeshStandardMaterial({ color: 0x5b8d3d, roughness: 0.86 }));
+  const petalMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, vertexColors: true }));
+  const centerMat = track(new THREE.MeshStandardMaterial({ color: 0xe6bd45, roughness: 0.66 }));
+  const stems = track(new THREE.InstancedMesh(stemGeo, stemMat, flowerCount));
+  const leaves = track(new THREE.InstancedMesh(leafGeo, leafMat, flowerCount * 2));
+  const petals = track(new THREE.InstancedMesh(petalGeo, petalMat, flowerCount * 5));
+  const centers = track(new THREE.InstancedMesh(centerGeo, centerMat, flowerCount));
+  const dummy = new THREE.Object3D();
+  const palette = [0xf0e6c9, 0xf4d8df, 0xe7b7ce, 0xf1c85c, 0xc8d9ec, 0xd9e8b2];
+  let leafIndex = 0;
+  let petalIndex = 0;
+  for (let i = 0; i < flowerCount; i++) {
+    const angle = i * 2.399963;
+    const radius = 9.2 + ((i * 17) % 97) / 97 * 12.5;
+    const x = MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x + Math.cos(angle) * radius;
+    const z = MOUNTAIN_LANDMARK_LAYOUT.smallTemple.z + Math.sin(angle) * radius * 0.76;
+    const y = world.terrainHeightAt(x, z);
+    const height = 0.38 + (i % 5) * 0.055;
+    dummy.position.set(x, y + height * 0.5, z);
+    dummy.rotation.set(0, angle, 0);
+    dummy.scale.set(0.9 + (i % 3) * 0.12, height / 0.48, 0.9 + (i % 3) * 0.12);
+    dummy.updateMatrix();
+    stems.setMatrixAt(i, dummy.matrix);
+    for (let leaf = 0; leaf < 2; leaf++) {
+      dummy.position.set(x + Math.cos(angle + leaf * Math.PI) * 0.10, y + height * (0.32 + leaf * 0.2), z + Math.sin(angle + leaf * Math.PI) * 0.10);
+      dummy.rotation.set(0.45 * (leaf ? -1 : 1), angle + leaf * Math.PI, 0.28 * (leaf ? -1 : 1));
+      dummy.scale.set(1.2, 0.65, 0.55);
+      dummy.updateMatrix();
+      leaves.setMatrixAt(leafIndex++, dummy.matrix);
+    }
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2;
+      dummy.position.set(x + Math.cos(a) * 0.105, y + height + 0.015, z + Math.sin(a) * 0.105);
+      dummy.rotation.set(0.12, a, 0.18 * Math.sin(a));
+      dummy.scale.set(1.0, 0.62, 1.75);
+      dummy.updateMatrix();
+      petals.setMatrixAt(petalIndex, dummy.matrix);
+      petals.setColorAt(petalIndex, new THREE.Color(palette[(i + Math.floor(i / 7)) % palette.length]));
+      petalIndex++;
+    }
+    dummy.position.set(x, y + height + 0.02, z);
+    dummy.scale.setScalar(1);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    centers.setMatrixAt(i, dummy.matrix);
+  }
+  for (const mesh of [stems, leaves, petals, centers]) {
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    mesh.castShadow = true;
+    group.add(mesh);
+  }
+  if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
+}
+
 export type MountainLandmarksHandle = {
   group: THREE.Group;
   update: (timeSec: number) => void;
@@ -407,6 +469,7 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
   smallTemple.rotation.y = MOUNTAIN_LANDMARK_LAYOUT.smallTemple.yaw;
   smallTemple.name = 'small-green-mountain-temple';
   group.add(smallTemple);
+  addTempleFlowerGarden(group, track, world);
 
   // Two separate falling sheets and two receiving pools. The water is anchored to sampled cliff heights.
   const wf = MOUNTAIN_LANDMARK_LAYOUT.waterfall;
@@ -422,15 +485,23 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
 
   const sourceSpring = new THREE.Group();
   const springRockMat = makeStandard(track, 0x777e7a, 0.9);
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2;
+  const springRockColors = [0x777e7a, 0x666e6c, 0x89877e, 0x59625f];
+  // Layered, irregular boulders form a natural overhang across the spring mouth.
+  // The cascade begins behind this lip so water visibly emerges from the dark gaps underneath.
+  for (let i = 0; i < 15; i++) {
+    const lane = i % 5;
+    const row = Math.floor(i / 5);
     const rock = new THREE.Mesh(
-      track(new THREE.IcosahedronGeometry(0.8 + (i % 3) * 0.28, 1)),
-      springRockMat,
+      track(new THREE.IcosahedronGeometry(0.92 + (i % 4) * 0.24, 2)),
+      springRockMat.clone(),
     );
-    rock.position.set(source.x - 2.0 + Math.cos(a) * 3.4, topY - 0.35 + (i % 2) * 0.35, source.z + Math.sin(a) * 4.1);
-    rock.scale.set(1.25, 0.75 + (i % 3) * 0.16, 1.05);
+    (rock.material as THREE.MeshStandardMaterial).color.setHex(springRockColors[i % springRockColors.length]);
+    const z = source.z - 5.2 + lane * 2.6 + (row % 2) * 0.35;
+    const x = source.x + (row - 1) * 1.15 + Math.sin(i * 1.7) * 0.28;
+    rock.position.set(x, topY - 0.48 + (row === 1 ? 0.52 : 0) + (lane % 2) * 0.12, z);
+    rock.scale.set(1.45 + (i % 3) * 0.22, 0.85 + (i % 4) * 0.13, 1.12 + (i % 2) * 0.16);
     rock.castShadow = true;
+    rock.receiveShadow = true;
     sourceSpring.add(rock);
   }
   group.add(sourceSpring);
