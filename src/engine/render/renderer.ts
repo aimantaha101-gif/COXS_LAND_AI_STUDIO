@@ -24,6 +24,7 @@ import { getMinimumHdRenderSize } from './displayResolution.ts';
 import { attachHelmetToHead, attachWeaponToHand, type EquipmentAttachment } from './humanoidEquipment.ts';
 import { createWeaponVisual, disposeWeaponVisual } from './weaponVisuals.ts';
 import type { WorldWeaponDrop } from '../../systems/gameplay/weaponLootSystem.ts';
+import { findWeapon } from '../../systems/gameplay/weaponCatalog.ts';
 
 export const modelLoader: AssetLoader = {
   load: async (url) => (await new GLTFLoader().loadAsync(url)).scene,
