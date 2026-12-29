@@ -48,6 +48,7 @@ import {
   buildDetailedFruitTreeGeometry,
   buildDetailedShrubGeometry,
   buildNaturalPalmCrown,
+  buildNaturalPalmDeadFronds,
   buildNaturalPalmTrunk,
   buildPalmCoconutCluster,
   buildRealisticJhauTree,
@@ -1600,6 +1601,21 @@ export function createIslandScene(
     const nuts = track(new THREE.InstancedMesh(track(buildPalmCoconutCluster(crownTip)), coconutMat, list.length));
     applyInstances(nuts, list, []);
     group.add(nuts);
+
+    // A small subset of mature palms carry two attached dry fronds; green crowns remain dominant.
+    const agedPalmPlacements = list.filter((_, index) => index % 3 === 0);
+    if (agedPalmPlacements.length > 0) {
+      const deadFrondGeo = track(buildNaturalPalmDeadFronds(crownTip, variant));
+      const deadFrondMat = track(new THREE.MeshStandardMaterial({
+        color: 0xe0c08b,
+        roughness: 0.96,
+        side: THREE.DoubleSide,
+      }));
+      const deadFronds = track(new THREE.InstancedMesh(deadFrondGeo, deadFrondMat, agedPalmPlacements.length));
+      deadFronds.castShadow = true;
+      applyInstances(deadFronds, agedPalmPlacements, [0xffffff, 0xe3c18a, 0xb98b5b]);
+      group.add(deadFronds);
+    }
   }
 
   // Separate realistic Jhau Bon (Casuarina): slender forked branching trunks + wispy wind-swaying needle sprays.
