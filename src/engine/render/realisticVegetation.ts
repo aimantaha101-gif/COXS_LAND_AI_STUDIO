@@ -183,7 +183,12 @@ function buildCurvedBlade(
     // Central vein keel crease folds edges slightly back/up for true 3D thickness.
     const keelZ = (1 - xNorm) * keelDepth * (1 - t * 0.7);
     const edgeCurl = xNorm * xNorm * 0.012 * Math.sin(t * Math.PI);
-    const archZ = t * t * bend + keelZ + edgeCurl;
+    // Fine longitudinal ribs and restrained edge waviness catch highlights like a real blade.
+    // Keep amplitudes microscopic so the silhouette remains botanical rather than serrated/cartoonish.
+    const ribPhase = (lx / Math.max(0.001, width) + 0.5) * Math.PI * 4.0;
+    const microRib = Math.cos(ribPhase) * keelDepth * 0.085 * (1 - t * 0.45);
+    const edgeWave = Math.sin(t * 18.0 + twist * 2.0) * xNorm * 0.0025;
+    const archZ = t * t * bend + keelZ + edgeCurl + microRib + edgeWave;
     const archY = ly * (1 - t * t * Math.min(0.32, bend * 0.25));
     const tx = lx * taper;
     const cs = Math.cos(twist * t);
@@ -319,6 +324,69 @@ export function createGroundSpeciesGeometries(): Record<VegetationForm, THREE.Bu
     tallGrass: mergeSimple(tallParts, false, true),
     sedge: mergeSimple(sedgeParts, false, true),
     fern: mergeSimple(fernParts, false, true),
+  };
+}
+
+/**
+ * Small natural flower and grass seed-head accents. These are separate shared geometries
+ * instanced only on placements selected by the ecological probability field.
+ */
+export function createGrassAccentGeometries(): { flower: THREE.BufferGeometry; seedHead: THREE.BufferGeometry } {
+  const flowerParts: THREE.BufferGeometry[] = [];
+  const stem = buildCurvedBlade(0.018, 0.42, 0.035, 0.02, 0.004,
+    new THREE.Color(0x426b32), new THREE.Color(0x6f9447), 5);
+  stem.translate(0, 0, 0);
+  flowerParts.push(stem);
+
+  const petalBase = new THREE.Color(0xe9dfb5);
+  const petalTip = new THREE.Color(0xf5edcf);
+  for (let i = 0; i < 5; i++) {
+    const angle = (i / 5) * Math.PI * 2 + 0.16;
+    const petal = buildCurvedBlade(0.052, 0.14, 0.018, 0.08, 0.004, petalBase, petalTip, 4);
+    petal.rotateX(-0.88);
+    petal.rotateY(angle);
+    petal.translate(Math.cos(angle) * 0.045, 0.405, Math.sin(angle) * 0.045);
+    flowerParts.push(petal);
+  }
+  const flowerCenter = new THREE.SphereGeometry(0.038, 7, 6);
+  const centerColors = new Float32Array(flowerCenter.attributes.position.count * 3);
+  for (let i = 0; i < flowerCenter.attributes.position.count; i++) {
+    centerColors[i * 3] = 0.95;
+    centerColors[i * 3 + 1] = 0.68;
+    centerColors[i * 3 + 2] = 0.24;
+  }
+  flowerCenter.setAttribute('color', new THREE.BufferAttribute(centerColors, 3));
+  flowerCenter.translate(0, 0.42, 0);
+  flowerParts.push(flowerCenter);
+
+  const seedParts: THREE.BufferGeometry[] = [];
+  seedParts.push(buildCurvedBlade(0.014, 0.72, 0.055, 0.015, 0.003,
+    new THREE.Color(0x536b37), new THREE.Color(0x9a8b5c), 6));
+  const awnBase = new THREE.Color(0x8b8052);
+  const awnTip = new THREE.Color(0xb4a477);
+  for (let i = 0; i < 7; i++) {
+    const angle = (i / 7) * Math.PI * 2 + 0.23;
+    const awn = buildCurvedBlade(0.018, 0.24 + (i % 3) * 0.035, 0.075, 0.06, 0.003,
+      awnBase, awnTip, 4);
+    awn.rotateX(-0.22);
+    awn.rotateY(angle);
+    awn.translate(Math.cos(angle) * 0.045, 0.62 + (i % 2) * 0.025, Math.sin(angle) * 0.045);
+    seedParts.push(awn);
+    const grain = new THREE.SphereGeometry(0.024 + (i % 2) * 0.006, 5, 4);
+    const grainColors = new Float32Array(grain.attributes.position.count * 3);
+    for (let v = 0; v < grain.attributes.position.count; v++) {
+      grainColors[v * 3] = 0.62;
+      grainColors[v * 3 + 1] = 0.54;
+      grainColors[v * 3 + 2] = 0.34;
+    }
+    grain.setAttribute('color', new THREE.BufferAttribute(grainColors, 3));
+    grain.translate(Math.cos(angle) * 0.12, 0.68 + (i % 3) * 0.025, Math.sin(angle) * 0.12);
+    seedParts.push(grain);
+  }
+
+  return {
+    flower: mergeSimple(flowerParts, false, true),
+    seedHead: mergeSimple(seedParts, false, true),
   };
 }
 
