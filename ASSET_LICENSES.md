@@ -55,3 +55,29 @@ See `docs/RESOURCE_ACQUISITION_LEDGER.md` for the cumulative count and actual do
 - three-pathfinding — MIT Three.js navmesh toolkit; not integrated.
 
 These entries are recorded as research references only. No package or binary was imported. Current cumulative source catalogue: 26 entries; 16 added on 2026-12-29. See `docs/RESOURCE_ACQUISITION_LEDGER.md`.
+
+
+## Additional audio, VFX and animation candidates — researched 2026-12-29
+
+All entries below are references only; no new binaries were downloaded or integrated in this update.
+
+| Candidate | Source | Licence / restrictions | Status |
+| --- | --- | --- | --- |
+| SFX library | SFXFree | Provider describes CC0; verify exact asset page/current terms | Research only |
+| Sound effects and media | Pixabay | Pixabay Content License; commercial use and modification, no standalone redistribution | Research only |
+| Game sound effects | Mixkit | Sound Effects Free License permits games; free stock music licence excludes games | Research only |
+| Instruments and game/VR SFX | Meta Open Sound | Instrument folders CC0; Oculus Audio Pack CC BY 4.0 | Research only |
+| Creator sound library | FilmCow | Creator states commercial use; verify official current terms per clip | Research only |
+| Game sound effects | DailySounds | Creator states commercial game use; confirm first-party licence before import | Research only |
+| Curated SFX archive | Free SFX Library | Per-file CC0/public domain/Unlicense; preserve upstream provenance | Research only |
+| Promotional-video audio | YouTube Audio Library | YouTube video use guidance only; no general game licence | Video workflow only |
+| Motion capture | Rokoko | Published collections allow commercial projects; verify downloaded pack terms | Research only |
+| Models/particles/sounds | BabylonJS Assets | Root CC BY 4.0 unless folder says otherwise; verify each folder | Research only |
+| Animated VFX | itch.io | Per item; CC0 tag is not a blanket guarantee | Research only |
+| 3D models | Mint | Catalogue states CC0 1.0; verify item page | Research only |
+| 3D scans | SceneCrate | Selected assets CC0 1.0; verify item page | Research only |
+| Mixed game assets | GameDev Market | Per listing; free and paid items coexist | Research only |
+
+**Social media rule:** YouTube, Facebook, Instagram, TikTok and other social posts are not licences. Never download/rip and reuse a creator's content in the shipped game unless the exact original asset page grants game/commercial rights or the creator gives written permission.
+
+See `docs/SOUND_VFX_ANIMATION_SOURCE_CATALOG.md` and `docs/RESOURCE_ACQUISITION_LEDGER.md` for full source notes and cumulative accounting.
