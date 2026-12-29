@@ -659,6 +659,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
             guards.filter((guard) => guard.alive).map((guard) => ({
               id: guard.id,
               position: { x: guard.x, y: guard.y, z: guard.z },
+              yaw: guard.yaw,
             })),
           );
           if (hit && world.hasLineOfSight(origin, hit.hitPoint) &&
