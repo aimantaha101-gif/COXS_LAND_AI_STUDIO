@@ -121,6 +121,36 @@ export type IslandProps = {
   riverStones: PropPlacement[];
 };
 
+export type TreePopulationBreakdown = {
+  palms: number;
+  casuarinas: number;
+  broadleaf: number;
+  banyans: number;
+  bamboo: number;
+  keya: number;
+  mango: number;
+  jackfruit: number;
+  rainTree: number;
+  koroi: number;
+  arjun: number;
+  total: number;
+};
+
+/** Counts every placed tree/clump exactly once from the authoritative generated prop arrays. */
+export function getTreePopulationBreakdown(props: IslandProps): TreePopulationBreakdown {
+  const palms = props.palms.length;
+  const casuarinas = props.casuarinas.length;
+  const broadleaf = props.broadleaf.length;
+  const banyans = props.banyans.length;
+  const bamboo = props.bamboo.length;
+  const keya = props.keya.length;
+  // Broadleaf renderer uses a stable five-species cycle; count each placement by the same rule.
+  const broadleafSpecies = [0, 0, 0, 0, 0];
+  props.broadleaf.forEach((_, index) => { broadleafSpecies[index % 5] += 1; });
+  const [mango, jackfruit, rainTree, koroi, arjun] = broadleafSpecies;
+  return { palms, casuarinas, broadleaf, banyans, bamboo, keya, mango, jackfruit, rainTree, koroi, arjun, total: palms + casuarinas + broadleaf + banyans + bamboo + keya };
+}
+
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }

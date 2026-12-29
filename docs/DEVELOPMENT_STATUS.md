@@ -274,3 +274,23 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Status: **code implementation partial; visual verification and latest full CI verification pending**. Latest GitHub Actions run 52477468636 passed dependency installation, Type-check, all 162 unit tests (0 failures) and Production Build. An earlier run exposed two legacy map-coordinate assumptions; the tests were corrected and the latest run passes. Do not claim the corrections are visually complete.
 - Temple collision/navigation, live Preview inspection, Android performance validation and final visual tuning remain outstanding. The waterfall now has a deterministic carved creek routed around the mountain flank; regression tests also check both falls, creek descent, temple slab/plinth alignment and veranda supports. Visual continuity still needs Preview inspection.
 - Use the master plan's implementation order and completion gates.
+
+## Tree-detailing correction — 2026-12-29
+
+- Added `src/engine/render/treeDetailModels.ts`: detailed banyan branch/trunk/root/leaf builder and segmented bamboo culm/node/branchlet/lanceolate-leaf builder.
+- Replaced the old smooth multi-lobe banyan canopy and generic bamboo foliage puffs in `src/engine/render/islandScene.ts`.
+- Added `getTreePopulationBreakdown()` in `src/systems/world/islandWorld.ts`; it counts palms, casuarinas, broadleaf, banyan, bamboo and keya arrays exactly once.
+- Added `tests/tree-detailing.test.ts` for geometry detail and deterministic world tree-population reporting.
+- Draft PR: https://github.com/aimantaha101-gif/COXS_LAND_AI_STUDIO/pull/2
+- Current branch: `feature/tree-detailing-correction-2026-12-29` (based on `feature/environment-first-22-2026-12-29`; not merged).
+- CI run is pending/in progress at time of this note. Exact seeded tree counts must be read from the new test output after CI completes.
+- Google AI Studio Preview and Android visual/FPS checks remain unverified; do not claim visual completion.
+
+
+### Broadleaf species expansion — 2026-12-29
+- Replaced the two-way broadleaf renderer split with a deterministic five-way species cycle: Mango, Jackfruit, Rain Tree, Koroi and Arjun.
+- Rain Tree/Koroi/Arjun now have separate branch-led leaf builders in `treeDetailModels.ts`; Mango and Jackfruit retain their fruit-tree builder.
+- The authoritative population breakdown now reports the five broadleaf species separately. The total remains the sum of the six placement groups, with broadleaf counted once.
+- Exact seeded count from the successful earlier test run: 1,063 tree placements/clumps (95 palms, 87 Casuarina, 733 broadleaf, 20 banyan, 84 bamboo clumps, 44 keya). Species split within broadleaf is expected to be 147 Mango, 147 Jackfruit, 147 Rain Tree, 146 Koroi and 146 Arjun; confirm final test output after current CI.
+- Bamboo's 84 clumps contain 9 designed culms each (756 culms at full placement count); report clumps and culms separately.
+- Final CI passed on commit `76d54e4aff082ed856dba39d21b949fa4a232c63`: dependency installation, type-check, all 165 unit tests and production build succeeded. Visual preview and Android performance checks remain unverified.

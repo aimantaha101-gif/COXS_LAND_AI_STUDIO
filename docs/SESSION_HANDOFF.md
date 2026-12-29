@@ -374,3 +374,21 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - A deterministic terrain-carved waterfall creek routed around the mountain flank has since been added, along with tests for creek descent, river joining, two waterfall sheets, pools, temple floor/plinth contact and veranda column/foot alignment. No live Google AI Studio Preview or Android visual/performance validation has occurred. Temple collision/navigation remain outstanding. The stream channel has since been carved into terrain and given a matching water ribbon; its visual continuity still needs Preview inspection.
 - Draft review PR: https://github.com/aimantaha101-gif/COXS_LAND_AI_STUDIO/pull/1. It is not merged.
 - Preserve the GLOBAL ULTRA-DETAIL STANDARD in `AGENTS.md` for all future work.
+
+
+## Next-session handoff — tree detailing correction (2026-12-29)
+
+1. Continue on `feature/tree-detailing-correction-2026-12-29`; do not edit Main or merge without owner approval.
+2. Check the latest GitHub Actions run for PR #2 and fix any failing tests/build before further tree work.
+3. Read the `TREE_POPULATION_COUNTS` line from the test log and report the exact total plus per-group counts (palms, casuarinas, broadleaf, banyan, bamboo, keya).
+4. Inspect the live preview at close, medium and far distance: banyan leaf silhouette, aerial roots and branches; bamboo culm nodes and narrow leaf sprays; existing palm/Jhau/mango/jackfruit quality must remain unchanged.
+5. Check LOW/MEDIUM/HIGH/ULTRA vegetation density and target Android FPS/memory. Report measured values only.
+6. Preserve the GLOBAL ULTRA-DETAIL STANDARD and tree-specific rules in `AGENTS.md`.
+
+
+### Five-species tree handoff — 2026-12-29
+- The broadleaf renderer now assigns Mango, Jackfruit, Rain Tree, Koroi and Arjun by stable placement index modulo five.
+- Each of Rain Tree, Koroi and Arjun has its own branch/leaf geometry; Mango and Jackfruit retain their fruit geometry. Check the final CI log for `TREE_POPULATION_COUNTS`.
+- Current seeded population observed before this last renderer expansion: 1,063 placements/clumps = 95 palms + 87 Casuarina + 733 broadleaf + 20 banyan + 84 bamboo clumps + 44 keya. Expected broadleaf species split: 147/147/147/146/146 in the order Mango/Jackfruit/Rain Tree/Koroi/Arjun.
+- Bamboo clump count is 84; each modeled clump has 9 culms, giving 756 culms if all clumps are rendered.
+- Final CI passed on commit `76d54e4aff082ed856dba39d21b949fa4a232c63` (type-check, 165/165 tests, production build). Do not claim visual correctness or Android FPS until actual preview/device checks are completed.
