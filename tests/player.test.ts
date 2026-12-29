@@ -80,6 +80,20 @@ test('player walks, runs, decelerates to idle, and emits moveState events', asyn
   assert.ok(states.includes('idle'));
 });
 
+test('player smoothly turns to face the manually steered joystick direction', async () => {
+  const game = new Game(new MemoryStore(), noopReport);
+  const system = new PlayerSystem(game, flatWorld);
+  game.add(system);
+  await game.start();
+  const player = system.ensureLocalPlayer();
+  game.commands.send({ type: 'move', player: player.id, x: 1, z: 0, run: false });
+  for (let i = 0; i < 30; i++) game.tick(STEP);
+  assert.ok(Math.abs(player.yaw + Math.PI / 2) < 0.12, `expected player to face right, got yaw ${player.yaw}`);
+  game.commands.send({ type: 'move', player: player.id, x: 0, z: 0, run: false });
+  for (let i = 0; i < 30; i++) game.tick(STEP);
+  assert.ok(Math.abs(player.yaw + Math.PI / 2) < 0.12, 'stopping should not snap the player back to the default heading');
+});
+
 test('player jumps, falls, lands on world height, and swims in water', async () => {
   const terrain: WorldQuery = {
     heightAt: () => 2,
