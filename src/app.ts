@@ -197,7 +197,9 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
     firing: false,
     speedNorm: 0,
   }));
+  const offCombatImpact = game.events.on('combat:vfx-impact', (impact) => renderer.spawnCombatImpact(impact));
   const offCombatHit = game.events.on('combat:hit-resolved', (hit) => {
+    renderer.spawnBloodHit(hit);
     const profile = resolveHitReactionProfile(hit);
     if (!profile) return;
     if (hit.targetId === localPlayerId) {
@@ -784,6 +786,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       cancelAnimationFrame(frame);
       offMoveState();
       offCombatHit();
+      offCombatImpact();
       window.removeEventListener('pointerdown', unlock);
       stopWatching();
       audio.dispose();
