@@ -457,7 +457,7 @@ export function buildWorldStructures(
         { x: -98, z: 135 },
         { x: -66, z: 132 },
         { x: -46, z: 112 },
-        { x: -26, z: bridgeInfo.centerZ },
+        { x: bridgeInfo.centerX - bridgeInfo.lengthX * 0.5, z: bridgeInfo.centerZ },
       ],
     },
     {
@@ -497,6 +497,31 @@ export function buildWorldStructures(
         { x: ax + 8, z: 8 },
         { x: ax + 2, z: -36 },
         { x: ax, z: az + halfSpanZ + 2 },
+      ],
+    },
+    // Short paved tie-ins meet the west mainland shore and east island shore of the
+    // separately modelled offshore bridge deck (z 490..600). The deck itself is built
+    // by buildOffshoreRoadBridge so it is not duplicated as a terrain road mesh.
+    {
+      id: 'road-offshore-west-landing',
+      width: 8.2,
+      hasSidewalks: false,
+      hasCenterLine: true,
+      points: [
+        { x: 0, z: 466 },
+        { x: 0, z: 478 },
+        { x: 0, z: offshoreBridgeInfo.centerZ - offshoreBridgeInfo.lengthZ * 0.5 },
+      ],
+    },
+    {
+      id: 'road-offshore-east-landing',
+      width: 8.2,
+      hasSidewalks: false,
+      hasCenterLine: true,
+      points: [
+        { x: 0, z: offshoreBridgeInfo.centerZ + offshoreBridgeInfo.lengthZ * 0.5 },
+        { x: 0, z: 612 },
+        { x: 0, z: 630 },
       ],
     },
   ];
