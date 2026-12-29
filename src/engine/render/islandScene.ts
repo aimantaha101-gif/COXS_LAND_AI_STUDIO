@@ -41,6 +41,7 @@ import { createWeatherSurfaceSystem } from './weatherSurface.ts';
 import {
   createBeachSandPBRTextures,
   createCoastalRockPBRTextures,
+  createTerrainMicroBumpTexture,
   createTerrainWetSandMaterial,
   createWetCoastalRockMaterial,
 } from './materialLibrary.ts';
@@ -334,7 +335,8 @@ function buildTerrainMesh(
   geo.computeVertexNormals();
 
   const sandTexSet = track(createBeachSandPBRTextures(maxAnisotropy, 56));
-  const mat = track(createTerrainWetSandMaterial(shoreline, sandTexSet, weatherSurface));
+  const terrainMicroBump = track(createTerrainMicroBumpTexture(maxAnisotropy, 360));
+  const mat = track(createTerrainWetSandMaterial(shoreline, sandTexSet, weatherSurface, terrainMicroBump));
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   return mesh;
