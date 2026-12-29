@@ -256,7 +256,7 @@ export function createRenderer(
     setWorldLootBoxes(boxes: readonly LootBox[]): void {
       const activeIds = new Set(boxes.filter((box) => !box.opened).map((box) => box.id));
       for (const [id, visual] of worldLootBoxVisuals) {
-        if (!activeIds.has(id)) { scene.remove(visual); visual.traverse((node) => { const mesh = node as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; mats.forEach((mat) => mat.dispose()); } }); worldLootBoxVisuals.delete(id); }
+        if (!activeIds.has(id)) { scene.remove(visual); visual.traverse((node) => { const mesh = node as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; mats.forEach((mat) => { (mat as THREE.MeshStandardMaterial).map?.dispose(); mat.dispose(); }); } }); worldLootBoxVisuals.delete(id); }
       }
       for (const box of boxes) {
         if (box.opened) continue;
