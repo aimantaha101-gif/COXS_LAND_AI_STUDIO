@@ -119,12 +119,13 @@ function createMapViewport(): MapViewport {
   for (const building of CURRENT_MAP_BUILDINGS) {
     includeBounds(bounds, building.x, building.z, Math.max(building.width, building.depth) * 0.5 + 3);
   }
-  const centerX = (bounds.minX + bounds.maxX) * 0.5;
-  const centerZ = (bounds.minZ + bounds.maxZ) * 0.5;
-  const halfWidth = (bounds.maxX - bounds.minX) * 0.5;
-  const halfDepth = (bounds.maxZ - bounds.minZ) * 0.5;
-  // Square viewport preserves equal world scale on X/Z and leaves a safe visual margin.
-  return { centerX, centerZ, halfExtent: Math.max(halfWidth, halfDepth) + 45 };
+  // Keep the original world origin at the visual centre for compatibility with
+  // the player/world projection; expand the square extent to contain distant landforms.
+  const halfExtent = Math.max(
+    Math.abs(bounds.minX), Math.abs(bounds.maxX),
+    Math.abs(bounds.minZ), Math.abs(bounds.maxZ),
+  ) + 45;
+  return { centerX: 0, centerZ: 0, halfExtent };
 }
 
 export const CURRENT_MAP_VIEWPORT = createMapViewport();
