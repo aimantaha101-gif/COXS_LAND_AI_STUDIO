@@ -308,3 +308,12 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Add a distinct flower meadow around the smaller green-mountain temple, with many individually readable flowers, varied natural petal colours and a clear approach to the temple.
 - RUN is a manual sprint modifier, not auto-run. It must never generate forward movement by itself. The joystick/keyboard supplies direction; the character turns toward the live movement direction; releasing the joystick stops movement while RUN mode may remain selected.
 - Maintain mobile performance with instancing, shared geometry/materials, LOD and culling. Never claim visual/device validation without inspecting the running Preview or device.
+
+
+## Whole-island realistic grass coverage and foot interaction — 2026-12-29
+- Target a measured 40–45% macro grass-patch coverage across eligible land, not a green terrain albedo. The exposed terrain under and between blades must remain visibly natural earth/soil/humus/sand/rock according to biome; never paint the ground green to fake grass coverage.
+- Grass must be dense, individual, curved 3D blades with varied height, width, direction, species, green/olive/yellow-green tones and natural root-to-tip shading. Avoid a flat carpet, billboard cards or one repeated tuft silhouette.
+- Use a deterministic 8m macro patch mask targeting 43% of the island grid, then densely fill selected eligible cells with instanced blade clumps. Preserve roads, building footprints, water, exposed rock and deliberate gameplay clearings.
+- Wind must visibly bend the upper blades while keeping roots pinned. Add player-foot proximity displacement so nearby grass parts/bends away and exposes the underlying soil; keep it GPU-driven and quality-scaled.
+- Do not claim that 40–45% of the visible surface is physically covered until close/medium/far Preview captures and a measured coverage check confirm actual blade footprint. The macro mask ratio is only a placement target, not proof of rendered coverage.
+- Validate deterministic mask ratio, generated placement count, shader compilation, mobile GPU performance, and visual ground/grass separation. Check LOW/MEDIUM/HIGH/ULTRA and compare the 3–5 GB RAM mobile target; avoid uncontrolled draw calls or per-frame CPU vertex edits.
