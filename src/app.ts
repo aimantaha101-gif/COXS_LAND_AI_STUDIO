@@ -967,7 +967,12 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
     useMedkit(): void { if(gameplay.useMedkit()) { audio.playEventSequence(NORMAL_MEDI_AUDIO.events); pushHud(false); } },
     setAim(active: boolean): void {
       aimActive = active;
+      renderer.setPlayerAimPose(active);
       applyWeaponAimCamera();
+    },
+    setStance(stance: 'stand' | 'crouch' | 'prone'): void {
+      if (!localPlayerId) return;
+      game.commands.send({ type: 'stance', player: localPlayerId, stance });
     },
     applySettings(next: GameSettings): void {
       cameraSettings = { ...next.camera };
