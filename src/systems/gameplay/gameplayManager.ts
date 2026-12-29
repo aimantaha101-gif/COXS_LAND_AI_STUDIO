@@ -35,10 +35,16 @@ export class GameplayManager implements GameSystem {
   readonly vehicles: VehicleInteractionSystem;
   readonly vehicleLoot: Array<{ id: string; count: number }> = [];
   readonly vitals: LocalVitals = { health: 100, hunger: 100, thirst: 100, stamina: 100, ep: 0 };
-  /** One guaranteed starter injection; future hunting/crafting may replenish this inventory. */
-  epInjectionCount = 1;
+  /** Separate starter medical loot; loot/crafting can replenish each stack. */
+  syringeInjectionCount = 1;
+  antidoteBottleCount = 1;
+  /** Backward-compatible alias: the old EP injection is now the antidote bottle. */
+  get epInjectionCount(): number { return this.antidoteBottleCount; }
   private epRecoveryAccumulator = 0;
-  static readonly EP_INJECTION_RESTORE = 60;
+  static readonly SYRINGE_HP_RESTORE = 20;
+  static readonly ANTIDOTE_EP_RESTORE = 40;
+  static readonly SUPER_MEDI_HP_RESTORE = 60;
+  static readonly SUPER_MEDI_EP_RESTORE = 60;
   static readonly EP_RECOVERY_INTERVAL_SECONDS = 2;
 
   loadout: WeaponInstanceState[] = [];
@@ -95,13 +101,47 @@ export class GameplayManager implements GameSystem {
     return this.vitals.health - before;
   }
 
-  /** Consume one starter/earned EP injection and restore up to 60 EP. */
-  useEPInjection(): boolean {
-    if (this.epInjectionCount <= 0 || this.vitals.health <= 0 || this.vitals.ep >= 100) return false;
-    this.epInjectionCount -= 1;
-    this.vitals.ep = Math.min(100, this.vitals.ep + GameplayManager.EP_INJECTION_RESTORE);
-    this.setFeedback(`EP Injection used (+${GameplayManager.EP_INJECTION_RESTORE} EP)`);
+  /** Use a standalone medical syringe for a small immediate HP restore. */
+  useSyringeInjection(): boolean {
+    if (this.syringeInjectionCount <= 0 || this.vitals.health <= 0 || this.vitals.health >= 100) return false;
+    const before = this.vitals.health;
+    this.vitals.health = Math.min(100, before + GameplayManager.SYRINGE_HP_RESTORE);
+    this.syringeInjectionCount -= 1;
+    this.setFeedback(`Syringe Injection (+${Math.round(this.vitals.health - before)} HP)`);
     return true;
+  }
+
+  /** Use a standalone glass antidote bottle to restore EP, not HP directly. */
+  useAntidoteBottle(): boolean {
+    if (this.antidoteBottleCount <= 0 || this.vitals.health <= 0 || this.vitals.ep >= 100) return false;
+    const before = this.vitals.ep;
+    this.vitals.ep = Math.min(100, before + GameplayManager.ANTIDOTE_EP_RESTORE);
+    this.antidoteBottleCount -= 1;
+    this.setFeedback(`Antidote Bottle (+${Math.round(this.vitals.ep - before)} EP)`);
+    return true;
+  }
+
+  /** Consume one of each item for a stronger combined Super Medi treatment. */
+  useSuperMedi(): boolean {
+    if (
+      this.syringeInjectionCount <= 0 ||
+      this.antidoteBottleCount <= 0 ||
+      this.vitals.health <= 0 ||
+      (this.vitals.health >= 100 && this.vitals.ep >= 100)
+    ) return false;
+    const hpBefore = this.vitals.health;
+    const epBefore = this.vitals.ep;
+    this.vitals.health = Math.min(100, hpBefore + GameplayManager.SUPER_MEDI_HP_RESTORE);
+    this.vitals.ep = Math.min(100, epBefore + GameplayManager.SUPER_MEDI_EP_RESTORE);
+    this.syringeInjectionCount -= 1;
+    this.antidoteBottleCount -= 1;
+    this.setFeedback(`SUPER MEDI (+${Math.round(this.vitals.health - hpBefore)} HP / +${Math.round(this.vitals.ep - epBefore)} EP)`);
+    return true;
+  }
+
+  /** Backward-compatible method: legacy EP injection now means antidote bottle. */
+  useEPInjection(): boolean {
+    return this.useAntidoteBottle();
   }
 
   /** Add EP from a future approved gameplay source; clamps to the 0..100 range. */
