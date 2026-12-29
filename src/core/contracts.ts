@@ -6,12 +6,14 @@ export type EntityId = string;
 export type Vec3 = { x: number; y: number; z: number };
 
 export type MoveState = 'idle' | 'walk' | 'run' | 'jump' | 'fall' | 'land' | 'swim' | 'climb';
+export type PlayerStance = 'stand' | 'crouch' | 'prone';
 export type PlayerState = {
   id: EntityId;
   position: Vec3;
   velocity: Vec3;
   yaw: number;
   moveState: MoveState;
+  stance?: PlayerStance;
 };
 
 /** Implemented by every package that has logic. */
@@ -35,6 +37,7 @@ export interface SaveSection {
 export type Command =
   | { type: 'move'; player: EntityId; x: number; z: number; run: boolean }
   | { type: 'jump'; player: EntityId }
+  | { type: 'stance'; player: EntityId; stance: PlayerStance }
   | { type: 'interact'; player: EntityId; target: EntityId }
   | { type: 'attack'; player: EntityId }
   | { type: 'craft'; player: EntityId; recipeId: string }
