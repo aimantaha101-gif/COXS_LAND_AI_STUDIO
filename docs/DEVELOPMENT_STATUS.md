@@ -158,3 +158,10 @@ GitHub Actions run #209 for code/test commit `ccafe0f0a66b582d043ea7cb237ab9501d
 - Added AABB obstruction regression coverage.
 
 **Still pending:** actual moving weapon mesh/hand IK, authored equip/reload/fire clips, physical optic/reticle models, hold-to-fire mode loop, hit-reaction/VFX consumers, weapon loot/pickup/drop/ammo boxes, final licensed weapon meshes/PBR textures and recorded per-weapon audio. No CI workflow runs/status checks were returned for the latest commits; automated verification is not confirmed.
+
+
+## Consolidated combat resume record — 2026-12-29
+
+Read `docs/COMBAT_MASTER_STATUS_AND_RESUME_PLAN.md` before any further weapon/combat/VFX work. It compares the two separate lines `feature/body-hit-reaction` and `feature/combat-architecture-foundation`, records the verified Phase 1–4 foundations, the newer anatomical hitscan/ADS/recoil integration, the 37-file audio manifest plus 9 missing sounds, and the exact ordered integration plan.
+
+**Do not assume the branches are merged.** Preserve both backups and compare branch heads before selecting an integration branch. The Phase 4 code commit on `feature/body-hit-reaction` has a recorded passing CI run; the latest changes on `feature/combat-architecture-foundation` have no returned CI status and remain unverified. Runtime hit-reaction, blood and impact VFX consumers, directional death, grenade runtime, footsteps, weapon VFX, loot/inventory/ammo, real weapon assets/audio and Preview/Android checks remain pending.
