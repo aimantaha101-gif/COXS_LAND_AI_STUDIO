@@ -200,7 +200,7 @@ export function createVestVisual(options: EquipmentVisualOptions = {}): THREE.Gr
 export function createHelmetVisual(options: EquipmentVisualOptions = {}): THREE.Group {
   // Helmet progression is deliberately capped at Level 3; no Level 4+ variant exists.
   const requestedTier = options.tier ?? 1;
-  const tier: EquipmentTier = requestedTier === 3 ? 3 : requestedTier === 2 ? 2 : 1;
+  const tier: EquipmentTier = Math.max(1, Math.min(3, Math.floor(requestedTier))) as EquipmentTier;
   const root = new THREE.Group();
   root.name = `COXSLAND_Helmet_L${tier}`;
 
