@@ -1952,6 +1952,76 @@ export function createIslandScene(
     vegMeshes.push({ mesh, total: list.length });
   }
 
+  // Summit flower meadow: a single intentional clearing on the smaller mountain.
+  // Individual stems, leaves, petals and centres are instanced separately for real 3D silhouettes.
+  {
+    const flowerCount = 156;
+    const meadowX = -110;
+    const meadowZ = -200;
+    const meadowRadius = 25.5;
+    const stemGeo = track(new THREE.CylinderGeometry(0.018, 0.026, 0.42, 5));
+    const leafGeo = track(new THREE.SphereGeometry(0.105, 6, 4));
+    const petalGeo = track(new THREE.SphereGeometry(0.105, 7, 5));
+    const centreGeo = track(new THREE.SphereGeometry(0.075, 7, 5));
+    const stemMat = track(new THREE.MeshStandardMaterial({ color: 0x47743a, roughness: 0.92 }));
+    const leafMat = track(new THREE.MeshStandardMaterial({ color: 0x5f9144, roughness: 0.88 }));
+    const petalMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 }));
+    const centreMat = track(new THREE.MeshStandardMaterial({ color: 0xe5b83e, roughness: 0.72 }));
+    const stems = track(new THREE.InstancedMesh(stemGeo, stemMat, flowerCount));
+    const leaves = track(new THREE.InstancedMesh(leafGeo, leafMat, flowerCount * 2));
+    const petals = track(new THREE.InstancedMesh(petalGeo, petalMat, flowerCount * 5));
+    const centres = track(new THREE.InstancedMesh(centreGeo, centreMat, flowerCount));
+    const transform = new THREE.Object3D();
+    const petalColors = [0xf0d9e8, 0xffe7a1, 0xe8edf4, 0xe9b7a5, 0xc9d9f1];
+    let leafIndex = 0;
+    let petalIndex = 0;
+    for (let i = 0; i < flowerCount; i++) {
+      const angle = i * 2.399963229728653;
+      const radius = meadowRadius * Math.sqrt((i + 0.5) / flowerCount) * (0.82 + 0.18 * Math.sin(i * 7.13));
+      const x = meadowX + Math.cos(angle) * radius;
+      const z = meadowZ + Math.sin(angle) * radius;
+      const y = world.terrainHeightAt(x, z);
+      const height = 0.34 + (i % 5) * 0.045;
+      transform.position.set(x, y + height * 0.5, z);
+      transform.rotation.set(0, angle * 0.23, 0);
+      transform.scale.set(1, height / 0.42, 1);
+      transform.updateMatrix();
+      stems.setMatrixAt(i, transform.matrix);
+
+      for (let side = 0; side < 2; side++) {
+        transform.position.set(x + (side === 0 ? -0.075 : 0.075), y + height * (side === 0 ? 0.38 : 0.58), z);
+        transform.rotation.set(0.18 * (side === 0 ? -1 : 1), angle + side * Math.PI, 0.72 * (side === 0 ? -1 : 1));
+        transform.scale.set(1.35, 0.42, 0.72);
+        transform.updateMatrix();
+        leaves.setMatrixAt(leafIndex++, transform.matrix);
+      }
+
+      const headY = y + height + 0.015;
+      const color = new THREE.Color(petalColors[i % petalColors.length]);
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2 + angle;
+        transform.position.set(x + Math.cos(a) * 0.105, headY, z + Math.sin(a) * 0.105);
+        transform.rotation.set(0, -a, 0.18);
+        transform.scale.set(1.0, 0.62, 1.65);
+        transform.updateMatrix();
+        petals.setMatrixAt(petalIndex, transform.matrix);
+        petals.setColorAt(petalIndex, color);
+        petalIndex++;
+      }
+      transform.position.set(x, headY + 0.018, z);
+      transform.rotation.set(0, 0, 0);
+      transform.scale.setScalar(1);
+      transform.updateMatrix();
+      centres.setMatrixAt(i, transform.matrix);
+    }
+    stems.instanceMatrix.needsUpdate = true;
+    leaves.instanceMatrix.needsUpdate = true;
+    petals.instanceMatrix.needsUpdate = true;
+    centres.instanceMatrix.needsUpdate = true;
+    if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
+    group.add(stems, leaves, petals, centres);
+  }
+
   if (world.props.reeds.length > 0) {
     const reedMat = track(
       applyWindSway(
