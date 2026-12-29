@@ -271,3 +271,7 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Added `docs/ENVIRONMENT_VISUAL_CORRECTION_MASTER_PLAN.md` and persisted its key requirements in `AGENTS.md`.
 - Status: **specification and source audit prepared; implementation pending**. This documentation change does not mean trees, temples, waterfall, island bridge, rain, or headphone audio have been fixed in the game.
 - Use the master plan's implementation order and completion gates.
+
+## 2026-12-29 — World scale / bridge / rain update
+
+Source updates now target: 500 m main-island radius; 150 m large offshore island radius; approximately 90 m clear shoreline-to-shoreline sea gap; 25 m small islet radius; paved vehicle-capable offshore sea bridge; 1,000 rain streaks. Audio disposal now explicitly cleans procedural ambience nodes. This is not a visual QA sign-off: confirm the generated shoreline gap, bridge landings/collision/vehicle clearance, enlarged ocean/terrain coverage, rain appearance and mobile performance in a running preview. Audio WAV delivery and full positional/occlusion headphone QA remain pending.
