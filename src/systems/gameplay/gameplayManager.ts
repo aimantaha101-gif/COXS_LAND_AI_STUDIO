@@ -41,10 +41,10 @@ export class GameplayManager implements GameSystem {
   /** Backward-compatible alias: the old EP injection is now the antidote bottle. */
   get epInjectionCount(): number { return this.antidoteBottleCount; }
   private epRecoveryAccumulator = 0;
-  static readonly SYRINGE_HP_RESTORE = 20;
+  static readonly SYRINGE_HP_RESTORE = 25;
   static readonly ANTIDOTE_EP_RESTORE = 40;
-  static readonly SUPER_MEDI_HP_RESTORE = 60;
-  static readonly SUPER_MEDI_EP_RESTORE = 60;
+  static readonly SUPER_MEDI_HP_RESTORE = 100;
+  static readonly SUPER_MEDI_EP_RESTORE = 100;
   static readonly EP_RECOVERY_INTERVAL_SECONDS = 2;
 
   loadout: WeaponInstanceState[] = [];
@@ -121,7 +121,7 @@ export class GameplayManager implements GameSystem {
     return true;
   }
 
-  /** Consume one of each item for a stronger combined Super Medi treatment. */
+  /** Consume one of each item for a full HP + EP Super Medi restoration. */
   useSuperMedi(): boolean {
     if (
       this.syringeInjectionCount <= 0 ||
@@ -131,8 +131,8 @@ export class GameplayManager implements GameSystem {
     ) return false;
     const hpBefore = this.vitals.health;
     const epBefore = this.vitals.ep;
-    this.vitals.health = Math.min(100, hpBefore + GameplayManager.SUPER_MEDI_HP_RESTORE);
-    this.vitals.ep = Math.min(100, epBefore + GameplayManager.SUPER_MEDI_EP_RESTORE);
+    this.vitals.health = 100;
+    this.vitals.ep = 100;
     this.syringeInjectionCount -= 1;
     this.antidoteBottleCount -= 1;
     this.setFeedback(`SUPER MEDI (+${Math.round(this.vitals.health - hpBefore)} HP / +${Math.round(this.vitals.ep - epBefore)} EP)`);
