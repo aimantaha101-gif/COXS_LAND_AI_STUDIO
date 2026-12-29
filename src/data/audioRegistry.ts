@@ -95,6 +95,8 @@ export type AudioEventKey =
   | 'explosion.bomb'
   // Medical item handling and use
   | 'medical.bottleHandle'
+  | 'medical.syringeUncap'
+  | 'medical.syringeWithdraw'
   | 'medical.stopperOpen'
   | 'medical.syringePierceStopper'
   | 'medical.drawMedicine'
@@ -126,6 +128,8 @@ export type AudioEventKey =
   mk('combat.bombThrow', 'combat', 'sfx', false, true, 34, 320),
   mk('explosion.bomb', 'explosions', 'sfx', false, true, 180, 250),
   mk('medical.bottleHandle', 'medical', 'sfx', false, false, 5, 120),
+  mk('medical.syringeUncap', 'medical', 'sfx', false, false, 4, 140),
+  mk('medical.syringeWithdraw', 'medical', 'sfx', false, false, 4, 140),
   mk('medical.stopperOpen', 'medical', 'sfx', false, false, 5, 160),
   mk('medical.syringePierceStopper', 'medical', 'sfx', false, false, 4, 120),
   mk('medical.drawMedicine', 'medical', 'sfx', false, false, 4, 120),
