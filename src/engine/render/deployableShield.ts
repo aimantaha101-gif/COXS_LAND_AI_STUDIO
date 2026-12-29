@@ -1,66 +1,55 @@
 import * as THREE from 'three';
 
 /**
- * COX'S LAND deployable shield — Bengali heritage visual prototype.
+ * COX'S LAND — Bengali hand-painted deployable shield.
  *
- * Geometry only: no throwing, terrain anchoring, durability, collision,
- * damage, HUD, or gameplay integration is included here.
+ * Visual geometry only. Throwing, terrain anchoring, durability,
+ * collision, damage, HUD and gameplay integration are separate systems.
  *
- * Local front face points toward -Z after the final root rotation.
+ * Local decorated face is on +Z before the root's final rotation.
  */
 export function createDeployableShield(height = 1.65): THREE.Group {
   const root = new THREE.Group();
   root.name = 'COXSLAND_Bengali_DeployableShield';
 
   const width = height * 0.73;
-  const radiusX = width * 0.5;
-  const radiusY = height * 0.43;
+  const rx = width * 0.5;
+  const ry = height * 0.43;
 
-  const materials = {
-    green: new THREE.MeshStandardMaterial({
-      color: 0x294b38,
-      roughness: 0.62,
-      metalness: 0.48,
-    }),
-    greenAccent: new THREE.MeshStandardMaterial({
-      color: 0x42664b,
-      roughness: 0.58,
-      metalness: 0.42,
-    }),
-    red: new THREE.MeshStandardMaterial({
-      color: 0xb8202e,
-      roughness: 0.48,
-      metalness: 0.32,
-    }),
-    ivory: new THREE.MeshStandardMaterial({
-      color: 0xe8dfc7,
-      roughness: 0.58,
-      metalness: 0.18,
-    }),
-    gold: new THREE.MeshStandardMaterial({
-      color: 0xb99a59,
-      roughness: 0.4,
-      metalness: 0.72,
-    }),
-    steel: new THREE.MeshStandardMaterial({
-      color: 0x89969a,
-      roughness: 0.3,
-      metalness: 0.88,
-    }),
-    dark: new THREE.MeshStandardMaterial({
-      color: 0x202b29,
-      roughness: 0.75,
-      metalness: 0.55,
-    }),
-  };
+  const green = new THREE.MeshStandardMaterial({
+    color: 0x294b38,
+    roughness: 0.72,
+    metalness: 0.28,
+  });
+  const edgeSteel = new THREE.MeshStandardMaterial({
+    color: 0x78847f,
+    roughness: 0.42,
+    metalness: 0.78,
+  });
+  const darkSteel = new THREE.MeshStandardMaterial({
+    color: 0x202b29,
+    roughness: 0.68,
+    metalness: 0.58,
+  });
+  // Matte, slightly imperfect hand-painted colours — not bright decals.
+  const ivoryInk = new THREE.MeshStandardMaterial({
+    color: 0xe9e1d1,
+    roughness: 0.88,
+    metalness: 0.02,
+  });
+  const vermilion = new THREE.MeshStandardMaterial({
+    color: 0xb72d32,
+    roughness: 0.82,
+    metalness: 0.02,
+  });
 
-  // Soft six-lobed silhouette: mostly circular, not a sharp star.
+  // Soft, almost-round six-lobed silhouette.
   const outline = new THREE.Shape();
   for (let i = 0; i <= 144; i++) {
     const a = (i / 144) * Math.PI * 2;
-    const lobe = 1 + 0.025 * Math.cos(6 * a);
-    const x = Math.cos(a) * radiusX * lobe;
-    const y = Math.sin(a) * radiusY * lobe;
+    const lobe = 1 + 0.022 * Math.cos(6 * a);
+    const x = Math.cos(a) * rx * lobe;
+    const y = Math.sin(a) * ry * lobe;
     if (i === 0) outline.moveTo(x, y);
     else outline.lineTo(x, y);
   }
@@ -70,156 +59,167 @@ export function createDeployableShield(height = 1.65): THREE.Group {
       depth: 0.075,
       bevelEnabled: true,
       bevelThickness: 0.018,
-      bevelSize: 0.015,
+      bevelSize: 0.014,
       bevelSegments: 2,
       curveSegments: 12,
     }),
-    materials.green,
+    green,
   );
   body.castShadow = true;
   body.receiveShadow = true;
   root.add(body);
 
-  // Raised steel perimeter rim.
-  const rimPoints: THREE.Vector3[] = [];
+  // Subtle steel perimeter.
+  const perimeter: THREE.Vector3[] = [];
   for (let i = 0; i < 120; i++) {
     const a = (i / 120) * Math.PI * 2;
-    const lobe = 1 + 0.025 * Math.cos(6 * a);
-    rimPoints.push(new THREE.Vector3(
-      Math.cos(a) * radiusX * lobe,
-      Math.sin(a) * radiusY * lobe,
-      0.085,
+    const lobe = 1 + 0.022 * Math.cos(6 * a);
+    perimeter.push(new THREE.Vector3(
+      Math.cos(a) * rx * lobe,
+      Math.sin(a) * ry * lobe,
+      0.084,
     ));
   }
-  const rimCurve = new THREE.CatmullRomCurve3(rimPoints, true);
   root.add(new THREE.Mesh(
-    new THREE.TubeGeometry(rimCurve, 144, 0.018, 8, true),
-    materials.steel,
+    new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(perimeter, true),
+      144,
+      0.014,
+      7,
+      true,
+    ),
+    edgeSteel,
   ));
 
-  // Saree-border inspired double line.
-  for (const inset of [0.91, 0.84]) {
+  // Fine white-ink saree-border lines; deliberately low visual density.
+  for (const inset of [0.91, 0.865]) {
     const points: THREE.Vector3[] = [];
     for (let i = 0; i < 120; i++) {
       const a = (i / 120) * Math.PI * 2;
-      const lobe = 1 + 0.025 * Math.cos(6 * a);
+      const lobe = 1 + 0.022 * Math.cos(6 * a);
       points.push(new THREE.Vector3(
-        Math.cos(a) * radiusX * lobe * inset,
-        Math.sin(a) * radiusY * lobe * inset,
-        0.088,
+        Math.cos(a) * rx * lobe * inset,
+        Math.sin(a) * ry * lobe * inset,
+        0.087,
       ));
     }
     root.add(new THREE.Mesh(
       new THREE.TubeGeometry(
         new THREE.CatmullRomCurve3(points, true),
         144,
-        inset === 0.91 ? 0.006 : 0.004,
-        6,
+        0.0032,
+        5,
         true,
       ),
-      inset === 0.91 ? materials.gold : materials.ivory,
+      ivoryInk,
     ));
   }
 
-  // Repeating small diamond motifs around the border.
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const lobe = 1 + 0.025 * Math.cos(6 * a);
-    const diamond = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.018, 0),
-      i % 2 === 0 ? materials.ivory : materials.gold,
+  // Sparse hand-painted red/white folk-art marks around the inner border.
+  // Small paired strokes evoke alpana/patachitra ornament without looking
+  // like a heavy engraved or metallic decorative frame.
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const x = Math.cos(a) * rx * 0.79;
+    const y = Math.sin(a) * ry * 0.79;
+    const mark = new THREE.Group();
+    mark.position.set(x, y, 0.091);
+    mark.rotation.z = a + Math.PI / 2;
+
+    const stem = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.0032, 0.043, 3, 5),
+      ivoryInk,
     );
-    diamond.position.set(
-      Math.cos(a) * radiusX * lobe * 0.875,
-      Math.sin(a) * radiusY * lobe * 0.875,
-      0.092,
+    mark.add(stem);
+
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.006, 8, 6),
+      vermilion,
     );
-    diamond.scale.set(1, 1.35, 0.45);
-    root.add(diamond);
+    dot.position.set(0, 0.034, 0.002);
+    mark.add(dot);
+    root.add(mark);
   }
 
-  // Central red medallion: flag-colour inspiration, not a flag reproduction.
-  const medallion = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.145, 0.145, 0.025, 48),
-    materials.red,
+  // Central vermilion medallion: an abstract folk-art sun/flower,
+  // intentionally not a national flag or flag layout.
+  const redDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.125, 48),
+    vermilion,
   );
-  medallion.rotation.x = Math.PI / 2;
-  medallion.position.set(0, 0, 0.105);
-  root.add(medallion);
+  redDisc.position.set(0, 0, 0.091);
+  root.add(redDisc);
 
-  const medallionRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.15, 0.009, 8, 48),
-    materials.gold,
-  );
-  medallionRing.position.set(0, 0, 0.12);
-  root.add(medallionRing);
-
-  // Eight-petal Bengali alpana-inspired floral emblem.
+  // White-ink hand-painted eight-petal motif.
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     const petal = new THREE.Mesh(
-      new THREE.SphereGeometry(0.027, 12, 8),
-      materials.ivory,
+      new THREE.ShapeGeometry(makePetalShape(0.032, 0.066)),
+      ivoryInk,
     );
     petal.position.set(
-      Math.cos(a) * 0.067,
-      Math.sin(a) * 0.067,
-      0.125,
+      Math.cos(a) * 0.055,
+      Math.sin(a) * 0.055,
+      0.096,
     );
-    petal.scale.set(0.72, 1.45, 0.32);
     petal.rotation.z = a;
     root.add(petal);
   }
 
-  const emblemCore = new THREE.Mesh(
-    new THREE.SphereGeometry(0.025, 16, 12),
-    materials.gold,
+  // Delicate white central curls and small red centre dot.
+  const centralLoop = new THREE.Mesh(
+    new THREE.TorusGeometry(0.027, 0.0035, 5, 28),
+    ivoryInk,
   );
-  emblemCore.position.set(0, 0, 0.132);
-  root.add(emblemCore);
+  centralLoop.position.set(0, 0, 0.099);
+  root.add(centralLoop);
 
-  // Four restrained alpana-inspired corner flourishes.
+  const centreDot = new THREE.Mesh(
+    new THREE.CircleGeometry(0.009, 16),
+    vermilion,
+  );
+  centreDot.position.set(0, 0, 0.101);
+  root.add(centreDot);
+
+  // Four tiny white alpana curls, kept faint and sparse.
   for (const sx of [-1, 1]) {
     for (const sy of [-1, 1]) {
-      const flourish = new THREE.Group();
-      const arc = new THREE.Mesh(
-        new THREE.TorusGeometry(0.045, 0.004, 6, 18, Math.PI * 0.85),
-        materials.ivory,
+      const curl = new THREE.Mesh(
+        new THREE.TorusGeometry(0.025, 0.0028, 5, 20, Math.PI * 1.35),
+        ivoryInk,
       );
-      arc.position.set(sx * radiusX * 0.48, sy * radiusY * 0.48, 0.094);
-      arc.rotation.z = Math.atan2(sy, sx) + Math.PI;
-      flourish.add(arc);
-
+      curl.position.set(sx * rx * 0.48, sy * ry * 0.48, 0.091);
+      curl.rotation.z = Math.atan2(sy, sx) + Math.PI;
+      root.add(curl);
       const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(0.009, 8, 6),
-        materials.gold,
+        new THREE.CircleGeometry(0.0045, 8),
+        vermilion,
       );
-      dot.position.set(sx * radiusX * 0.48, sy * radiusY * 0.48, 0.1);
-      flourish.add(dot);
-      root.add(flourish);
+      dot.position.set(sx * rx * 0.48, sy * ry * 0.48, 0.093);
+      root.add(dot);
     }
   }
 
-  // Rear structural spine.
+  // Rear reinforcement spine.
   const spine = new THREE.Mesh(
     new THREE.BoxGeometry(0.10, height * 0.82, 0.11),
-    materials.dark,
+    darkSteel,
   );
   spine.position.set(0, 0, -0.12);
   root.add(spine);
 
-  // Central ground-anchor shaft and pointed tip.
+  // Ground anchor shaft and pointed tip.
   const spikeLength = height * 0.27;
   const shaft = new THREE.Mesh(
     new THREE.CylinderGeometry(0.035, 0.045, spikeLength, 12),
-    materials.steel,
+    edgeSteel,
   );
   shaft.position.set(0, -height * 0.43 - spikeLength * 0.5, -0.12);
   root.add(shaft);
 
   const tip = new THREE.Mesh(
     new THREE.ConeGeometry(0.055, 0.18, 12),
-    materials.steel,
+    edgeSteel,
   );
   tip.rotation.z = Math.PI;
   tip.position.set(0, -height * 0.43 - spikeLength - 0.09, -0.12);
@@ -229,7 +229,7 @@ export function createDeployableShield(height = 1.65): THREE.Group {
   for (const side of [-1, 1]) {
     const support = new THREE.Mesh(
       new THREE.BoxGeometry(0.055, height * 0.28, 0.065),
-      materials.dark,
+      darkSteel,
     );
     support.position.set(side * width * 0.31, -height * 0.35, -0.14);
     support.rotation.z = side * -0.2;
@@ -237,7 +237,7 @@ export function createDeployableShield(height = 1.65): THREE.Group {
 
     const foot = new THREE.Mesh(
       new THREE.BoxGeometry(0.19, 0.055, 0.12),
-      materials.steel,
+      edgeSteel,
     );
     foot.position.set(side * width * 0.34, -height * 0.49, -0.14);
     root.add(foot);
@@ -246,7 +246,7 @@ export function createDeployableShield(height = 1.65): THREE.Group {
   // Rear deployment/throw grip.
   const grip = new THREE.Mesh(
     new THREE.BoxGeometry(0.19, 0.055, 0.065),
-    materials.dark,
+    darkSteel,
   );
   grip.position.set(0, 0.12, -0.19);
   root.add(grip);
@@ -258,7 +258,16 @@ export function createDeployableShield(height = 1.65): THREE.Group {
     }
   });
 
-  // The decorated face is oriented toward the player's forward direction.
+  // Decorated face points toward the player's forward direction.
   root.rotation.y = Math.PI;
   return root;
+}
+
+/** Creates a softly tapered hand-painted petal in the local XY plane. */
+function makePetalShape(width: number, length: number): THREE.Shape {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(width, length * 0.28, width, length * 0.78, 0, length);
+  shape.bezierCurveTo(-width, length * 0.78, -width, length * 0.28, 0, 0);
+  return shape;
 }
