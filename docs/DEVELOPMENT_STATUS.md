@@ -135,3 +135,15 @@ These are code-level data/specification foundations only. Live Three.js animal m
 
 ### CI verification — animal/horse data foundation
 GitHub Actions run #209 for code/test commit `ccafe0f0a66b582d043ea7cb237ab9501d236c73` completed successfully: Type-check, Unit tests and Production build passed. This verifies the TypeScript data/profile/test package only; it does not verify in-game animal meshes, skeletal animation, AI, horse riding or mobile visuals.
+
+
+## Combat Architecture Phase 2 — hitscan integration (2026-12-29)
+
+- Added a 3D anatomical hitscan resolver with distinct head/neck/chest/abdomen/pelvis/thigh/calf zones, nearest-target selection and range bounds.
+- Integrated camera-yaw/pitch hitscan and world line-of-sight into the existing Army Camp guard fire path; removed the previous broad forward-cone guard hit test.
+- Guard damage now uses weapon range falloff plus abstract body-zone multipliers and emits validated hit and impact events; lethal guard hits emit death-started events.
+- Army Camp guard attacks on the local player also emit validated hit events and lethal death-started events.
+- Added regression tests in `tests/combat-resolver.test.ts`.
+- Full phase detail: `docs/COMBAT_ARCHITECTURE_PHASE_2.md`.
+
+**Not verified / still pending:** GitHub Actions returned no workflow runs for the latest push, so typecheck/unit tests/build are unverified. No Preview or Android device test. Hit/VFX/death events do not yet have renderer or animation consumers; no ragdoll, real weapon drop, player/animal hit-target registry, multiplayer authority, weapon loot/pickup/drop, final 3D weapon assets, weapon-specific clips or recorded sound assets are complete.
