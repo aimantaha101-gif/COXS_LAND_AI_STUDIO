@@ -175,7 +175,7 @@ function buildBambooCulmsGeometry(): THREE.BufferGeometry {
     for (let node = 1; node <= 4; node++) {
       const y = h * node / 5;
       const ringGeo = new THREE.TorusGeometry(0.065 + (i % 3) * 0.006, 0.012, 4, 7);
-      ringGeo.rotation.x = Math.PI * 0.5;
+      ringGeo.rotateX(Math.PI * 0.5);
       ringGeo.rotateY(a);
       ringGeo.translate(Math.cos(a) * ring, y, Math.sin(a) * ring);
       parts.push(ringGeo);
