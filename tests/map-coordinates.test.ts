@@ -12,6 +12,7 @@ import {
   OFFSHORE_ISLET,
   OFFSHORE_ROAD_BRIDGE_DEF,
   SMALL_OFFSHORE_ISLET,
+  IslandWorld,
 } from '../src/systems/world/islandWorld.ts';
 
 const SIZE = 640;
@@ -56,4 +57,18 @@ test('canonical road data includes both offshore bridge landing tie-ins', () => 
   const east = CURRENT_MAP_ROADS.find((road) => road.id === 'road-offshore-east-landing')!;
   assert.equal(west.points.at(-1)?.z, OFFSHORE_ROAD_BRIDGE_DEF.centerZ - OFFSHORE_ROAD_BRIDGE_DEF.lengthZ * 0.5);
   assert.equal(east.points[0]?.z, OFFSHORE_ROAD_BRIDGE_DEF.centerZ + OFFSHORE_ROAD_BRIDGE_DEF.lengthZ * 0.5);
+});
+
+test('central bridge road meets both deck ends without a map-only gap', () => {
+  const mainRoad = CURRENT_MAP_ROADS.find((road) => road.id === 'road-kolatoli-main')!;
+  const eastRoad = CURRENT_MAP_ROADS.find((road) => road.id === 'road-bridge-east')!;
+  assert.equal(mainRoad.points[mainRoad.points.length - 1]?.x, BRIDGE_DEF.centerX - BRIDGE_DEF.lengthX * 0.5);
+  assert.equal(eastRoad.points[0]?.x, BRIDGE_DEF.centerX + BRIDGE_DEF.lengthX * 0.5);
+});
+
+test('offshore bridge landing tie-ins resolve as walkable road surfaces', () => {
+  const world = new IslandWorld();
+  assert.equal(world.surfaceAt(0, 478), 'road');
+  assert.equal(world.surfaceAt(0, 612), 'road');
+  assert.equal(world.surfaceAt(0, OFFSHORE_ROAD_BRIDGE_DEF.centerZ), 'road');
 });
