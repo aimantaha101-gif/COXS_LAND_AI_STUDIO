@@ -374,3 +374,22 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - A deterministic terrain-carved waterfall creek routed around the mountain flank has since been added, along with tests for creek descent, river joining, two waterfall sheets, pools, temple floor/plinth contact and veranda column/foot alignment. No live Google AI Studio Preview or Android visual/performance validation has occurred. Temple collision/navigation remain outstanding. The stream channel has since been carved into terrain and given a matching water ribbon; its visual continuity still needs Preview inspection.
 - Draft review PR: https://github.com/aimantaha101-gif/COXS_LAND_AI_STUDIO/pull/1. It is not merged.
 - Preserve the GLOBAL ULTRA-DETAIL STANDARD in `AGENTS.md` for all future work.
+
+## 2026-12-29 — Waterfall source, mountain jungle, shrubs, temple flowers and joystick correction
+
+Active branch: `feature/environment-first-22-2026-12-29`. The changes below are committed on this branch; do not merge to main or unrelated feature branches.
+
+Implemented:
+- `src/engine/render/mountainLandmarks.ts`: added a layered irregular boulder overhang across the waterfall spring mouth so the cascade visually originates from beneath the rocks; added a separately named small-temple flower meadow with 156 individually instanced flower stems, leaves, petals and centres across multiple petal colours.
+- `src/systems/world/islandWorld.ts`: increased ground vegetation target from 10,800 to 21,600 placements; biased placement probability toward both mountain faces and the connecting valley; doubled shrub target from 1,500 to 3,000; added five collision circles across the waterfall spring mouth.
+- `src/engine/render/realisticVegetation.ts`: rebuilt four shrub variants with visible woody stems, layered broad and narrow leaves, secondary foliage and more organic silhouette variation.
+- `src/engine/render/islandScene.ts`: expanded shrub instance colour palette with natural olive, yellow-green and muted foliage variations.
+- `src/ui/autoRunController.ts` and `src/ui/App.tsx`: RUN now toggles sprint speed only; it no longer creates automatic forward movement. Direction remains joystick/keyboard-driven, and releasing the joystick sends zero movement.
+- Added regression coverage in `tests/auto-run.test.ts`, `tests/player.test.ts` and `tests/world.test.ts` for manual sprint semantics, player yaw following joystick direction, increased vegetation counts, spring-mouth blockers and the flower meadow.
+
+Verification status:
+- Code changes are committed and pushed to this branch through GitHub file commits.
+- The latest commits still require a fresh GitHub Actions result. Do not claim typecheck, unit tests or production build passed until the corresponding run is inspected.
+- No live Google AI Studio Preview or physical Android visual/multitouch test has been performed yet. In particular, visually inspect the boulder/water emergence, enemy collision/pathing at the spring, shrub realism, temple flowers, mountain density and joystick turning on device.
+- If the exact 21,600 vegetation target or 3,000 shrub target is not met by the world generator under tests, adjust deterministic candidate budgets rather than weakening the assertions.
+- The visual boulder barrier and world obstacle circles are implemented; confirm enemy-specific pathing/collision in the running game before claiming the enemy exclusion requirement fully verified.
