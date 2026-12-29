@@ -32,8 +32,8 @@ import {
 export type WorldObstacle = { x: number; z: number; radius: number };
 
 export const SEA_LEVEL = 0;
-export const EXPANDED_ISLAND_RADIUS = 380;
-export const OCEAN_SWIM_BOUND = 540;
+export const EXPANDED_ISLAND_RADIUS = 500;
+export const OCEAN_SWIM_BOUND = 1_050;
 
 export const RIVER_LEVEL = 0.65;
 
@@ -46,16 +46,26 @@ export const BRIDGE_DEF = {
 } as const;
 
 export const OFFSHORE_ISLET = {
-  x: 340,
-  z: 270,
-  // 90 m radius gives roughly 5.6% of the 380 m main-island footprint by area.
-  radius: 90,
+  x: 0,
+  z: 728,
+  // Owner-approved 150 m radius; positioned for an approximately 90 m sea channel.
+  radius: 150,
 } as const;
 
 export const SMALL_OFFSHORE_ISLET = {
-  x: -350,
-  z: 245,
-  radius: 22,
+  x: -650,
+  z: 400,
+  radius: 25,
+} as const;
+
+/** Paved sea bridge: 90 m clear-water span plus short shore tie-ins at both ends. */
+export const OFFSHORE_ROAD_BRIDGE_DEF = {
+  centerX: 0,
+  centerZ: 545,
+  lengthZ: 110,
+  widthX: 12,
+  deckY: 5.2,
+  clearSeaGap: 90,
 } as const;
 
 // Wide 58m flat plateau comfortably encloses the 72m x 68m Army Camp compound (corner dist 49.5m).
@@ -271,6 +281,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
         widthZ: BRIDGE_DEF.widthZ,
         deckY: BRIDGE_DEF.deckY,
       },
+      OFFSHORE_ROAD_BRIDGE_DEF,
     );
 
     const generated = this.generatePropsAndObstacles();
@@ -307,6 +318,14 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     );
   }
 
+  /** True on the paved offshore road bridge above the sea, including its shore tie-ins. */
+  isOnOffshoreRoadBridge(x: number, z: number): boolean {
+    return (
+      Math.abs(x - OFFSHORE_ROAD_BRIDGE_DEF.centerX) <= OFFSHORE_ROAD_BRIDGE_DEF.widthX * 0.5 &&
+      Math.abs(z - OFFSHORE_ROAD_BRIDGE_DEF.centerZ) <= OFFSHORE_ROAD_BRIDGE_DEF.lengthZ * 0.5
+    );
+  }
+
   /** True inside the carved central freshwater river channel & sea estuary (excluding bridge deck). */
   isRiverWater(x: number, z: number): boolean {
     if (this.isOnBridge(x, z)) return false;
@@ -320,6 +339,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
 
   /** True along main coastal asphalt loop, Cox's Bazar town avenue, Dolphin Mor roundabout, or camp road. */
   isRoad(x: number, z: number): boolean {
+    if (this.isOnOffshoreRoadBridge(x, z)) return true;
     // Dolphin Mor circular roundabout ring.
     const dmDist = Math.hypot(x - (-112), z - 135);
     if (dmDist >= 6.4 && dmDist <= 14.5) return true;
@@ -349,7 +369,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
 
   /** Raw ground height WITHOUT bridge deck override (used for riverbed, piers, and terrain mesh). */
   terrainHeightAt(x: number, z: number): number {
-    // Main island silhouette.
+    // Main island silhouette (500 m owner-approved nominal radius).
     const wx = x * 0.92;
     const wz = z * 0.86;
     const baseDist = Math.hypot(wx, wz) / this.radius;
@@ -410,12 +430,12 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       h = h * (1 - townFlatten) + 2.9 * townFlatten;
     }
 
-    // Main offshore island: preserve a gently raised sandy rim and low tropical interior.
+    // Main offshore island: 150 m radius with a broad, walkable sandy rim and tropical interior.
     const isoDist = Math.hypot(x - OFFSHORE_ISLET.x, z - OFFSHORE_ISLET.z) / OFFSHORE_ISLET.radius;
-    if (isoDist < 1.35) {
-      const isoMask = 1 - smoothstep(0.45, 1.05, isoDist);
+    if (isoDist < 1.2) {
+      const isoMask = 1 - smoothstep(0.78, 1.08, isoDist);
       const isoBump = fbm(x * 0.018, z * 0.018, this.seedNum + 577, 3) * 4.2;
-      const isoH = -6 + isoMask * (8.8 + isoBump);
+      const isoH = -6 + isoMask * (10.8 + isoBump);
       if (isoH > h) h = isoH;
     }
 
@@ -475,6 +495,9 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     if (this.isOnBridge(x, z)) {
       return Math.max(BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
     }
+    if (this.isOnOffshoreRoadBridge(x, z)) {
+      return Math.max(OFFSHORE_ROAD_BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
+    }
     return this.terrainHeightAt(x, z);
   }
 
@@ -486,6 +509,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   }
 
   surfaceAt(x: number, z: number): SurfaceType {
+    if (this.isOnOffshoreRoadBridge(x, z)) return 'road';
     if (Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z) < ARMY_CAMP_POI.plateauRadius - 2) {
       return 'campPad';
     }
@@ -504,7 +528,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   }
 
   isWater(x: number, z: number): boolean {
-    if (this.isOnBridge(x, z)) return false;
+    if (this.isOnBridge(x, z) || this.isOnOffshoreRoadBridge(x, z)) return false;
     if (this.isRiverWater(x, z)) return true;
     return this.terrainHeightAt(x, z) < SEA_LEVEL - 0.04;
   }
@@ -617,7 +641,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       if (Math.hypot(x - this.spawnPoint.x, z - this.spawnPoint.z) < 10) return false;
       if (Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z) < ARMY_CAMP_POI.plateauRadius + 4) return false;
       if (this.isInsideStructureFootprint(x, z)) return false;
-      if (this.isRoad(x, z) || this.isOnBridge(x, z) || this.isRiverWater(x, z)) return false;
+      if (this.isRoad(x, z) || this.isOnBridge(x, z) || this.isOnOffshoreRoadBridge(x, z) || this.isRiverWater(x, z)) return false;
       // Keep direct sightline right above/around the bridge approaches open.
       if (Math.abs(z - BRIDGE_DEF.centerZ) < 10 && Math.abs(x - riverCenterX(BRIDGE_DEF.centerZ)) < 26) return false;
       return true;
