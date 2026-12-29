@@ -506,6 +506,7 @@ export function buildDetailedFruitTreeGeometry(kind: 'mango' | 'jackfruit'): {
   const trunkParts: THREE.BufferGeometry[] = [];
   const leafParts: THREE.BufferGeometry[] = [];
   const fruitParts: THREE.BufferGeometry[] = [];
+  const branches: Array<{ base: THREE.Vector3; tip: THREE.Vector3; yaw: number }> = [];
   const height = kind === 'mango' ? 5.8 : 5.4;
   const trunkCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, -0.08, 0),
@@ -515,7 +516,8 @@ export function buildDetailedFruitTreeGeometry(kind: 'mango' | 'jackfruit'): {
   ]);
   trunkParts.push(new THREE.TubeGeometry(trunkCurve, 22, kind === 'mango' ? 0.22 : 0.25, 8, false));
 
-  // Real branching structure supports the crown; foliage is built from individual tapered leaves.
+  // Build real branch axes first. Leaves and fruit attach to these axes rather than being
+  // scattered as a radial flower/rosette over the crown.
   for (let b = 0; b < 9; b++) {
     const t = 0.34 + (b % 4) * 0.13;
     const base = trunkCurve.getPointAt(t);
@@ -525,57 +527,75 @@ export function buildDetailedFruitTreeGeometry(kind: 'mango' | 'jackfruit'): {
     const mid = base.clone().lerp(tip, 0.52);
     mid.y += 0.16;
     trunkParts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([base, mid, tip]), 8, 0.055, 5, false));
+    branches.push({ base, tip, yaw });
   }
 
-  const leafCount = kind === 'mango' ? 180 : 155;
-  for (let i = 0; i < leafCount; i++) {
-    const a = i * 2.399963;
-    const ring = Math.sqrt((i + 0.5) / leafCount);
-    const crownRadius = kind === 'mango' ? 2.25 : 2.05;
-    const x = Math.cos(a) * ring * crownRadius;
-    const z = Math.sin(a) * ring * crownRadius;
-    const y = (kind === 'mango' ? 4.9 : 4.65) + Math.sin(a * 2.7) * 0.48 - ring * 0.35;
-    const leaf = buildCurvedBlade(
-      kind === 'mango' ? 0.075 : 0.105,
-      kind === 'mango' ? 0.34 : 0.27,
-      kind === 'mango' ? 0.10 : 0.075,
-      Math.sin(a * 1.7) * 0.24,
-      0.012,
-      new THREE.Color(kind === 'mango' ? 0x24552b : 0x285b2d),
-      new THREE.Color(kind === 'mango' ? 0x6f9c43 : 0x75a34b),
-      4,
-    );
-    leaf.rotateX(0.45 + Math.sin(a * 2) * 0.35);
-    leaf.rotateY(a);
-    leaf.rotateZ(Math.cos(a * 3) * 0.22);
-    leaf.translate(x, y, z);
-    leafParts.push(leaf);
-  }
+  // Alternate leaves along each fine branch. Mango leaves are narrow/lanceolate;
+  // jackfruit leaves are broader/elliptic. Both have a raised central keel/midrib.
+  for (let b = 0; b < branches.length; b++) {
+    const branch = branches[b];
+    const leafCount = kind === 'mango' ? 11 : 9;
+    for (let j = 0; j < leafCount; j++) {
+      const t = 0.18 + (j / Math.max(1, leafCount - 1)) * 0.76;
+      const side = j % 2 === 0 ? -1 : 1;
+      const anchor = branch.base.clone().lerp(branch.tip, t);
+      const lateral = new THREE.Vector3(-Math.sin(branch.yaw), 0, Math.cos(branch.yaw));
+      anchor.addScaledVector(lateral, side * (kind === 'mango' ? 0.105 : 0.13));
+      anchor.y += Math.sin(j * 1.7 + b) * 0.075;
 
-  const fruitCount = kind === 'mango' ? 8 : 6;
-  for (let i = 0; i < fruitCount; i++) {
-    const a = i * 2.399963 + 0.4;
-    const x = Math.cos(a) * (1.25 + (i % 3) * 0.2);
-    const z = Math.sin(a) * (1.25 + (i % 3) * 0.2);
-    const y = (kind === 'mango' ? 4.05 : 4.0) + (i % 3) * 0.32;
-    if (kind === 'mango') {
-      const fruit = new THREE.SphereGeometry(0.19, 10, 8);
-      fruit.scale(0.78, 1.35, 0.72);
-      fruit.rotateZ(-0.22 + (i % 3) * 0.2);
-      fruit.translate(x, y, z);
-      fruitParts.push(fruit);
-    } else {
-      const fruit = new THREE.IcosahedronGeometry(0.34, 2);
-      const pos = fruit.attributes.position;
-      for (let v = 0; v < pos.count; v++) {
-        const p = new THREE.Vector3(pos.getX(v), pos.getY(v), pos.getZ(v)).normalize();
-        const spike = 1 + 0.055 * Math.sin(p.x * 31 + p.y * 19 + p.z * 23);
-        pos.setXYZ(v, p.x * spike * 0.72, p.y * spike * 1.35, p.z * spike * 0.68);
-      }
-      fruit.computeVertexNormals();
-      fruit.translate(x, y, z);
-      fruitParts.push(fruit);
+      const leaf = buildCurvedBlade(
+        kind === 'mango' ? 0.125 + (j % 3) * 0.012 : 0.19 + (j % 2) * 0.018,
+        kind === 'mango' ? 0.56 + (j % 3) * 0.055 : 0.46 + (j % 3) * 0.045,
+        kind === 'mango' ? 0.17 : 0.12,
+        side * 0.12,
+        kind === 'mango' ? 0.035 : 0.045,
+        new THREE.Color(kind === 'mango' ? 0x214f27 : 0x28582d),
+        new THREE.Color(kind === 'mango' ? 0x6f9842 : 0x72994a),
+        5,
+      );
+      leaf.rotateX(1.12 + side * 0.12 + Math.sin(j + b) * 0.08);
+      leaf.rotateY(branch.yaw + side * 0.56);
+      leaf.rotateZ(side * 0.16 + Math.cos(j * 0.8 + b) * 0.12);
+      leaf.translate(anchor.x, anchor.y, anchor.z);
+      leafParts.push(leaf);
     }
+  }
+
+  // Hang fruit from selected outer branch tips on short visible stems.
+  const fruitBranches = kind === 'mango' ? [1, 3, 5, 7] : [0, 3, 6];
+  for (let i = 0; i < fruitBranches.length; i++) {
+    const branch = branches[fruitBranches[i]];
+    const center = branch.tip.clone().add(new THREE.Vector3(
+      Math.cos(branch.yaw) * 0.12,
+      kind === 'mango' ? -0.38 - (i % 2) * 0.08 : -0.55 - (i % 2) * 0.1,
+      Math.sin(branch.yaw) * 0.12,
+    ));
+    const stemEnd = center.clone().add(new THREE.Vector3(0, kind === 'mango' ? 0.22 : 0.34, 0));
+    const stemCurve = new THREE.CatmullRomCurve3([
+      branch.tip.clone(),
+      branch.tip.clone().lerp(stemEnd, 0.55),
+      stemEnd,
+    ]);
+    fruitParts.push(new THREE.TubeGeometry(stemCurve, 5, kind === 'mango' ? 0.018 : 0.026, 5, false));
+
+    const fruit = new THREE.SphereGeometry(1, 18, 14);
+    const pos = fruit.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      const px = pos.getX(v);
+      const py = pos.getY(v);
+      const pz = pos.getZ(v);
+      const taper = kind === 'mango' ? 0.78 + 0.22 * ((py + 1) * 0.5) : 0.9 + 0.1 * Math.cos(py * Math.PI * 0.5);
+      const rind = kind === 'jackfruit'
+        ? 1 + 0.022 * Math.sin(px * 29 + py * 17) * Math.cos(pz * 25 - py * 13)
+        : 1 + 0.008 * Math.sin(px * 9 + pz * 7);
+      const rx = kind === 'mango' ? 0.16 : 0.34;
+      const ry = kind === 'mango' ? 0.29 : 0.56;
+      const rz = kind === 'mango' ? 0.135 : 0.29;
+      pos.setXYZ(v, px * rx * taper * rind, py * ry, pz * rz * taper * rind);
+    }
+    fruit.computeVertexNormals();
+    fruit.translate(center.x, center.y, center.z);
+    fruitParts.push(fruit);
   }
 
   return {
@@ -583,6 +603,50 @@ export function buildDetailedFruitTreeGeometry(kind: 'mango' | 'jackfruit'): {
     leafGeo: mergeSimple(leafParts, false, true),
     fruitGeo: mergeSimple(fruitParts),
   };
+}
+
+/**
+ * Two naturally aged, downward-hanging coconut fronds. Render on a subset of mature palms
+ * so dead material reads as occasional old fronds, never as brown spikes on every tree.
+ */
+export function buildNaturalPalmDeadFronds(
+  crownTip: { x: number; y: number; z: number },
+  variant: number,
+): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const crown = new THREE.Vector3(crownTip.x, crownTip.y - 0.18, crownTip.z);
+  for (let f = 0; f < 2; f++) {
+    const angle = (f * Math.PI) + 0.55 + variant * 0.31;
+    const length = 2.55 + f * 0.34 + variant * 0.08;
+    const start = crown.clone().add(new THREE.Vector3(Math.cos(angle) * 0.18, 0, Math.sin(angle) * 0.18));
+    const middle = start.clone().add(new THREE.Vector3(Math.cos(angle) * length * 0.48, -0.62, Math.sin(angle) * length * 0.48));
+    const end = start.clone().add(new THREE.Vector3(Math.cos(angle) * length, -1.55 - f * 0.18, Math.sin(angle) * length));
+    const rachis = new THREE.CatmullRomCurve3([start, middle, end]);
+    parts.push(new THREE.TubeGeometry(rachis, 12, 0.035, 5, false));
+
+    for (let j = 0; j < 13; j++) {
+      const t = 0.12 + j * 0.061;
+      const anchor = rachis.getPoint(t);
+      for (const side of [-1, 1]) {
+        const leaflet = buildCurvedBlade(
+          0.075 + (j % 3) * 0.008,
+          0.34 + (j % 4) * 0.045,
+          0.12,
+          side * 0.08,
+          0.018,
+          new THREE.Color(0x765438),
+          new THREE.Color(j % 3 === 0 ? 0xc09a63 : 0xa77c4d),
+          3,
+        );
+        leaflet.rotateX(1.22 + t * 0.18);
+        leaflet.rotateY(angle + side * 0.58);
+        leaflet.rotateZ(side * 0.12);
+        leaflet.translate(anchor.x, anchor.y, anchor.z);
+        parts.push(leaflet);
+      }
+    }
+  }
+  return mergeSimple(parts);
 }
 
 /** Four distinct natural shrub silhouettes made from individual curved leaves, not ellipsoid blobs. */
