@@ -316,3 +316,9 @@ Pending verification:
 - Latest CI run #810 exposed a TypeScript error in `mountainLandmarks.ts`: `springRockMat` was referenced but only `springRockMats` (the four-material palette) existed.
 - Corrected the 15 spring boulders to select their material from the existing palette. No geometry or gameplay behavior was otherwise changed.
 - CI must be rerun on the resulting commit; typecheck, unit tests and production build are not yet confirmed. Preview and Android visual/performance checks remain pending.
+
+
+### Grass coverage correction — remove secondary mountain thinning (2026-12-29)
+- Final source review found a second mountain-density rejection after the 43% macro mask. That reduced grass placement below the island-wide target, so it has been removed; the mask is now the single macro coverage gate, while forest density still selects the vegetation biome.
+- Updated the source comment to accurately include eligible coastal sand using the beach vegetation catalog.
+- The 42.52% sampled figure remains a macro-mask statistic only. Rendered blade-footprint coverage still requires Preview measurement. CI for the latest source commit is pending.
