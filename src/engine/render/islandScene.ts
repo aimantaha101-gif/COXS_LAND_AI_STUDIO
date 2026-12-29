@@ -68,7 +68,7 @@ import {
 import { createWaterSurface } from './waterSurface.ts';
 import { createMountainLandmarks } from './mountainLandmarks.ts';
 import { createWildlifeAndWreck } from './wildlifeAndWreck.ts';
-import { buildDetailedBanyanTree, buildDetailedBambooTree } from './treeDetailModels.ts';
+import { buildDetailedBanyanTree, buildDetailedBambooTree, buildDetailedCanopyTree } from './treeDetailModels.ts';
 import type { VegetationForm } from '../../systems/world/bangladeshGroundVegetation.ts';
 
 export type GuardVisualState = {
@@ -1697,18 +1697,22 @@ export function createIslandScene(
   }
 
   if (world.props.broadleaf.length > 0) {
-    // Separate Mango and Jackfruit silhouettes instead of reusing one generic blob canopy.
-    const mangoTrees = world.props.broadleaf.filter((_, i) => i % 2 === 0);
-    const jackfruitTrees = world.props.broadleaf.filter((_, i) => i % 2 === 1);
+    // Five distinct Bangladesh broadleaf species use a stable five-way placement cycle.
+    // Mango and Jackfruit retain their fruit-tree builders; Rain Tree, Koroi and Arjun
+    // receive their own branch-led leaf structures rather than generic rounded blobs.
+    const bySpecies = {
+      mango: world.props.broadleaf.filter((_, i) => i % 5 === 0),
+      jackfruit: world.props.broadleaf.filter((_, i) => i % 5 === 1),
+      rainTree: world.props.broadleaf.filter((_, i) => i % 5 === 2),
+      koroi: world.props.broadleaf.filter((_, i) => i % 5 === 3),
+      arjun: world.props.broadleaf.filter((_, i) => i % 5 === 4),
+    };
     const addFruitTree = (kind: 'mango' | 'jackfruit', placements: readonly PropPlacement[]) => {
       if (placements.length === 0) return;
       const geo = buildDetailedFruitTreeGeometry(kind);
       const trunkMat = track(new THREE.MeshStandardMaterial({ color: kind === 'mango' ? 0x73563c : 0x684d36, roughness: 0.94 }));
       const leafMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.86 }));
-      const fruitMat = track(new THREE.MeshStandardMaterial({
-        color: kind === 'mango' ? 0xc5a33c : 0x668d32,
-        roughness: 0.72,
-      }));
+      const fruitMat = track(new THREE.MeshStandardMaterial({ color: kind === 'mango' ? 0xc5a33c : 0x668d32, roughness: 0.72 }));
       const trunks = track(new THREE.InstancedMesh(track(geo.trunkGeo), trunkMat, placements.length));
       const leaves = track(new THREE.InstancedMesh(track(geo.leafGeo), leafMat, placements.length));
       const fruits = track(new THREE.InstancedMesh(track(geo.fruitGeo), fruitMat, placements.length));
@@ -1719,8 +1723,27 @@ export function createIslandScene(
       applyInstances(fruits, placements, kind === 'mango' ? [0xffffff, 0xe9d28a, 0xd5e4a0] : [0xffffff, 0xd6e7a0, 0xb9d17b]);
       group.add(trunks, leaves, fruits);
     };
-    addFruitTree('mango', mangoTrees);
-    addFruitTree('jackfruit', jackfruitTrees);
+    const addCanopyTree = (kind: 'rainTree' | 'koroi' | 'arjun', placements: readonly PropPlacement[]) => {
+      if (placements.length === 0) return;
+      const geo = buildDetailedCanopyTree(kind);
+      const trunkMat = track(new THREE.MeshStandardMaterial({
+        color: kind === 'arjun' ? 0x877b6c : kind === 'rainTree' ? 0x5e4937 : 0x6e5845,
+        roughness: 0.94,
+      }));
+      const leafMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.86 }));
+      const trunks = track(new THREE.InstancedMesh(track(geo.trunkGeo), trunkMat, placements.length));
+      const leaves = track(new THREE.InstancedMesh(track(geo.leafGeo), leafMat, placements.length));
+      trunks.castShadow = true;
+      leaves.castShadow = true;
+      applyInstances(trunks, placements, []);
+      applyInstances(leaves, placements, [0xffffff, 0xe1edcf, 0xd2e6c2]);
+      group.add(trunks, leaves);
+    };
+    addFruitTree('mango', bySpecies.mango);
+    addFruitTree('jackfruit', bySpecies.jackfruit);
+    addCanopyTree('rainTree', bySpecies.rainTree);
+    addCanopyTree('koroi', bySpecies.koroi);
+    addCanopyTree('arjun', bySpecies.arjun);
   }
 
   // 4 Distinct weathered multi-octave eroded boulder geometries with normal/roughness PBR maps
