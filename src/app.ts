@@ -702,6 +702,19 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
           );
           const attackKind = def.weaponClass === 'closeRange' && def.magazineSize === 0 ? 'melee' : 'bullet';
           if (obstruction && (!hit || obstruction.distanceMeters < hit.distanceMeters)) {
+            const impactMaterial = String(obstruction.materialFamily).toLowerCase();
+            const impactAudioKey =
+              impactMaterial.includes('metal') ? 'combat.hitMetal' :
+              impactMaterial.includes('wood') ? 'combat.hitWood' :
+              impactMaterial.includes('glass') ? 'combat.hitGlass' :
+              'combat.hitConcrete';
+            audio.playEvent(impactAudioKey, {
+              distanceMeters: obstruction.distanceMeters,
+              pan: AudioManager.computePan(
+                obstruction.hitPoint.x, obstruction.hitPoint.z,
+                player.position.x, player.position.z, cameraYaw,
+              ),
+            });
             game.events.emit('combat:vfx-impact', {
               schemaVersion: 1,
               eventId: game.ids.create('combat-impact'),
@@ -722,6 +735,13 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
               const healthBefore = target.hp;
               const damage = calculateCombatHitDamage(def, hit.distanceMeters, hit.bodyPart);
               target.hp = Math.max(0, target.hp - damage);
+              audio.playEvent('combat.hitFlesh', {
+                distanceMeters: hit.distanceMeters,
+                pan: AudioManager.computePan(
+                  hit.hitPoint.x, hit.hitPoint.z,
+                  player.position.x, player.position.z, cameraYaw,
+                ),
+              });
               target.alerted = true;
               const lethal = target.hp <= 0;
               if (lethal) target.alive = false;
