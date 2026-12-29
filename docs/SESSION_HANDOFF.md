@@ -391,4 +391,4 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Each of Rain Tree, Koroi and Arjun has its own branch/leaf geometry; Mango and Jackfruit retain their fruit geometry. Check the final CI log for `TREE_POPULATION_COUNTS`.
 - Current seeded population observed before this last renderer expansion: 1,063 placements/clumps = 95 palms + 87 Casuarina + 733 broadleaf + 20 banyan + 84 bamboo clumps + 44 keya. Expected broadleaf species split: 147/147/147/146/146 in the order Mango/Jackfruit/Rain Tree/Koroi/Arjun.
 - Bamboo clump count is 84; each modeled clump has 9 culms, giving 756 culms if all clumps are rendered.
-- Do not claim visual correctness or Android FPS until actual preview/device checks are completed.
+- Final CI passed on commit `76d54e4aff082ed856dba39d21b949fa4a232c63` (type-check, 165/165 tests, production build). Do not claim visual correctness or Android FPS until actual preview/device checks are completed.
