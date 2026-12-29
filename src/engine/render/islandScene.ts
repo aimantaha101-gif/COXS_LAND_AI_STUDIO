@@ -670,7 +670,7 @@ function buildSaintMartinLinkGroup(track: <T extends { dispose: () => void }>(it
   const boatColors = [0x315d70, 0x8a5534, 0xddd2b4, 0x2e6b55, 0x6d485e];
   const boats = [
     [570, -42, -0.12], [635, 48, 0.28], [700, -56, -0.22], [760, 54, 0.16],
-    [825, -48, 0.32], [885, 50, -0.18], [950, -44, 0.12], [990, 42, -0.28],
+    [825, -48, 0.32], [885, 50, -0.18], [930, -44, 0.12], [945, 42, -0.28],
     [675, 86, 0.08], [900, -88, 0.2],
   ] as const;
   boats.forEach(([x, z, yaw], index) => {
