@@ -17,6 +17,7 @@ import type {
   WorldQuery,
 } from '../../core/contracts.ts';
 import { createRandom, hashSeed } from '../../core/random.ts';
+import { grassEcologyProfileAt, shouldPlaceGrassAt, type GrassEcologyBiome } from './grassEcology.ts';
 import {
   getVegetationByBiome,
   type TreeArchetypeId,
@@ -98,6 +99,9 @@ export type VegetationPlacement = PropPlacement & {
   height: number;
   width: number;
   colorHex: number;
+  ecologyBiome: GrassEcologyBiome;
+  flowerAccent: boolean;
+  seedHeadAccent: boolean;
 };
 
 export type TreePlacement = PropPlacement & {
@@ -988,33 +992,62 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       bushes.push(makeProp(x, h - 0.1, z, rand, shrubScale, shrubScale + 0.78, 0.08));
     }
 
-    // 9. Biome-accurate Bangladesh 54-species ground vegetation (denser grass blades, runners, sedges, ferns).
+    // 9. Eight-habitat grass ecology: irregular macro/meso/micro patches, exposed
+    // soil/rock, wetland edges, coastal runners and sparse mountain crack growth.
     const targetVeg = 48000;
-    for (let i = 0; i < 600000 && vegetation.length < targetVeg; i++) {
+    for (let i = 0; i < 720000 && vegetation.length < targetVeg; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (this.isGrassExcludedAt(x, z)) continue;
       if (Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z) < ARMY_CAMP_POI.plateauRadius) continue;
       const h = this.terrainHeightAt(x, z);
-      if (h < 0.85 || h > 29.0 || this.slopeAt(x, z) > 0.64) continue;
+      const slope = this.slopeAt(x, z);
+      if (h < -0.12 || h > 36.0 || slope > 1.55) continue;
 
       const surface = this.surfaceAt(x, z);
-      // Keep mineral soil visible between clumps: only 43% of eligible land cells
-      // receive grass, while each selected cell is populated with dense multi-blade tufts.
-      if (surface === 'rock' || grassCoverageAt(x, z) === 0) continue;
       const forestDensity = mountainForestDensityAt(x, z);
-      // The 43% macro mask is the island-wide coverage gate. Do not apply a second
-      // mountain-density rejection here: that would reduce total coverage below the user's
-      // 40–45% target. Forest density still selects the richer jungle vegetation biome.
-      const nearRiver = Math.abs(x - riverCenterX(z)) < 24 && z > -165 && z < 265;
-      const biome: VegetationBiome =
-        surface === 'beach' ? 'beach' : surface === 'forest' || nearRiver || forestDensity > 0.24 ? 'jungle' : 'roadside';
-      const catalog = biome === 'beach' ? beachCatalog : biome === 'jungle' ? jungleCatalog : roadsideCatalog;
-      const entry = catalog[Math.floor(rand() * catalog.length)];
+      const mainRiverDistance = Math.abs(x - riverCenterX(z));
+      const waterfallDistance = this.isWaterfallStream(x, z) ? 0 : 999;
+      const riverDistance = Math.min(mainRiverDistance, waterfallDistance);
+      const coastDistance = Math.abs(Math.hypot(x, z) - this.radius * 0.91);
+      const profile = grassEcologyProfileAt(x, z, {
+        surface: surface === 'beach' || surface === 'forest' || surface === 'grass' || surface === 'hill' || surface === 'rock' ? surface : 'other',
+        elevation: h,
+        slope,
+        forestDensity,
+        riverDistance,
+        coastDistance,
+      });
+      if (!shouldPlaceGrassAt(x, z, profile.density, this.seedNum)) continue;
 
-      const height = entry.minHeight + rand() * (entry.maxHeight - entry.minHeight);
-      const width = entry.widthScale * (0.85 + rand() * 0.45);
-      const base = makeProp(x, h - 0.04, z, rand, height, height, 0.09);
+      const catalog = profile.speciesGroup === 'coastal'
+        ? beachCatalog
+        : profile.speciesGroup === 'forest' || profile.speciesGroup === 'wetland'
+          ? jungleCatalog
+          : roadsideCatalog;
+      const speciesPool = profile.speciesGroup === 'rock'
+        ? catalog.filter((entry) => entry.form === 'tuft' || entry.form === 'runner' || entry.form === 'clump')
+        : profile.biome === 'tall_flowering'
+          ? catalog.filter((entry) => entry.form === 'tallGrass' || entry.form === 'tuft')
+          : profile.biome === 'riverbank_wetland'
+            ? catalog.filter((entry) => entry.form === 'sedge' || entry.form === 'tallGrass' || entry.form === 'clump')
+            : catalog;
+      const pool = speciesPool.length > 0 ? speciesPool : catalog;
+      const totalWeight = pool.reduce((sum, entry) => sum + entry.densityWeight, 0);
+      let speciesRoll = rand() * totalWeight;
+      let entry = pool[pool.length - 1];
+      for (const candidate of pool) {
+        speciesRoll -= candidate.densityWeight;
+        if (speciesRoll <= 0) {
+          entry = candidate;
+          break;
+        }
+      }
+
+      const rawHeight = entry.minHeight + rand() * (entry.maxHeight - entry.minHeight);
+      const height = Math.max(entry.minHeight * 0.62, Math.min(entry.maxHeight * 1.28, rawHeight * profile.heightScale));
+      const width = entry.widthScale * (0.78 + rand() * 0.48) * (profile.biome === 'rocky_mountain' ? 0.72 : 1);
+      const base = makeProp(x, h - 0.035, z, rand, height, height, 0.09);
       grass.push(base);
       vegetation.push({
         ...base,
@@ -1024,6 +1057,9 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
         height,
         width,
         colorHex: entry.colorHex,
+        ecologyBiome: profile.biome,
+        flowerAccent: rand() < profile.flowerChance && profile.biome !== 'rocky_mountain',
+        seedHeadAccent: (entry.form === 'tallGrass' || entry.form === 'tuft') && rand() < profile.seedHeadChance,
       });
     }
 
