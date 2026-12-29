@@ -1606,14 +1606,16 @@ export function createIslandScene(
   const sky = buildSkyDome(track);
   group.add(sky.mesh);
 
+  // Larger, smoothly tessellated sun and a broad feather-light halo.
+  // Higher segment counts remove the visibly faceted / polygon-like silhouette.
   const sunDisc = new THREE.Mesh(
-    track(new THREE.SphereGeometry(32, 16, 12)),
+    track(new THREE.SphereGeometry(48, 64, 48)),
     track(new THREE.MeshBasicMaterial({ color: 0xfff5dc, fog: false })),
   );
   group.add(sunDisc);
 
-  const sunHaloMat = track(new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.34, fog: false }));
-  const sunHalo = new THREE.Mesh(track(new THREE.SphereGeometry(66, 16, 12)), sunHaloMat);
+  const sunHaloMat = track(new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.16, fog: false }));
+  const sunHalo = new THREE.Mesh(track(new THREE.SphereGeometry(132, 64, 48)), sunHaloMat);
   group.add(sunHalo);
 
   const clouds = buildSoftCloudCanopy(track);
