@@ -1,0 +1,235 @@
+{
+  "source_repository": "aimantaha101-gif/COXS_LAND",
+  "source_branch": "main",
+  "archives": [
+    "Part 1.zip",
+    "Part 2.zip",
+    "Part 3.zip",
+    "Part 4.zip"
+  ],
+  "file_count": 37,
+  "files": [
+    {
+      "path": "public/audio/imported/part-1/Combat/rifle_burst_fire_01.wav",
+      "bytes": 1149030,
+      "sha256": "90c7c381d91cb3ea668ff904ad7144d362447920b9e52fe3e77eab93d67ce45f",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-1/Combat/rifle_single_shot_01.wav",
+      "bytes": 1149030,
+      "sha256": "9af2e89445a740f3049505cb8a5b9e4515b4a22b7bb58c245652d88babe8dd6e",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-1/Movement/crouch_walking_01.wav",
+      "bytes": 2844774,
+      "sha256": "19566569518c91741a8189d417260987e42e451818a2265951a9cc8008c48129",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-1/Movement/crouch_walking_02.wav",
+      "bytes": 3686502,
+      "sha256": "bc626f664c5ccc59051c001c717f2f87748fe72e994137981c933ddc2b8d38d3",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-1/Movement/prone_body_movement_01.wav",
+      "bytes": 497766,
+      "sha256": "c5635ec0f3abe78e7c633d473254cb56fd055a027bcb283a71f688a6e698a2d1",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-1/Movement/prone_crawling_02.wav",
+      "bytes": 565350,
+      "sha256": "736a3da65a8bcc1690aa7917c0dd87991af2178e7c75512276961ad774c8f114",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-1/Movement/running_normal_02.wav",
+      "bytes": 841830,
+      "sha256": "b62aab1e25a5c867e6a6d3a4867dd9dc49a5a6fc475d1a1082c5c02ff2dbeba4",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-1/Vehicles/bicycle_movement_01.wav",
+      "bytes": 4270182,
+      "sha256": "5e9d395fb35414248f5eb862ebb06e8137fb185b374f02baa83f16e4522470c3",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-1/Vehicles/jeep_engine_01.wav",
+      "bytes": 3453030,
+      "sha256": "d9437a242c8e2b7fe11fa622381baa0b65fbb95e6753aa150cd4235b7fde16a4",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-2/Combat/knife_swing_01.wav",
+      "bytes": 503910,
+      "sha256": "749e2d4d32db2fdd91edc8a5f4d7ef74cebb3da0817a9750686761f509fc5746",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-2/Explosions/outdoor_explosion_01.wav",
+      "bytes": 2218086,
+      "sha256": "21ae90c7d365830019c02eaafadadd020ee9ebc013bc2ff1cf77286629038127",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-2/Movement/landing_01.wav",
+      "bytes": 534630,
+      "sha256": "46698610299d8141e2bf144844ec3a3861bfca65de4e976263aabe9353680b3e",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-2/Movement/lying_down_01.wav",
+      "bytes": 571494,
+      "sha256": "d743ee60fe39cbf52a923b85fbb64b0a03ce8fd2a14280e6395470fc2d5ff66c",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-2/Movement/standing_up_01.wav",
+      "bytes": 860262,
+      "sha256": "eb02061e3863f415df35d31b5583ab5a2d1cffe1cea0cc782939fe5629208bc2",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-2/Movement/walking_grass_01.wav",
+      "bytes": 3729510,
+      "sha256": "41af44c82f1e54212444c09b26b6bb7e0afcdc445dbb418f9d394be45257215c",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-2/Movement/walking_mud_01.wav",
+      "bytes": 460902,
+      "sha256": "9d72160d36db12b24b7fa80045f0c362fd2bdcb125d4b4d7af72bce5245ce1fb",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-2/Vehicles/heavy_truck_engine_01.wav",
+      "bytes": 3453030,
+      "sha256": "22e79277115fcca69c12ea2e6f77926fbcc62fb7085ef65eac5ee69175539185",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-2/Vehicles/private_car_engine_01.wav",
+      "bytes": 2304102,
+      "sha256": "fb0930cf5060c76d24b000b3f43ed818b3b96e36d4bde7f148ccde0803b2567d",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-2/Water/stream_flow_small_01.wav",
+      "bytes": 4257894,
+      "sha256": "9176ec79190a14a96d06d14a782b2252dfd992352f8fea2bd6b0180d59e4df06",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-3/Combat/shotgun_gunfire_01.wav",
+      "bytes": 1124454,
+      "sha256": "b2b2328160fc78fd3b064e09f281fb1759f972e4e1383d7b743d28df21e9305a",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-3/Combat/weapon_empty_click_01.wav",
+      "bytes": 1419366,
+      "sha256": "def762619a64bca4b01c0e97ebf5a4a000b7d42e6ebdefb67bef1658eb61eaa5",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-3/Movement/prone_crawling_01.wav",
+      "bytes": 485478,
+      "sha256": "dfc7771841b9e572c196c91bb46ebf7051c2d879988f95f689f0852b1dae6e6b",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-3/Movement/running_grass_01.wav",
+      "bytes": 3729510,
+      "sha256": "5a1a2c5a6d160dc0f9381de1c8b291708c40fcf85c81545b5210d99bceab8ee6",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-3/Movement/running_normal_01.wav",
+      "bytes": 2844774,
+      "sha256": "91c6f5a5f051a84e64803745e551c73605c01e319e0925ff1511b88cc69eac74",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-3/Movement/sitting_movement_01.wav",
+      "bytes": 503910,
+      "sha256": "4418cf1c0c6ea7e3a33d9673a1ac87d081ae76a9d53373e4526b5b462c98c8f8",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-3/Movement/walking_normal_01.wav",
+      "bytes": 798822,
+      "sha256": "98fe7ba261f99677b895d82e2225a92a3b8f588c0f91503c74f33af4bc4fc5fb",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-3/Vehicles/motorcycle_engine_01.wav",
+      "bytes": 3403878,
+      "sha256": "91b03a8fe8e369a33a8c166a766b4ea42ae53f8e83a884e1edcb2bb808bb93cc",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-3/Water/river_flow_calm_01.wav",
+      "bytes": 4257894,
+      "sha256": "676d2b24a3452e1eb439c813e82a6fbcea453cfc928ace9562734368ba6c2e4d",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-4/Combat/pistol_gunfire_01.wav",
+      "bytes": 1130598,
+      "sha256": "5ec8e24e12a96e0a4332342fdfe54bd2bac0df9229546109a16f4086e76d0adf",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-4/Combat/weapon_reload_01.wav",
+      "bytes": 1419366,
+      "sha256": "f95a5cffe3c9840d393106d994199a7ca4c5b24193cc1aa0ec7c8284412998b1",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-4/Movement/jump_takeoff_01.wav",
+      "bytes": 534630,
+      "sha256": "43902bb168ca5f232d92fb90eec1e6ecf6a01e757c48dc4870d97723c34fb6cb",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-4/Movement/walking_dry_sand_01.wav",
+      "bytes": 485478,
+      "sha256": "47ea3c8dc2f3a645ba0cb86a58f6eb5b2d8e4c79985d96d020fd35c871c1c0f0",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-4/Movement/walking_gravel_01.wav",
+      "bytes": 2875494,
+      "sha256": "df60d64d10cded072b441d24d0f71db369a67cb885c51864b026e41dda668a03",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-4/Movement/walking_normal_02.wav",
+      "bytes": 2844774,
+      "sha256": "d2ff05f617d0f9a0c363ef7de75d9f196e982934e5e8a4ccdba9874a805166af",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-4/Movement/walking_wet_sand_01.wav",
+      "bytes": 829542,
+      "sha256": "738357debe8283aca8a2ff43053a47f00dc6b5375a3aa2d1406bee34b74aa48b",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-4/Water/river_current_strong_01.wav",
+      "bytes": 4227174,
+      "sha256": "01461d3e49f05d8f14e17602ffd506ef8cece13dc99bcb95c7a8b2f6244292c3",
+      "extension": ".wav"
+    },
+    {
+      "path": "public/audio/imported/part-4/Water/water_flow_over_stones_01.wav",
+      "bytes": 4159590,
+      "sha256": "92c4be18fb7215bd439b492aca38fcc18aca95a59a955a98d25468e18f37074a",
+      "extension": ".wav"
+    }
+  ]
+}
