@@ -265,3 +265,9 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Remaining integration is limited to shield/bomb gameplay triggers, armor/helmet hit material results, action-cancel handling and delaying medical inventory/vital commit until the 2s/3s animation finishes. Real WAV generation/import, mastering, in-game audition and Android speaker/headphone testing remain incomplete. Do not mark this audio feature complete yet.
 
 - Runtime routing now selects weapon-class fire events for the player's actual equipped weapon, schedules class-specific reload Foley only after reload acceptance, schedules casing ejection/landing for firearms, maps local hits to flesh/material impact events with distance/pan, and schedules 2s Syringe / 3s Super Medi cue sequences. Final WAV files are still missing, so these routes currently have no authentic recordings to play. Shield/bomb trigger integration remains pending because their gameplay systems are not yet implemented.
+
+
+## Owner environment visual correction status — 2026-12-29
+- Added `docs/ENVIRONMENT_VISUAL_CORRECTION_MASTER_PLAN.md` and persisted its key requirements in `AGENTS.md`.
+- Status: **specification and source audit prepared; implementation pending**. This documentation change does not mean trees, temples, waterfall, island bridge, rain, or headphone audio have been fixed in the game.
+- Use the master plan's implementation order and completion gates.
