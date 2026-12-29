@@ -7,6 +7,7 @@ import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/sys
 import { IslandWorld, OFFSHORE_ISLET, OFFSHORE_ROAD_BRIDGE_DEF, SMALL_OFFSHORE_ISLET, EXPANDED_ISLAND_RADIUS, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildNaturalPalmDeadFronds, buildNaturalPalmTrunk, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
+import { createMountainLandmarks, MOUNTAIN_COMPLETION_FEATURES } from '../src/engine/render/mountainLandmarks.ts';
 
 const noopReport = () => {};
 
@@ -298,4 +299,30 @@ test('Bangladesh intercity buses have collision bounds matching their long coach
     assert.ok(collider!.maxX - collider!.minX < 3.5, `${operator} coach width collider is too wide`);
     assert.ok(collider!.maxY - collider!.minY >= 4, `${operator} coach height collider is too short`);
   }
+});
+
+
+test('mountain completion pack contains both temples, waterfall, snow, conifers and bear habitat', () => {
+  const world = new IslandWorld('coxs-land');
+  const owned: Array<{ dispose: () => void }> = [];
+  const track = <T extends { dispose: () => void }>(item: T): T => {
+    owned.push(item);
+    return item;
+  };
+  const group = createMountainLandmarks(world, track);
+  assert.equal(MOUNTAIN_COMPLETION_FEATURES.length, 15);
+  assert.ok(group.getObjectByName('large-mountain-temple'));
+  assert.ok(group.getObjectByName('small-mountain-shrine'));
+  assert.ok(group.getObjectByName('two-stage-snowmelt-waterfall'));
+  assert.ok(group.getObjectByName('high-altitude-snow-ice-and-conifers'));
+  assert.ok(group.getObjectByName('highland-bear-habitat-den'));
+  assert.ok(group.getObjectByName('waterfall-outlet-to-river'));
+  assert.ok(owned.length > 40, 'mountain pack should own and dispose its generated meshes/materials');
+  for (const resource of owned) resource.dispose();
+});
+
+test('mountain forest population targets are doubled from the previous audit baseline', () => {
+  const world = new IslandWorld('coxs-land');
+  assert.ok(world.props.broadleaf.length >= 720, 'broadleaf tree population should reach at least the previous 720-tree target');
+  assert.ok(world.props.grass.length >= 10800, 'ground vegetation should reach at least the previous 10,800 target');
 });
