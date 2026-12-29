@@ -296,15 +296,21 @@ export function App() {
           SYRINGE +HP ×{state.syringeInjectionCount}
         </button>
         <button type="button"
-          disabled={state.antidoteBottleCount <= 0 || state.ep >= 100}
-          onClick={() => app.current?.useAntidoteBottle()}>
-          ANTIDOTE +EP ×{state.antidoteBottleCount}
+          disabled={state.antidoteBottleCount <= 0 || (!state.poisoned && !state.infected)}
+          onClick={() => app.current?.useAntidote()}>
+          ANTIDOTE ×{state.antidoteBottleCount}
+        </button>
+        <button type="button"
+          disabled={state.medkitCount <= 0 || state.health >= 100}
+          onClick={() => app.current?.useMedkit()}>
+          MEDKIT +60 HP ×{state.medkitCount}
         </button>
         <button type="button"
           disabled={state.syringeInjectionCount <= 0 || state.antidoteBottleCount <= 0 || (state.health >= 100 && state.ep >= 100)}
           onClick={() => app.current?.useSuperMedi()}>
           SUPER MEDI
         </button>
+        <small>HELMET L{state.helmetLevel} · VEST L{state.vestLevel} · BAG L{state.backpackLevel} · {state.inventoryWeight}/{state.inventoryCapacity} KG</small>
       </div>
 
       {state.feedback && <div className="feedback-toast">{state.feedback}</div>}

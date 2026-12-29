@@ -11,7 +11,7 @@ import { createRenderer } from './engine/render/renderer.ts';
 import type { GuardVisualState } from './engine/render/islandScene.ts';
 import { watchLifecycle } from './platform/lifecycle.ts';
 import { GameplayManager } from './systems/gameplay/gameplayManager.ts';
-import { equipItem } from './systems/gameplay/survivalInventory.ts';
+import { inventoryWeight } from './systems/gameplay/survivalInventory.ts';
 import { formatMatchTime, type DayPhase } from './systems/match/matchClock.ts';
 import type { MatchOutcome, TeamStandingInput } from './systems/match/teamVictory.ts';
 import {
@@ -70,6 +70,14 @@ export const hud = createStore({
   epInjectionCount: 1,
   syringeInjectionCount: 1,
   antidoteBottleCount: 1,
+  medkitCount: 1,
+  helmetLevel: 1,
+  vestLevel: 1,
+  backpackLevel: 1,
+  inventoryWeight: 0,
+  inventoryCapacity: 80,
+  poisoned: false,
+  infected: false,
   vehicleLootSummary: '',
   hunger: 100,
   thirst: 100,
@@ -151,6 +159,9 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
   renderer.setCameraSettings(initialSettings.camera);
   renderer.setCharacterAppearance(initialSettings.character);
   renderer.setPlayerWeapon(gameplay.getActiveWeapon()?.state.defId ?? null);
+  if(gameplay.helmetLevel) renderer.setPlayerHelmet(gameplay.helmetLevel);
+  if(gameplay.vestLevel) renderer.setPlayerVest(gameplay.vestLevel);
+  if(gameplay.backpackLevel) renderer.setPlayerBackpack(gameplay.backpackLevel);
   renderer.setWorldWeaponDrops(gameplay.worldWeaponDrops);
   let cameraSettings = { ...initialSettings.camera };
   let aimActive = false;
@@ -295,6 +306,14 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       epInjectionCount: gameplay.epInjectionCount,
       syringeInjectionCount: gameplay.syringeInjectionCount,
       antidoteBottleCount: gameplay.antidoteBottleCount,
+      medkitCount: gameplay.medkitCount,
+      helmetLevel: gameplay.helmetLevel ?? 0,
+      vestLevel: gameplay.vestLevel ?? 0,
+      backpackLevel: gameplay.backpackLevel ?? 0,
+      inventoryWeight: Math.round(inventoryWeight(gameplay.inventory)*10)/10,
+      inventoryCapacity: gameplay.inventory.maxWeight,
+      poisoned: gameplay.statusEffects.poisoned,
+      infected: gameplay.statusEffects.infected,
       vehicleLootSummary: gameplay.getVehicleLootSummary(),
       hunger: Math.round(gameplay.vitals.hunger),
       thirst: Math.round(gameplay.vitals.thirst),
@@ -880,12 +899,19 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       pushHud(false);
     },
     equipHelmet(level: 1 | 2 | 3): boolean {
-      const result = equipItem(gameplay.inventory, `helmet.level${level}`);
-      if (!result.ok) return false;
-      renderer.setPlayerHelmet(level);
-      pushHud(false);
-      return true;
+      if(!gameplay.equipArmorItem(`helmet.level${level}`)) return false;
+      renderer.setPlayerHelmet(level); pushHud(false); return true;
     },
+    equipVest(level: 1|2|3): boolean {
+      if(!gameplay.equipArmorItem(`vest.level${level}`)) return false;
+      renderer.setPlayerVest(level); pushHud(false); return true;
+    },
+    equipBackpack(level: 1|2|3): boolean {
+      if(!gameplay.equipBackpackItem(level)) return false;
+      renderer.setPlayerBackpack(level); pushHud(false); return true;
+    },
+    useAntidote(): void { if(gameplay.useAntidote()) pushHud(false); },
+    useMedkit(): void { if(gameplay.useMedkit()) { audio.playEventSequence(NORMAL_MEDI_AUDIO.events); pushHud(false); } },
     setAim(active: boolean): void {
       aimActive = active;
       applyWeaponAimCamera();
