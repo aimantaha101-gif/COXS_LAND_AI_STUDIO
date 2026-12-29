@@ -460,6 +460,15 @@ export function buildWorldStructures(
         { x: bridgeInfo.centerX - bridgeInfo.lengthX * 0.5, z: bridgeInfo.centerZ },
       ],
     },
+    // Four short paved coach lay-bys sit beside (not across) the main coastal road.
+    // Their parallel alignment keeps the through-lane open for moving traffic.
+    ...[-194, -164, -134, -84].map((cx, index): PavedRoadDef => ({
+      id: `road-main-coach-bay-${index + 1}`,
+      width: 4.2,
+      hasSidewalks: false,
+      hasCenterLine: false,
+      points: [{ x: cx - 7, z: 145 }, { x: cx + 7, z: 145 }],
+    })),
     {
       id: 'road-marine-drive',
       width: 8.6,
@@ -637,10 +646,11 @@ export function buildWorldStructures(
     // Tank inside Army Camp Vehicle Bay
     { id: 'veh-tank-1', kind: 'tank', cx: ax - 11, cz: az + 22, baseY: ay, yaw: 0.12, color: 0x45523b },
     // Cox's Bazar abandoned vehicles
-    { id: 'veh-bus-hanif', kind: 'bus', operator: 'HANIF', cx: -158, cz: 141, baseY: Math.max(1.8, terrainHeightAt(-158, 141)), yaw: 0.06, color: 0xc2543e },
-    { id: 'veh-bus-saudia', kind: 'bus', operator: 'SAUDIA', cx: -188, cz: 129, baseY: Math.max(1.8, terrainHeightAt(-188, 129)), yaw: 0.06, color: 0x1e477a },
-    { id: 'veh-bus-bipul', kind: 'bus', operator: 'BIPUL', cx: -210, cz: 129, baseY: Math.max(1.8, terrainHeightAt(-210, 129)), yaw: 0.06, color: 0xb82e32 },
-    { id: 'veh-bus-brtc', kind: 'bus', operator: 'BRTC', cx: -232, cz: 129, baseY: Math.max(1.8, terrainHeightAt(-232, 129)), yaw: 0.06, color: 0x276342 },
+    // Bangladesh intercity coaches are parked only in marked lay-bys beside the main road.
+    { id: 'veh-bus-hanif', kind: 'bus', operator: 'HANIF', cx: -194, cz: 145, baseY: Math.max(1.8, terrainHeightAt(-194, 145)), yaw: Math.PI * 0.5, color: 0xc2543e },
+    { id: 'veh-bus-saudia', kind: 'bus', operator: 'SAUDIA', cx: -164, cz: 145, baseY: Math.max(1.8, terrainHeightAt(-164, 145)), yaw: Math.PI * 0.5, color: 0x1e477a },
+    { id: 'veh-bus-bipul', kind: 'bus', operator: 'BIPUL', cx: -134, cz: 145, baseY: Math.max(1.8, terrainHeightAt(-134, 145)), yaw: Math.PI * 0.5, color: 0xb82e32 },
+    { id: 'veh-bus-brtc', kind: 'bus', operator: 'BRTC', cx: -84, cz: 145, baseY: Math.max(1.8, terrainHeightAt(-84, 145)), yaw: Math.PI * 0.5, color: 0x276342 },
     { id: 'veh-jeep-1', kind: 'jeep', cx: -136, cz: 139, baseY: Math.max(1.8, terrainHeightAt(-136, 139)), yaw: -0.18, color: 0x5c6852 },
     { id: 'veh-car-1', kind: 'car', cx: -86, cz: 139, baseY: Math.max(1.8, terrainHeightAt(-86, 139)), yaw: 0.25, color: 0x4c6882 },
     { id: 'veh-cng-1', kind: 'cng', cx: -119, cz: 152, baseY: Math.max(1.8, terrainHeightAt(-119, 152)), yaw: 1.35, color: 0x3b7a4b },
@@ -652,12 +662,15 @@ export function buildWorldStructures(
     if (v.kind === 'boat') continue;
     const hw = v.kind === 'bus' ? 1.58 : v.kind === 'tank' ? 2.6 : v.kind === 'cng' ? 1.15 : 1.5;
     const hd = v.kind === 'bus' ? 5.45 : v.kind === 'tank' ? 3.5 : v.kind === 'cng' ? 1.65 : 2.3;
+    const alignedAlongX = Math.abs(Math.sin(v.yaw)) > Math.SQRT1_2;
+    const halfX = alignedAlongX ? hd : hw;
+    const halfZ = alignedAlongX ? hw : hd;
     collisionBoxes.push({
       id: v.id,
-      minX: v.cx - hw,
-      maxX: v.cx + hw,
-      minZ: v.cz - hd,
-      maxZ: v.cz + hd,
+      minX: v.cx - halfX,
+      maxX: v.cx + halfX,
+      minZ: v.cz - halfZ,
+      maxZ: v.cz + halfZ,
       minY: v.baseY - 0.5,
       maxY: v.baseY + (v.kind === 'bus' ? 3.65 : v.kind === 'tank' ? 2.6 : 1.9),
       tag: 'vehicle',
