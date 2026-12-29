@@ -602,60 +602,181 @@ export function buildDetailedFruitTreeGeometry(kind: 'mango' | 'jackfruit'): {
   };
 }
 
-/** Four species-inspired shrub silhouettes with woody branching and varied individual leaves. */
-export function buildDetailedShrubGeometry(variant: number): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const count = 104 + (variant % 4) * 18;
-  const baseHex = [0x254a22, 0x31562a, 0x294a2b, 0x3b5b2c][variant % 4];
-  const midHex = [0x47753a, 0x568442, 0x426e3b, 0x638344][variant % 4];
-  const tipHex = [0x91ad59, 0xa0b65e, 0x83a653, 0xb0b76a][variant % 4];
-  const base = new THREE.Color(baseHex);
-  const mid = new THREE.Color(midHex);
-  const tip = new THREE.Color(tipHex);
+/**
+ * Builds an individual pointed tropical shrub leaf with a raised central midrib,
+ * gently cupped cross-section and natural taper. Unlike a flat blade/card, its
+ * outline narrows to both ends and its center catches light independently.
+ */
+function buildShrubLeaf(
+  width: number,
+  length: number,
+  arch: number,
+  base: THREE.Color,
+  tip: THREE.Color,
+  seed: number,
+): THREE.BufferGeometry {
+  const lengthSegments = 5;
+  const widthSegments = 2;
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const color = new THREE.Color();
 
-  // Several visible woody stems give each shrub a believable internal structure.
-  const branchCount = 7 + (variant % 3);
-  for (let branch = 0; branch < branchCount; branch++) {
-    const a = (branch / branchCount) * Math.PI * 2 + variant * 0.41;
-    const reach = 0.36 + (branch % 3) * 0.12;
-    const rise = 0.72 + (branch % 4) * 0.12;
-    const stem = buildCurvedBlade(0.032 + (branch % 2) * 0.012, rise, 0.11 + (branch % 3) * 0.035, 0, 0.004,
-      new THREE.Color(0x514331), new THREE.Color(0x776047), 5);
-    stem.rotateY(a);
-    stem.rotateX(-0.08 + (branch % 3) * 0.12);
-    stem.translate(Math.cos(a) * reach * 0.18, 0.04, Math.sin(a) * reach * 0.18);
-    parts.push(stem);
-  }
+  for (let row = 0; row <= lengthSegments; row++) {
+    const t = row / lengthSegments;
+    const profile = Math.pow(Math.sin(Math.PI * t), 0.78) * (1 - 0.12 * t);
+    for (let col = 0; col <= widthSegments; col++) {
+      const across = (col / widthSegments) * 2 - 1;
+      const edge = Math.abs(across);
+      const halfWidth = width * 0.5 * profile;
+      const centerRidge = (1 - edge) * width * 0.075 * Math.sin(Math.PI * t);
+      const edgeCurl = edge * edge * width * -0.025;
+      const z = arch * t * t + centerRidge + edgeCurl;
+      positions.push(across * halfWidth, t * length, z);
 
-  // Dense, overlapping leaves: a mixture of broad oval foliage and narrower young shoots.
-  for (let i = 0; i < count; i++) {
-    const a = i * 2.399963 + variant * 0.73;
-    const ring = 0.16 + ((i * 17) % 19) / 19 * (0.52 + (variant % 2) * 0.12);
-    const layer = (i % 5) / 4;
-    const y = 0.18 + ((i * 11) % 23) / 23 * (0.72 + (variant % 2) * 0.2);
-    const broad = i % 4 !== 0;
-    const width = broad ? 0.105 + ((i * 7) % 5) * 0.018 : 0.052 + (i % 3) * 0.012;
-    const length = (broad ? 0.25 : 0.34) + ((i * 13) % 9) * (broad ? 0.035 : 0.042);
-    const leaf = buildCurvedBlade(width, length, 0.10 + (i % 5) * 0.055,
-      Math.sin(a * 1.7) * 0.42, 0.018 + (i % 3) * 0.004,
-      base, tip, 5);
-    leaf.rotateX(0.22 + (i % 7) * 0.16);
-    leaf.rotateY(a);
-    leaf.rotateZ(Math.cos(a * 1.31) * 0.36);
-    leaf.translate(Math.cos(a) * ring, y + Math.sin(layer * Math.PI) * 0.08, Math.sin(a) * ring);
-    parts.push(leaf);
-
-    // Smaller secondary leaves fill gaps and break the repeated radial silhouette.
-    if (i % 3 === 0) {
-      const small = buildCurvedBlade(0.045 + (i % 2) * 0.012, 0.13 + (i % 4) * 0.025,
-        0.07, -0.18, 0.009, mid, tip, 3);
-      small.rotateX(0.55 + (i % 4) * 0.12);
-      small.rotateY(a + 0.72);
-      small.rotateZ(Math.sin(a) * 0.22);
-      small.translate(Math.cos(a + 0.72) * (ring * 0.78), y + 0.04, Math.sin(a + 0.72) * (ring * 0.78));
-      parts.push(small);
+      const tone = THREE.MathUtils.clamp(t * 0.68 + edge * 0.11 + ((seed % 7) * 0.012), 0, 1);
+      color.lerpColors(base, tip, tone);
+      if (edge < 0.01) color.offsetHSL(0, 0.015, 0.035);
+      colors.push(color.r, color.g, color.b);
     }
   }
+
+  for (let row = 0; row < lengthSegments; row++) {
+    for (let col = 0; col < widthSegments; col++) {
+      const a = row * (widthSegments + 1) + col;
+      const b = a + widthSegments + 1;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Four visibly different natural shrub forms:
+ * rounded broadleaf, low-spreading coastal, compact palm/pandanus-like and
+ * irregular multi-stem jungle understory. All use individual leaves and branches.
+ */
+export function buildDetailedShrubGeometry(variant: number): THREE.BufferGeometry {
+  const kind = ((Math.floor(variant) % 4) + 4) % 4;
+  const palettes = [
+    [0x263f29, 0x42663d, 0x78945a],
+    [0x2d4329, 0x4d7040, 0x82985a],
+    [0x244a31, 0x477a45, 0x86a45d],
+    [0x263b25, 0x3e6438, 0x718b50],
+  ];
+  const [baseHex, , tipHex] = palettes[kind];
+  const base = new THREE.Color(baseHex);
+  const mid = new THREE.Color(palettes[kind][1]);
+  const tip = new THREE.Color(tipHex);
+  const parts: THREE.BufferGeometry[] = [];
+
+  const addWood = (points: THREE.Vector3[], radius: number, seed: number): void => {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const stem = new THREE.TubeGeometry(curve, 7, radius, 5, false);
+    const colors = new Float32Array(stem.attributes.position.count * 3);
+    const woodBase = new THREE.Color(0x514331);
+    const woodTip = new THREE.Color(0x806247);
+    const shade = new THREE.Color();
+    for (let i = 0; i < stem.attributes.position.count; i++) {
+      shade.lerpColors(woodBase, woodTip, ((i + seed) % 9) / 12);
+      colors[i * 3] = shade.r;
+      colors[i * 3 + 1] = shade.g;
+      colors[i * 3 + 2] = shade.b;
+    }
+    stem.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    parts.push(stem);
+  };
+
+  if (kind === 2) {
+    // Compact pandanus/palm-like shrub with a short central base and arching leaves.
+    addWood([
+      new THREE.Vector3(0, 0.02, 0),
+      new THREE.Vector3(0.035, 0.28, -0.02),
+      new THREE.Vector3(-0.025, 0.62, 0.015),
+    ], 0.055, 2);
+
+    for (let i = 0; i < 22; i++) {
+      const angle = i * 2.399963 + 0.31;
+      const tier = i % 3;
+      const length = 0.62 + ((i * 7) % 8) * 0.055 + tier * 0.045;
+      const width = 0.075 + (i % 4) * 0.009;
+      const leaf = buildShrubLeaf(width, length, 0.13 + (i % 5) * 0.045, base, tip, i);
+      const elevation = 0.12 + (i % 5) * 0.055;
+      leaf.rotateZ(-Math.PI / 2 + elevation);
+      leaf.rotateY(angle);
+      leaf.rotateX(Math.sin(angle * 1.7) * 0.12);
+      const rootHeight = 0.34 + tier * 0.12 + (i % 2) * 0.045;
+      leaf.translate(Math.cos(angle) * 0.035, rootHeight, Math.sin(angle) * 0.035);
+      parts.push(leaf);
+
+      if (i % 2 === 0) {
+        const inner = buildShrubLeaf(width * 0.72, length * 0.68, 0.08, mid, tip, i + 3);
+        inner.rotateZ(-Math.PI / 2 + 0.32);
+        inner.rotateY(angle + 0.18);
+        inner.translate(Math.cos(angle) * 0.025, rootHeight + 0.04, Math.sin(angle) * 0.025);
+        parts.push(inner);
+      }
+    }
+    return mergeSimple(parts, false, true);
+  }
+
+  const profile = kind === 0
+    ? { branches: 9, leaves: 78, reach: 0.82, height: 1.18, low: 0.25 }
+    : kind === 1
+      ? { branches: 7, leaves: 66, reach: 1.02, height: 0.72, low: 0.14 }
+      : { branches: 11, leaves: 92, reach: 0.88, height: 1.38, low: 0.28 };
+
+  const branchTips: THREE.Vector3[] = [];
+  for (let branch = 0; branch < profile.branches; branch++) {
+    const angle = (branch / profile.branches) * Math.PI * 2 + kind * 0.37;
+    const reach = profile.reach * (0.68 + ((branch * 7) % 5) * 0.075);
+    const rise = profile.low + ((branch * 11) % 7) / 7 * profile.height * 0.66;
+    const root = new THREE.Vector3(Math.cos(angle) * 0.045, 0.07, Math.sin(angle) * 0.045);
+    const midPoint = new THREE.Vector3(Math.cos(angle) * reach * 0.56, rise * 0.62, Math.sin(angle) * reach * 0.56);
+    const tipPoint = new THREE.Vector3(Math.cos(angle) * reach, rise, Math.sin(angle) * reach);
+    addWood([root, midPoint, tipPoint], 0.018 + (branch % 3) * 0.004, branch);
+    branchTips.push(tipPoint);
+  }
+
+  // Golden-angle placement breaks up radial/flower-like repetition.
+  for (let i = 0; i < profile.leaves; i++) {
+    const angle = i * 2.399963 + kind * 0.61;
+    const branchTip = branchTips[i % branchTips.length];
+    const along = 0.34 + ((i * 13) % 61) / 100;
+    const radius = profile.reach * (0.28 + ((i * 17) % 67) / 100);
+    const y = profile.low + ((i * 19) % 71) / 100 * profile.height * 0.76;
+    const anchor = new THREE.Vector3(
+      Math.cos(angle) * radius * 0.78 + branchTip.x * 0.22 * along,
+      y * 0.72 + branchTip.y * 0.28 * along,
+      Math.sin(angle) * radius * 0.78 + branchTip.z * 0.22 * along,
+    );
+    const broad = i % 5 !== 0;
+    const width = broad ? 0.105 + ((i * 7) % 5) * 0.018 : 0.068 + (i % 3) * 0.012;
+    const length = (broad ? 0.27 : 0.34) + ((i * 11) % 7) * (broad ? 0.032 : 0.038);
+    const leaf = buildShrubLeaf(width, length, 0.045 + (i % 5) * 0.018, base, tip, i);
+    const lift = 0.12 + ((i * 3) % 6) * 0.045;
+    leaf.rotateZ(-Math.PI / 2 + lift);
+    leaf.rotateY(angle + Math.sin(i * 0.7) * 0.32);
+    leaf.rotateX(Math.sin(angle * 1.31) * 0.18);
+    leaf.translate(anchor.x, anchor.y, anchor.z);
+    parts.push(leaf);
+
+    if (i % 4 === 0) {
+      const young = buildShrubLeaf(width * 0.68, length * 0.62, 0.035, mid, tip, i + 5);
+      young.rotateZ(-Math.PI / 2 + lift + 0.16);
+      young.rotateY(angle + 0.54);
+      young.rotateX(Math.cos(angle) * 0.14);
+      young.translate(anchor.x * 0.88, anchor.y + 0.035, anchor.z * 0.88);
+      parts.push(young);
+    }
+  }
+
   return mergeSimple(parts, false, true);
 }
 
