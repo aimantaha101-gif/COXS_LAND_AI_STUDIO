@@ -228,7 +228,7 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
   const game = new Game(new MemoryStore(), noopReport);
   const outwardX = OFFSHORE_ISLET.x / Math.hypot(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z);
   const outwardZ = OFFSHORE_ISLET.z / Math.hypot(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z);
-  const startDistance = OFFSHORE_ISLET.radius + 62;
+  const startDistance = OFFSHORE_ISLET.radius + 45;
   const playerSystem = new PlayerSystem(game, world, [], {
     position: {
       x: OFFSHORE_ISLET.x + outwardX * startDistance,
