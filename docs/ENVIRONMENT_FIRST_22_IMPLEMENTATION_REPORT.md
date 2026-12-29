@@ -22,6 +22,8 @@ Scope: owner-requested items 1–22 only (world scale, mountain layout, temples,
 - Both use stepped foundations, a continuous floor slab, rear sanctum walls, layered roofs, recessed doorway, front steps, veranda columns, column feet and capitals.
 - Veranda columns are dimensioned from the top of the floor slab to the underside of the roof beam; their feet sit on the slab rather than being embedded in it.
 - Both temple anchors sample the final terrain height and use the large/small mountain sides respectively.
+- Corrected the foundation stack so the raised plinth fills the gap between the footing and floor slab; stair risers now use consistent heights and reach the slab datum.
+- Added named structural meshes and regression checks proving all six veranda columns and their six feet meet the slab's top surface without penetrating it.
 
 ### 3. Snow and waterfall
 - Added multiple irregular snow patches whose vertices sample `IslandWorld.terrainHeightAt`, including patches around the large temple and the waterfall spring side.
@@ -36,6 +38,7 @@ Scope: owner-requested items 1–22 only (world scale, mountain layout, temples,
 ## Regression coverage
 - Added tests for the expanded 520m radius, large/small mountain elevation relationship, lower separating valley, two waterfall stage ordering and temple-side placement.
 - Added a regression test for descending stream-bed heights and the waterfall-to-river water-query connection.
+- Added geometry-structure tests for both temples, slab/plinth/support alignment, six support columns per temple and exactly two falling waterfall sheets with both receiving pools.
 - Updated legacy ocean/fishing/swimming test coordinates that assumed the previous 380m island radius and old offshore-islet position.
 
 ## Validation evidence and limitations
@@ -47,7 +50,7 @@ Scope: owner-requested items 1–22 only (world scale, mountain layout, temples,
 - Production build has not been verified on the latest branch head.
 - No Google AI Studio live Preview inspection, aerial/close/mid/far camera review, or Android target-device test has been performed.
 - Temple collision/navigation proxies have not yet been added.
-- The waterfall runout now has a deterministic carved terrain channel and a matching surface-water ribbon. Visual continuity, bank shape and possible intersections still require Preview inspection.
+- The waterfall runout now follows a deterministic carved channel routed around the mountain flank (rather than cutting across the upper plateau) and has a matching surface-water ribbon. The lower pool is anchored to sampled basin terrain. Visual continuity, bank shape and possible intersections still require Preview inspection.
 - The cascade uses procedural static geometry with subtle pool/opacity modulation; it is not yet a fully simulated fluid system with animated UV flow, refraction validation, or particle-based spray.
 - Snow placement is procedural mesh geometry; no full temperature/aspect/weather accumulation simulation has been implemented yet.
 - No claim is made that the visual appearance has been approved or that all first-22 issues are finished.
