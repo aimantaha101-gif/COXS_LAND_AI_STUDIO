@@ -226,8 +226,15 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
   );
 
   const game = new Game(new MemoryStore(), noopReport);
+  const outwardX = OFFSHORE_ISLET.x / Math.hypot(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z);
+  const outwardZ = OFFSHORE_ISLET.z / Math.hypot(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z);
+  const startDistance = OFFSHORE_ISLET.radius + 62;
   const playerSystem = new PlayerSystem(game, world, [], {
-    position: { x: 540, y: 0, z: 340 },
+    position: {
+      x: OFFSHORE_ISLET.x + outwardX * startDistance,
+      y: 0,
+      z: OFFSHORE_ISLET.z + outwardZ * startDistance,
+    },
     worldBound: world.oceanBound,
   });
   game.add(world);
@@ -284,7 +291,7 @@ test('two offshore islands are generated within the playable ocean boundary', ()
   const world = new IslandWorld('coxs-land');
   const { x: bigX, z: bigZ, radius: bigR } = OFFSHORE_ISLET;
   const { x: smallX, z: smallZ, radius: smallR } = SMALL_OFFSHORE_ISLET;
-  assert.ok(bigR >= 85 && bigR <= 95, 'large island should occupy about 5–7% of main-island area');
+  assert.ok(bigR >= 135 && bigR <= 141, 'large island should occupy about 7% of main-island area');
   assert.ok(smallR < bigR * 0.3, 'secondary islet should remain distinctly smaller');
   assert.ok(world.oceanBound > Math.hypot(bigX, bigZ) + bigR);
   assert.ok(world.oceanBound > Math.hypot(smallX, smallZ) + smallR);
