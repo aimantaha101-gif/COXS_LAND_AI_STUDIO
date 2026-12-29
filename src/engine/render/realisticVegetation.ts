@@ -394,34 +394,48 @@ export function buildNaturalPalmTrunk(variant: number): { geometry: THREE.Buffer
  */
 export function buildNaturalPalmCrown(crownTip: THREE.Vector3, variant: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const total = 14;
-  for (let i = 0; i < total; i++) {
-    const tier = i < 4 ? 0 : i < 9 ? 1 : 2;
-    const angle =
-      (i / total) * Math.PI * 2 +
-      Math.sin(i * 2.1 + variant) * 0.24 +
-      tier * 0.31;
-    const len = tier === 0 ? 3.2 : tier === 1 ? 4.35 : 4.65;
-    const width = tier === 0 ? 1.05 : 1.38;
-    const droop = tier === 0 ? 0.38 : tier === 1 ? 1.05 : 1.72;
-    const lift = tier === 0 ? 1.85 : tier === 1 ? 1.25 : 0.72;
-
-    const geo = new THREE.PlaneGeometry(width, len, 2, 6);
-    const pos = geo.attributes.position;
-    for (let v = 0; v < pos.count; v++) {
-      const lx = pos.getX(v);
-      const ly = pos.getY(v) + len * 0.5;
-      const t = ly / len;
-      const archY = Math.sin(t * Math.PI * 0.82) * lift - t * t * droop * 1.35;
-      const leafletFold = Math.abs(lx) * 0.24 + t * Math.abs(lx) * 0.12;
-      pos.setXYZ(v, lx, archY - leafletFold, ly);
+  const frondCount = 14;
+  for (let f = 0; f < frondCount; f++) {
+    const tier = f < 4 ? 0 : f < 9 ? 1 : 2;
+    const yaw = (f / frondCount) * Math.PI * 2 + Math.sin(f * 2.1 + variant) * 0.24 + tier * 0.31;
+    const length = tier === 0 ? 3.15 : tier === 1 ? 4.1 : 4.55;
+    const droop = tier === 0 ? 0.32 : tier === 1 ? 0.88 : 1.42;
+    const lift = tier === 0 ? 1.55 : tier === 1 ? 1.05 : 0.62;
+    const start = crownTip.clone().add(new THREE.Vector3(0, -0.12, 0));
+    const mid = start.clone().add(new THREE.Vector3(Math.cos(yaw) * length * 0.48, lift - droop * 0.22, Math.sin(yaw) * length * 0.48));
+    const end = start.clone().add(new THREE.Vector3(Math.cos(yaw) * length, lift - droop, Math.sin(yaw) * length));
+    const rachis = new THREE.CatmullRomCurve3([start, mid, end]);
+    parts.push(new THREE.TubeGeometry(rachis, 18, 0.035 - tier * 0.004, 5, false));
+    // Individual paired leaflets follow the rachis; alternating length and angle avoid a flat fan/card silhouette.
+    for (let j = 0; j < 22; j++) {
+      const t = 0.12 + j * 0.036;
+      const anchor = rachis.getPointAt(t);
+      const tangent = rachis.getTangentAt(t).normalize();
+      const lateral = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw));
+      const taper = Math.sin(Math.PI * t) * 0.82 + 0.18;
+      for (const side of [-1, 1]) {
+        const leafLength = (0.58 + (j % 4) * 0.075) * taper;
+        const leafEnd = anchor.clone().addScaledVector(lateral, side * leafLength);
+        leafEnd.addScaledVector(tangent, 0.12 + (j % 3) * 0.035);
+        leafEnd.y -= 0.12 + t * 0.28;
+        const leaf = buildCurvedBlade(
+          0.045 + (j % 3) * 0.006,
+          leafLength,
+          0.12 + (j % 4) * 0.018,
+          side * 0.08,
+          0.012,
+          new THREE.Color(0x285c2e),
+          new THREE.Color(j % 3 === 0 ? 0x83ad58 : 0x4f853d),
+          4,
+        );
+        leaf.rotateX(Math.PI * 0.5 + side * 0.12);
+        leaf.rotateY(yaw + side * 0.08);
+        leaf.translate(anchor.x, anchor.y, anchor.z);
+        parts.push(leaf);
+      }
     }
-    geo.rotateY(angle);
-    geo.translate(crownTip.x, crownTip.y - 0.12, crownTip.z);
-    geo.computeVertexNormals();
-    parts.push(geo);
   }
-  return mergeSimple(parts, true, false);
+  return mergeSimple(parts, true, true);
 }
 
 export function buildPalmCoconutCluster(crownTip: THREE.Vector3): THREE.BufferGeometry {
@@ -692,6 +706,123 @@ export function buildDetailedCanopyTreeGeometry(kind: 'rainTree' | 'koroi' | 'ar
     }
   }
   return { trunkGeo: mergeSimple(trunkParts), leafGeo: mergeSimple(leafParts, false, true) };
+}
+
+/**
+ * Fully branched banyan with buttress roots, aerial roots and individually modelled leaves.
+ * The canopy is intentionally not a low-poly cluster of a few ico-spheres.
+ */
+export function buildDetailedBanyanGeometry(): { trunkGeo: THREE.BufferGeometry; leafGeo: THREE.BufferGeometry } {
+  const wood: THREE.BufferGeometry[] = [];
+  const foliage: THREE.BufferGeometry[] = [];
+  const trunk = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.12, 2.1, -0.05),
+    new THREE.Vector3(-0.08, 4.8, 0.04), new THREE.Vector3(0.04, 7.0, 0),
+  ]);
+  wood.push(new THREE.TubeGeometry(trunk, 32, 0.72, 12, false));
+  for (let root = 0; root < 9; root++) {
+    const a = root * Math.PI * 2 / 9 + 0.17;
+    const base = new THREE.Vector3(Math.cos(a) * 2.25, 0.08, Math.sin(a) * 2.25);
+    const mid = new THREE.Vector3(Math.cos(a) * 0.72, 1.25, Math.sin(a) * 0.72);
+    const top = new THREE.Vector3(Math.cos(a) * 0.22, 3.1 + (root % 3) * 0.3, Math.sin(a) * 0.22);
+    wood.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([base, mid, top]), 14, 0.12, 7, false));
+  }
+  for (let b = 0; b < 12; b++) {
+    const yaw = b / 12 * Math.PI * 2 + (b % 3) * 0.19;
+    const level = 0.48 + (b % 4) * 0.105;
+    const base = trunk.getPointAt(level);
+    const reach = 3.1 + (b % 4) * 0.42;
+    const tip = base.clone().add(new THREE.Vector3(Math.cos(yaw) * reach, 0.8 + (b % 3) * 0.18, Math.sin(yaw) * reach));
+    const mid = base.clone().lerp(tip, 0.56); mid.y += 0.2;
+    const branch = new THREE.CatmullRomCurve3([base, mid, tip]);
+    wood.push(new THREE.TubeGeometry(branch, 12, 0.105, 6, false));
+    // Banyan aerial roots hang from mature horizontal branches.
+    for (let r = 0; r < 4; r++) {
+      const p = branch.getPointAt(0.38 + r * 0.13);
+      const rootTip = p.clone().add(new THREE.Vector3(Math.cos(yaw) * 0.12, -1.5 - (r % 2) * 0.55, Math.sin(yaw) * 0.12));
+      wood.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p, p.clone().lerp(rootTip, 0.55), rootTip]), 8, 0.025, 4, false));
+    }
+    for (let j = 0; j < 18; j++) {
+      const t = 0.12 + j * 0.044;
+      const anchor = branch.getPointAt(t);
+      const side = j % 2 === 0 ? -1 : 1;
+      const lateral = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw));
+      anchor.addScaledVector(lateral, side * (0.16 + (j % 3) * 0.04));
+      anchor.y += Math.sin(j * 1.7 + b) * 0.11;
+      const leaf = buildCurvedBlade(0.095 + (j % 3) * 0.012, 0.48 + (j % 4) * 0.055, 0.12, side * 0.08, 0.028,
+        new THREE.Color(0x244e27), new THREE.Color(j % 4 === 0 ? 0x8aaa54 : 0x56813b), 5);
+      leaf.rotateX(1.05 + side * 0.12); leaf.rotateY(yaw + side * 0.48); leaf.rotateZ(side * 0.13);
+      leaf.translate(anchor.x, anchor.y, anchor.z); foliage.push(leaf);
+    }
+  }
+  return { trunkGeo: mergeSimple(wood), leafGeo: mergeSimple(foliage, false, true) };
+}
+
+/** Natural bamboo clump with individually segmented culms, raised nodes and compound leafy branches. */
+export function buildDetailedBambooGeometry(): { culmGeo: THREE.BufferGeometry; leafGeo: THREE.BufferGeometry } {
+  const culms: THREE.BufferGeometry[] = [];
+  const foliage: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.399963;
+    const radius = Math.sqrt((i + 0.5) / 26) * 0.92;
+    const h = 6.2 + ((i * 17) % 11) * 0.34;
+    const lean = Math.sin(i * 1.71) * 0.13;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius),
+      new THREE.Vector3(Math.cos(a) * radius + lean * 0.35, h * 0.38, Math.sin(a) * radius),
+      new THREE.Vector3(Math.cos(a) * radius + lean, h, Math.sin(a) * radius),
+    ]);
+    culms.push(new THREE.TubeGeometry(curve, 22, 0.055 + (i % 3) * 0.008, 7, false));
+    for (let n = 1; n <= 6; n++) {
+      const p = curve.getPointAt(n / 7);
+      const tangent = curve.getTangentAt(n / 7);
+      const ring = new THREE.TorusGeometry(0.064 + (i % 3) * 0.006, 0.014, 5, 10);
+      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent);
+      ring.translate(p.x, p.y, p.z); culms.push(ring);
+    }
+    for (let branch = 0; branch < 3; branch++) {
+      const p = curve.getPointAt(0.7 + branch * 0.07);
+      const yaw = a + (branch - 1) * 0.72;
+      const tip = p.clone().add(new THREE.Vector3(Math.cos(yaw) * 0.72, 0.42 + branch * 0.08, Math.sin(yaw) * 0.72));
+      foliage.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p, p.clone().lerp(tip, 0.5), tip]), 6, 0.018, 4, false));
+      for (let leafIndex = 0; leafIndex < 5; leafIndex++) {
+        const t = 0.18 + leafIndex * 0.16;
+        const anchor = p.clone().lerp(tip, t);
+        const side = leafIndex % 2 === 0 ? -1 : 1;
+        const leaf = buildCurvedBlade(0.045, 0.48 + (leafIndex % 3) * 0.1, 0.15, side * 0.1, 0.012,
+          new THREE.Color(0x315a2d), new THREE.Color(0x88a84c), 4);
+        leaf.rotateX(1.0 + side * 0.12); leaf.rotateY(yaw + side * 0.5);
+        leaf.translate(anchor.x, anchor.y, anchor.z); foliage.push(leaf);
+      }
+    }
+  }
+  return { culmGeo: mergeSimple(culms), leafGeo: mergeSimple(foliage, false, true) };
+}
+
+/** Pandanus/keya with a woody stem, exposed prop roots and long individually curved strap leaves. */
+export function buildDetailedKeyaGeometry(): { trunkGeo: THREE.BufferGeometry; leafGeo: THREE.BufferGeometry } {
+  const wood: THREE.BufferGeometry[] = [];
+  const leaves: THREE.BufferGeometry[] = [];
+  const trunk = new THREE.CylinderGeometry(0.14, 0.22, 1.35, 9);
+  trunk.translate(0, 0.68, 0); wood.push(trunk);
+  for (let r = 0; r < 7; r++) {
+    const a = r * Math.PI * 2 / 7;
+    const root = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(Math.cos(a) * 0.72, 0.02, Math.sin(a) * 0.72),
+      new THREE.Vector3(Math.cos(a) * 0.38, 0.42, Math.sin(a) * 0.38),
+      new THREE.Vector3(0, 0.9, 0),
+    ]);
+    wood.push(new THREE.TubeGeometry(root, 8, 0.035, 5, false));
+  }
+  for (let i = 0; i < 18; i++) {
+    const yaw = i * Math.PI * 2 / 18 + (i % 3) * 0.08;
+    const length = 1.75 + (i % 5) * 0.2;
+    const leaf = buildCurvedBlade(0.105 + (i % 3) * 0.012, length, 0.52 + (i % 4) * 0.08, 0.12, 0.025,
+      new THREE.Color(0x315d2b), new THREE.Color(i % 4 === 0 ? 0x9cb85b : 0x648e3d), 7);
+    leaf.rotateX(0.16 + (i % 4) * 0.12); leaf.rotateY(yaw); leaf.translate(0, 0.92, 0);
+    leaves.push(leaf);
+  }
+  return { trunkGeo: mergeSimple(wood), leafGeo: mergeSimple(leaves, false, true) };
 }
 
 /**
