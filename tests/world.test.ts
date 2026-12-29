@@ -4,7 +4,7 @@ import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
-import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
+import { IslandWorld, OFFSHORE_ISLET, OFFSHORE_ROAD_BRIDGE_DEF, SMALL_OFFSHORE_ISLET, EXPANDED_ISLAND_RADIUS, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildNaturalPalmDeadFronds, buildNaturalPalmTrunk, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 
@@ -23,9 +23,9 @@ test('island generation is deterministic for the same seed', () => {
 test('island has surrounding ocean, dry beach spawn, hills, and rocky high ground', () => {
   const world = new IslandWorld('coxs-land');
   // Outer ocean is submerged.
-  assert.equal(world.isWater(400, 0), true);
-  assert.equal(world.isWater(0, -400), true);
-  assert.ok(world.heightAt(400, 0) < SEA_LEVEL);
+  assert.equal(world.isWater(600, 0), true);
+  assert.equal(world.isWater(0, -650), true);
+  assert.ok(world.heightAt(600, 0) < SEA_LEVEL);
 
   // Spawn is dry, on gentle terrain, and clear of obstacles.
   assert.equal(world.isWater(world.spawnPoint.x, world.spawnPoint.z), false);
@@ -65,7 +65,7 @@ test('player spawns safely on island beach and floats at ocean surface when swim
   assert.equal(player.position.y, world.spawnPoint.y);
 
   // Place player into deep ocean inside world bounds and confirm they float near sea level.
-  player.position.x = 460;
+  player.position.x = 600;
   player.position.z = 0;
   player.position.y = 0;
   for (let i = 0; i < 60; i++) game.tick(STEP);
@@ -126,7 +126,7 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
 
   const game = new Game(new MemoryStore(), noopReport);
   const playerSystem = new PlayerSystem(game, world, [], {
-    position: { x: 220, y: 0, z: 180 },
+    position: { x: 0, y: 0, z: 520 },
     worldBound: world.oceanBound,
   });
   game.add(world);
@@ -139,7 +139,7 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
   game.commands.send({ type: 'move', player: player.id, x: dx / len, z: dz / len, run: false });
   let sawSwim = false;
   let reachedIsletOnFoot = false;
-  for (let i = 0; i < 60 * 35; i++) {
+  for (let i = 0; i < 60 * 60; i++) {
     game.tick(STEP);
     const dist = Math.hypot(player.position.x - OFFSHORE_ISLET.x, player.position.z - OFFSHORE_ISLET.z);
     if (player.moveState === 'swim') sawSwim = true;
@@ -158,12 +158,23 @@ test('two offshore islands are generated within the playable ocean boundary', ()
   const world = new IslandWorld('coxs-land');
   const { x: bigX, z: bigZ, radius: bigR } = OFFSHORE_ISLET;
   const { x: smallX, z: smallZ, radius: smallR } = SMALL_OFFSHORE_ISLET;
-  assert.ok(bigR >= 85 && bigR <= 95, 'large island should occupy about 5–7% of main-island area');
+  assert.equal(EXPANDED_ISLAND_RADIUS, 500, 'main island radius should be 500 m');
+  assert.equal(bigR, 150, 'large offshore island radius should be 150 m');
+  assert.equal(smallR, 25, 'small offshore island radius should be 25 m');
   assert.ok(smallR < bigR * 0.3, 'secondary islet should remain distinctly smaller');
   assert.ok(world.oceanBound > Math.hypot(bigX, bigZ) + bigR);
   assert.ok(world.oceanBound > Math.hypot(smallX, smallZ) + smallR);
   assert.equal(world.isWater(bigX, bigZ), false);
   assert.equal(world.isWater(smallX, smallZ), false);
+
+  const bridge = OFFSHORE_ROAD_BRIDGE_DEF;
+  assert.equal(bridge.clearSeaGap, 90, 'offshore bridge should span an approximately 90 m sea gap');
+  assert.equal(world.isOnOffshoreRoadBridge(bridge.centerX, bridge.centerZ), true);
+  assert.equal(world.isWater(bridge.centerX, bridge.centerZ), false);
+  assert.equal(world.surfaceAt(bridge.centerX, bridge.centerZ), 'road');
+  assert.ok(Math.abs(world.heightAt(bridge.centerX, bridge.centerZ) - bridge.deckY) < 0.01);
+  assert.ok(world.structures.collisionBoxes.some((box) => box.id === 'offshore-road-bridge-rail-east'));
+  assert.ok(world.structures.collisionBoxes.some((box) => box.id === 'offshore-road-bridge-rail-west'));
 });
 
 test('terrain relief is deterministic and exposes distinct elevation bands across inland ground', () => {
