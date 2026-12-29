@@ -496,9 +496,8 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
     const row = Math.floor(i / 5);
     const rock = new THREE.Mesh(
       track(new THREE.IcosahedronGeometry(0.92 + (i % 4) * 0.24, 2)),
-      springRockMat.clone(),
+      springRockMats[i % springRockMats.length],
     );
-    (rock.material as THREE.MeshStandardMaterial).color.setHex(springRockColors[i % springRockColors.length]);
     const z = source.z - 5.2 + lane * 2.6 + (row % 2) * 0.35;
     const x = source.x + (row - 1) * 1.15 + Math.sin(i * 1.7) * 0.28;
     rock.position.set(x, topY - 0.48 + (row === 1 ? 0.52 : 0) + (lane % 2) * 0.12, z);
