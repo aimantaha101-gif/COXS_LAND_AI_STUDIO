@@ -282,6 +282,10 @@ export function createTerrainWetSandMaterial(
              float lowGround = 1.0 - smoothstep(3.0, 13.0, vTerrainWorldPos.y);
              float mudMask = smoothstep(0.42, 0.76, groundNoise + lowGround * 0.12) * lowGround;
              float puddleMask = smoothstep(0.68, 0.86, slNoise(vTerrainWorldPos.xz * 0.105 + vec2(8.2, 3.4))) * lowGround;
+             float puddleRipple = 0.5 + 0.5 * sin(
+               (vTerrainWorldPos.x * 0.78 + vTerrainWorldPos.z * 0.42) * 5.2
+               + uWeatherTime * 2.8 + groundNoise * 4.0
+             );
              float groundWet = clamp(rainWet * 0.72 + soilSat * 0.62, 0.0, 1.0);
              vec3 dampEarth = vec3(0.43, 0.34, 0.24);
              vec3 wetMud = vec3(0.27, 0.22, 0.16);
@@ -291,6 +295,7 @@ export function createTerrainWetSandMaterial(
              // high-frequency sparkle that makes the ground look like plastic.
              float glint = 0.997 + 0.003 * sin(vTerrainWorldPos.x * 0.43 + vTerrainWorldPos.z * 0.37 + uWeatherTime * (0.45 + uWeatherWind * 0.2));
              diffuseColor.rgb *= mix(1.0, glint, puddleMask * groundWet * 0.28);
+             diffuseColor.rgb *= 1.0 - puddleRipple * puddleMask * groundWet * 0.012;
            }
          }`,
       )
@@ -311,11 +316,13 @@ export function createTerrainWetSandMaterial(
              float n = slNoise(vTerrainWorldPos.xz * 0.19);
              float lowGround = 1.0 - smoothstep(3.0, 13.0, vTerrainWorldPos.y);
              float puddle = smoothstep(0.68, 0.86, slNoise(vTerrainWorldPos.xz * 0.105 + vec2(8.2, 3.4))) * lowGround;
+             float ripple = 0.5 + 0.5 * sin((vTerrainWorldPos.x * 0.78 + vTerrainWorldPos.z * 0.42) * 5.2 + uWeatherTime * 2.8 + n * 4.0);
              float mud = smoothstep(0.42, 0.76, n + lowGround * 0.12) * lowGround;
              float wet = clamp(rainWet * 0.72 + soilSat * 0.62, 0.0, 1.0);
              roughnessFactor = mix(roughnessFactor, mix(0.68, 0.54, mud), wet * mud * 0.72);
              // Puddles stay reflective, but retain a visibly rough water surface.
              roughnessFactor = mix(roughnessFactor, mix(0.46, 0.34, puddle), wet * puddle * 0.68);
+             roughnessFactor = clamp(roughnessFactor + (ripple - 0.5) * puddle * wet * 0.028, 0.28, 1.0);
            }
          }`,
       );
