@@ -268,6 +268,13 @@ test('large offshore island is about seven percent of main-island footprint and 
     assert.equal(world.isWater(x, z), false, 'bridge deck must override ocean water');
     assert.ok(world.heightAt(x, z) >= deckY, 'player height must resolve to bridge deck');
   }
+  for (const along of [-length * 0.5 - 6, length * 0.5 + 6]) {
+    const x = centerX + cos * along;
+    const z = centerZ + sin * along;
+    assert.equal(world.isOnOffshoreBridge(x, z), true, 'shore approaches must connect to the deck');
+    assert.equal(world.isWater(x, z), false, 'approach ramps must not be treated as ocean');
+    assert.ok(Number.isFinite(world.heightAt(x, z)), 'approach height must remain finite');
+  }
   const besideX = centerX - sin * (OFFSHORE_BRIDGE_DEF.width * 0.7);
   const besideZ = centerZ + cos * (OFFSHORE_BRIDGE_DEF.width * 0.7);
   assert.equal(world.isOnOffshoreBridge(besideX, besideZ), false, 'water beside the bridge must remain water');
