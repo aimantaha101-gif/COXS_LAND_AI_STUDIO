@@ -58,6 +58,8 @@ export function createHumanoidRig(opts: {
   const canvas = material(0x59634b, 0.9);
   const webbing = material(0x252e28, 0.88);
   const highlight = material(0x879078, 0.82);
+  const foldShade = material(0x3d4939, 0.94);
+  const stitchThread = material(0xb2ad91, 0.88);
 
   // Small deterministic tileable micro-surface maps add restrained skin grain and woven cloth variation.
   // These are procedural detail maps, not a substitute for authored 2K/4K scanned PBR textures.
@@ -125,6 +127,74 @@ export function createHumanoidRig(opts: {
   };
   const line = (p: THREE.Object3D, a: [number, number, number], b: [number, number, number], radius: number, mat: THREE.Material) =>
     tube(p, [new THREE.Vector3(...a), new THREE.Vector3(...b)], radius, mat, 6);
+
+  // A shallow parametric cloth ribbon creates real raised/valley folds in the mesh,
+  // rather than drawing wrinkle-like lines on top of a smooth sleeve or trouser.
+  const clothFold = (
+    parent: THREE.Object3D,
+    points: THREE.Vector3[],
+    width: number,
+    depth: number,
+    material: THREE.Material,
+    widthAxis = new THREE.Vector3(1, 0, 0),
+    normalAxis = new THREE.Vector3(0, 0, -1),
+    phase = 0,
+  ): THREE.Mesh => {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const along = Math.max(18, points.length * 10);
+    const across = 10;
+    const vertices: number[] = [];
+    const indices: number[] = [];
+    for (let i = 0; i <= along; i++) {
+      const t = i / along;
+      const center = curve.getPoint(t);
+      for (let j = 0; j <= across; j++) {
+        const u = j / across;
+        const envelope = Math.sin(Math.PI * u);
+        const wave = Math.sin(u * Math.PI * 5 + t * 5.5 + phase);
+        const ridge = depth * envelope * wave;
+        const lateral = (u - 0.5) * width;
+        const v = center.clone()
+          .addScaledVector(widthAxis, lateral)
+          .addScaledVector(normalAxis, ridge);
+        vertices.push(v.x, v.y, v.z);
+        if (i < along && j < across) {
+          const a = i * (across + 1) + j;
+          const b = a + across + 1;
+          indices.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+    }
+    const geometry = own(new THREE.BufferGeometry());
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const foldMesh = mesh(parent, geometry, material, [0, 0, 0]);
+    foldMesh.name = 'raisedClothFold';
+    return foldMesh;
+  };
+
+  // Individual short thread segments follow a curved seam. They remain actual
+  // geometry and catch light at close range, unlike a single continuous stripe.
+  const stitchLine = (
+    parent: THREE.Object3D,
+    points: THREE.Vector3[],
+    material: THREE.Material,
+    spacing = 0.014,
+    dashLength = 0.005,
+  ): void => {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const divisions = Math.max(2, Math.ceil(curve.getLength() / spacing));
+    const up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < divisions; i++) {
+      const t = (i + 0.5) / divisions;
+      const point = curve.getPoint(t);
+      const tangent = curve.getTangent(t).normalize();
+      const stitch = mesh(parent, new THREE.BoxGeometry(0.0018, dashLength, 0.0015), material, point);
+      stitch.quaternion.setFromUnitVectors(up, tangent);
+      stitch.name = 'individualThreadStitch';
+    }
+  };
 
   // Anatomical tapered torso: broad rib cage, narrower waist and natural shoulder transition.
   // Lathe profiles avoid the rectangular, block-like silhouette of a toy/avatar body.
@@ -209,6 +279,17 @@ export function createHumanoidRig(opts: {
     box(defaultBackpack, [0.32, 0.38, 0.15], vest, [0, 1.22, 0.19]);
     box(defaultBackpack, [0.24, 0.08, 0.17], boot, [0, 1.05, 0.2]);
     for (const side of [-1, 1]) capsule(defaultBackpack, 0.025, 0.23, boot, [side * 0.12, 1.34, 0.24]);
+    // Sewn perimeter and panel seams on the canvas backpack.
+    stitchLine(defaultBackpack, [
+      new THREE.Vector3(-0.145, 1.39, 0.115),
+      new THREE.Vector3(-0.16, 1.22, 0.115),
+      new THREE.Vector3(-0.14, 1.045, 0.115),
+    ], stitchThread, 0.016, 0.005);
+    stitchLine(defaultBackpack, [
+      new THREE.Vector3(0.145, 1.39, 0.115),
+      new THREE.Vector3(0.16, 1.22, 0.115),
+      new THREE.Vector3(0.14, 1.045, 0.115),
+    ], stitchThread, 0.016, 0.005);
   }
 
   // Independent head/neck pivot allows a readable hit flinch without rotating the whole body.
@@ -423,6 +504,20 @@ export function createHumanoidRig(opts: {
     // Rounded thigh volume with a shaped outer quadriceps/hamstring silhouette.
     capsule(hip, 0.083, 0.29, suit, [0, -0.19, 0]);
     sphere(hip, 0.071, suit, [side * 0.022, -0.205, -0.012], 0.92, 1.42, 0.9);
+    // Broad, low-amplitude cloth folds deform the trouser surface around the thigh.
+    for (let fold = 0; fold < 3; fold++) {
+      const y = -0.105 - fold * 0.075;
+      clothFold(hip, [
+        new THREE.Vector3(-0.018, y + 0.035, -0.055),
+        new THREE.Vector3(0, y, -0.064),
+        new THREE.Vector3(0.018, y - 0.035, -0.055),
+      ], 0.105, 0.0048, foldShade, new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), fold * 1.2 + side);
+    }
+    stitchLine(hip, [
+      new THREE.Vector3(-0.064, -0.12, -0.045),
+      new THREE.Vector3(0, -0.145, -0.067),
+      new THREE.Vector3(0.064, -0.12, -0.045),
+    ], stitchThread, 0.013, 0.0045);
     // Fabric tension folds around the upper thigh and hip seam.
     line(hip, [-0.052, -0.11, -0.061], [-0.032, -0.16, -0.066], 0.002, highlight);
     line(hip, [0.052, -0.11, -0.061], [0.032, -0.16, -0.066], 0.002, highlight);
@@ -432,6 +527,22 @@ export function createHumanoidRig(opts: {
     sphere(knee, 0.067, suit, [0, -0.005, 0]);
     // Contoured low-profile knee pad, not a square block.
     sphere(knee, 0.055, vest, [0, -0.018, -0.046], 1.08, 0.78, 0.38);
+    // Compression folds above and below the knee pad, where trousers bunch naturally.
+    clothFold(knee, [
+      new THREE.Vector3(-0.052, 0.035, -0.035),
+      new THREE.Vector3(0, 0.018, -0.062),
+      new THREE.Vector3(0.052, 0.035, -0.035),
+    ], 0.105, 0.0045, foldShade, new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), side * 0.6);
+    clothFold(knee, [
+      new THREE.Vector3(-0.048, -0.075, -0.034),
+      new THREE.Vector3(0, -0.06, -0.058),
+      new THREE.Vector3(0.048, -0.075, -0.034),
+    ], 0.096, 0.0038, foldShade, new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), 1.4 + side);
+    stitchLine(knee, [
+      new THREE.Vector3(-0.052, -0.018, -0.056),
+      new THREE.Vector3(0, -0.029, -0.067),
+      new THREE.Vector3(0.052, -0.018, -0.056),
+    ], stitchThread, 0.012, 0.004);
     // Natural calf taper and shin volume.
     capsule(knee, 0.061, 0.30, suit, [0, -0.19, 0.012]);
     sphere(knee, 0.047, suit, [side * 0.006, -0.205, 0.016], 0.94, 1.34, 0.94);
@@ -490,6 +601,20 @@ export function createHumanoidRig(opts: {
     capsule(shoulder, 0.059, 0.20, suit, [0, -0.145, 0]);
     line(shoulder, [-0.039, -0.075, -0.045], [-0.034, -0.205, -0.047], 0.002, highlight);
     line(shoulder, [0.039, -0.075, -0.045], [0.034, -0.205, -0.047], 0.002, highlight);
+    // Three-dimensional sleeve compression folds radiate from the elbow and cuff.
+    for (let fold = 0; fold < 3; fold++) {
+      const y = -0.075 - fold * 0.047;
+      clothFold(shoulder, [
+        new THREE.Vector3(-0.006, y + 0.026, -0.048),
+        new THREE.Vector3(0.004, y, -0.054),
+        new THREE.Vector3(0.012, y - 0.027, -0.049),
+      ], 0.078, 0.0042, foldShade, new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), fold * 1.7);
+    }
+    stitchLine(shoulder, [
+      new THREE.Vector3(-0.047, -0.235, -0.045),
+      new THREE.Vector3(0, -0.242, -0.055),
+      new THREE.Vector3(0.047, -0.235, -0.045),
+    ], stitchThread, 0.012, 0.0045);
     // Reinforced sleeve cuff and forearm guard.
     capsule(shoulder, 0.064, 0.045, canvas, [0, -0.245, -0.006]);
     const elbow = new THREE.Group();
@@ -500,6 +625,17 @@ export function createHumanoidRig(opts: {
     sphere(elbow, 0.043, suit, [side * 0.006, -0.13, -0.012], 0.96, 1.55, 0.96);
     line(elbow, [-0.025, -0.045, -0.047], [-0.018, -0.19, -0.047], 0.0025, highlight);
     line(elbow, [0.025, -0.045, -0.047], [0.018, -0.19, -0.047], 0.0025, highlight);
+    // Soft fabric creases on the forearm bend, with a separate raised mesh surface.
+    clothFold(elbow, [
+      new THREE.Vector3(-0.012, -0.035, -0.044),
+      new THREE.Vector3(0, -0.105, -0.052),
+      new THREE.Vector3(0.012, -0.17, -0.043),
+    ], 0.066, 0.0035, foldShade, new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), side * 0.8);
+    stitchLine(elbow, [
+      new THREE.Vector3(-0.032, -0.205, -0.04),
+      new THREE.Vector3(0, -0.212, -0.05),
+      new THREE.Vector3(0.032, -0.205, -0.04),
+    ], stitchThread, 0.011, 0.004);
     const wrist = new THREE.Group();
     wrist.position.set(0, -0.255, -0.012);
     elbow.add(wrist);
