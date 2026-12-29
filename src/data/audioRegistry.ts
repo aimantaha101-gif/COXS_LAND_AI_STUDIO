@@ -1,6 +1,6 @@
 // Centralized runtime audio event registry mapped to expected public/audio/ folders.
-// Every entry is honestly marked 'missing' until the real audio files from
-// Part 1.zip .. Part 4.zip are extracted and verified.
+// Every entry is honestly marked 'missing' until a real WAV is placed in public/audio/ and verified.
+// Some planned clips come from the original Part_1..Part_4 archives; the new combat/medical pack is generated separately.
 // Pure TypeScript only: no Three.js, React, or DOM.
 import type { SoundBus } from '../core/contracts.ts';
 
