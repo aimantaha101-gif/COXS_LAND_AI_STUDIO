@@ -43,11 +43,12 @@ Scope: owner-requested items 1–22 only (world scale, mountain layout, temples,
 
 ## Validation evidence and limitations
 
-- GitHub Actions run `52476173026` checked commit `6f9c4dfa525fd7a34c348dd5f96e5faad9f4fd78`.
-- Type-check **passed** on that checked commit.
-- Unit tests on that checked commit reported 158 passing and 2 failing. Both failures were stale coordinate assumptions caused by the island expansion: the old deep-sea fishing test point was now inland, and the old swim-test start was too far from the relocated islet.
-- The two test coordinates were corrected in later commits. The latest branch head has not yet produced a new CI run, so the corrected full test suite is **not yet verified**.
-- Production build has not been verified on the latest branch head.
+- GitHub Actions run `52477468636` checked commit `43bd364468352118f9c8b841d450ab5860aaa0d5` and completed with **success**.
+- Dependency installation passed.
+- Type-check passed.
+- Unit tests: **162 passed, 0 failed**.
+- Production build passed; Vite reported a successful production build.
+- An earlier run (`52476173026`) exposed two legacy test coordinates that still assumed the old 380m island and old offshore-islet position. Both coordinates were corrected; the later 162/162 test run confirms those regressions are resolved.
 - No Google AI Studio live Preview inspection, aerial/close/mid/far camera review, or Android target-device test has been performed.
 - Temple collision/navigation proxies have not yet been added.
 - The waterfall runout now follows a deterministic carved channel routed around the mountain flank (rather than cutting across the upper plateau) and has a matching surface-water ribbon. The lower pool is anchored to sampled basin terrain. Visual continuity, bank shape and possible intersections still require Preview inspection.
