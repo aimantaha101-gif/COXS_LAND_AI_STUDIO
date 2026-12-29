@@ -305,3 +305,8 @@ Code changes: variable 21-blade grass tufts; 18 instanced meadow flowers near th
 Tests added/updated for island area ratio, bridge traversal/approaches and small-temple flower geometry. Full details: `docs/GRASS_RAIN_OFFSHORE_CORRECTIONS_PHASE_1.md`.
 
 Not yet verified: Google AI Studio Preview appearance, actual rain streak quality, full puddle/ripple visuals, bridge physical collision/traversal in Preview, Android FPS/memory/thermal/draw calls. Check CI for this branch's latest commit before treating code checks as passed. Preserve GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md.
+
+
+### CI checkpoint — grass/rain/offshore correction (2026-12-29)
+- CI run `52484175489` on code commit `1c619c7e32826b3465bb4c50acd3e34e7e6de83b` passed: Type-check, 166/166 unit tests and production build.
+- Subsequent changes include instanced offshore bridge deck boards and animated micro-ripple modulation in the procedural puddle shader. A fresh CI run for the latest head is pending; the earlier pass does not certify those later changes.
