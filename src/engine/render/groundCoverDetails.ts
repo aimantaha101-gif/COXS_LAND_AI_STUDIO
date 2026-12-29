@@ -97,6 +97,7 @@ export function createGroundCoverDetails(world: IslandWorld, track: Track): THRE
     const items = litterPositions.filter((p) => p.variant === variant);
     if (!items.length) continue;
     const mesh = track(new THREE.InstancedMesh(leafGeos[variant], leafMats[variant], items.length));
+    mesh.name = `forest-floor-leaf-litter-variant-${variant}`;
     const dummy = new THREE.Object3D();
     for (let i = 0; i < items.length; i++) {
       const p = items[i];
@@ -116,6 +117,7 @@ export function createGroundCoverDetails(world: IslandWorld, track: Track): THRE
   const twigMat = track(new THREE.MeshStandardMaterial({ color: 0x59402b, roughness: 0.99 }));
   const twigCount = 240;
   const twigs = track(new THREE.InstancedMesh(twigGeo, twigMat, twigCount));
+  twigs.name = 'forest-floor-fallen-twigs';
   const dummy = new THREE.Object3D();
   let twigIndex = 0;
   for (let i = 0; i < twigCount * 4 && twigIndex < twigCount; i++) {
@@ -139,6 +141,7 @@ export function createGroundCoverDetails(world: IslandWorld, track: Track): THRE
   const mossMat = track(new THREE.MeshStandardMaterial({ color: 0x49633b, roughness: 1 }));
   const mossCount = 180;
   const moss = track(new THREE.InstancedMesh(mossGeo, mossMat, mossCount));
+  moss.name = 'forest-floor-moss-cushions';
   let mossIndex = 0;
   for (let i = 0; i < mossCount * 5 && mossIndex < mossCount; i++) {
     const x = (rand() * 2 - 1) * world.radius * 0.86;
@@ -167,6 +170,7 @@ export function createGroundCoverDetails(world: IslandWorld, track: Track): THRE
     const geo = makeFlowerGeometry(track, variant);
     const mat = track(new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.82, side: THREE.DoubleSide }));
     const flowers = track(new THREE.InstancedMesh(geo, mat, spec.count));
+    flowers.name = `small-temple-native-flower-meadow-${variant}`;
     let index = 0;
     for (let i = 0; i < spec.count * 5 && index < spec.count; i++) {
       const angle = rand() * Math.PI * 2;
