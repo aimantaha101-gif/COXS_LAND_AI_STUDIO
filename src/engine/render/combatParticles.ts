@@ -4,6 +4,8 @@ import { getBulletImpactProfile } from '../../systems/combat/impactVfxProfiles.t
 import { getBloodVfxProfile } from '../../systems/combat/bloodVfxProfiles.ts';
 import type { CombatHitEvent, CombatVfxImpactEvent } from '../../core/combatContracts.ts';
 import { BloodWoundScheduler } from '../../systems/combat/bloodWoundScheduler.ts';
+import { BloodGroundMarkLedger, type BloodMarkSurface } from '../../systems/combat/bloodGroundMarks.ts';
+import type { IslandWorld } from '../../systems/world/islandWorld.ts';
 
 type Particle = {
   active: boolean;
@@ -14,6 +16,8 @@ type Particle = {
   size: number;
   color: THREE.Color;
   gravity: number;
+  blood: boolean;
+  targetId: string | null;
 };
 
 const SURFACE_COLORS: Record<ImpactSurfaceFamily, number> = {
@@ -33,10 +37,13 @@ export class CombatParticlePool {
   private readonly dummy = new THREE.Object3D();
   private readonly particles: Particle[];
   private readonly blood = new BloodWoundScheduler();
+  private readonly groundMarks = new BloodGroundMarkLedger();
+  private readonly markMesh: THREE.InstancedMesh;
+  private markSequence = 0;
   private cursor = 0;
   private disposed = false;
 
-  constructor(private readonly scene: THREE.Scene, capacity = 240) {
+  constructor(private readonly scene: THREE.Scene, private readonly world: IslandWorld, capacity = 240) {
     const geometry = new THREE.SphereGeometry(0.035, 5, 4);
     const material = new THREE.MeshBasicMaterial({
       color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false,
@@ -53,6 +60,8 @@ export class CombatParticlePool {
       size: 0,
       color: new THREE.Color(0xffffff),
       gravity: 0,
+      blood: false,
+      targetId: null,
     }));
     for (let i = 0; i < capacity; i++) {
       this.dummy.position.set(0, -10000, 0);
@@ -62,6 +71,22 @@ export class CombatParticlePool {
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     scene.add(this.mesh);
+    this.markMesh = new THREE.InstancedMesh(
+      new THREE.CircleGeometry(1, 12),
+      new THREE.MeshBasicMaterial({ color: 0x7b101a, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide }),
+      96,
+    );
+    this.markMesh.frustumCulled = false;
+    this.markMesh.count = 96;
+    for (let i = 0; i < 96; i++) {
+      this.dummy.position.set(0, -10000, 0);
+      this.dummy.rotation.set(-Math.PI / 2, 0, 0);
+      this.dummy.scale.setScalar(0);
+      this.dummy.updateMatrix();
+      this.markMesh.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.markMesh.instanceMatrix.needsUpdate = true;
+    scene.add(this.markMesh);
   }
 
   spawnImpact(event: CombatVfxImpactEvent): void {
@@ -92,6 +117,8 @@ export class CombatParticlePool {
       profile.dropletScale * 0.72,
       5.2,
       profile.sprayConeRadians,
+      true,
+      event.targetId,
     );
   }
 
@@ -107,6 +134,8 @@ export class CombatParticlePool {
         0x8e111c,
         0.026 * drip.scale,
         5.2,
+        true,
+        drip.targetId,
       );
     }
 
@@ -125,11 +154,30 @@ export class CombatParticlePool {
           p.velocity.y -= p.gravity * dt;
           p.velocity.multiplyScalar(Math.max(0, 1 - dt * 1.25));
           p.position.addScaledVector(p.velocity, dt);
-          const fade = 1 - p.age / p.lifetime;
-          this.dummy.position.copy(p.position);
-          this.dummy.scale.setScalar(p.size * Math.max(0.08, fade));
-          p.color.multiplyScalar(0.999);
-          this.mesh.setColorAt(i, p.color);
+          if (p.blood) {
+            const groundY = this.world.terrainHeightAt(p.position.x, p.position.z);
+            if (p.position.y <= groundY + 0.025) {
+              const surface = this.toBloodSurface(this.world.surfaceAt(p.position.x, p.position.z));
+              this.groundMarks.add({
+                id: `blood-mark-${this.markSequence++}`,
+                targetId: p.targetId ?? 'unknown-target',
+                position: { x: p.position.x, y: groundY + 0.012, z: p.position.z },
+                surface,
+                scale: p.size * 2.8,
+                createdAtSeconds: simTime,
+              });
+              p.active = false;
+              this.dummy.position.set(0, -10000, 0);
+              this.dummy.scale.setScalar(0);
+            }
+          }
+          if (p.active) {
+            const fade = 1 - p.age / p.lifetime;
+            this.dummy.position.copy(p.position);
+            this.dummy.scale.setScalar(p.size * Math.max(0.08, fade));
+            p.color.multiplyScalar(0.999);
+            this.mesh.setColorAt(i, p.color);
+          }
         }
       }
       this.dummy.updateMatrix();
@@ -137,6 +185,24 @@ export class CombatParticlePool {
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    const marks = this.groundMarks.visibleAt(simTime);
+    for (let i = 0; i < 96; i++) {
+      const mark = marks[i];
+      if (!mark) {
+        this.dummy.position.set(0, -10000, 0);
+        this.dummy.rotation.set(-Math.PI / 2, 0, 0);
+        this.dummy.scale.setScalar(0);
+      } else {
+        this.dummy.position.set(mark.position.x, mark.position.y, mark.position.z);
+        this.dummy.rotation.set(-Math.PI / 2, 0, 0);
+        this.dummy.scale.set(mark.scale * Math.sqrt(mark.opacity));
+        this.markMesh.setColorAt(i, new THREE.Color(0x7b101a).multiplyScalar(mark.opacity));
+      }
+      this.dummy.updateMatrix();
+      this.markMesh.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.markMesh.instanceMatrix.needsUpdate = true;
+    if (this.markMesh.instanceColor) this.markMesh.instanceColor.needsUpdate = true;
   }
 
   startBloodWound(event: CombatHitEvent, targetPosition: CombatVector3, simTime: number): void {
@@ -150,6 +216,7 @@ export class CombatParticlePool {
 
   clear(): void {
     this.blood.clear();
+    this.groundMarks.clear();
     for (const p of this.particles) p.active = false;
   }
 
@@ -159,8 +226,11 @@ export class CombatParticlePool {
     this.clear();
     this.scene.remove(this.mesh);
     this.mesh.geometry.dispose();
+    this.markMesh.geometry.dispose();
     const materials = Array.isArray(this.mesh.material) ? this.mesh.material : [this.mesh.material];
     for (const material of materials) material.dispose();
+    const markMaterials = Array.isArray(this.markMesh.material) ? this.markMesh.material : [this.markMesh.material];
+    for (const material of markMaterials) material.dispose();
   }
 
   private spawnBurst(
@@ -173,6 +243,8 @@ export class CombatParticlePool {
     size: number,
     gravity: number,
     coneRadians: number,
+    blood = false,
+    targetId: string | null = null,
   ): void {
     const direction = normalized(axis);
     const tangent = new THREE.Vector3().crossVectors(direction, Math.abs(direction.y) < 0.88 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
@@ -186,11 +258,11 @@ export class CombatParticlePool {
         .addScaledVector(bitangent, Math.sin(angle) * spread)
         .normalize()
         .multiplyScalar(speed * (0.68 + ((i * 37) % 29) / 48));
-      this.spawnParticle(new THREE.Vector3(point.x, point.y, point.z), velocity, lifetime, color, size, gravity);
+      this.spawnParticle(new THREE.Vector3(point.x, point.y, point.z), velocity, lifetime, color, size, gravity, blood, targetId);
     }
   }
 
-  private spawnParticle(position: THREE.Vector3, velocity: THREE.Vector3, lifetime: number, color: number, size: number, gravity: number): void {
+  private spawnParticle(position: THREE.Vector3, velocity: THREE.Vector3, lifetime: number, color: number, size: number, gravity: number, blood = false, targetId: string | null = null): void {
     const p = this.particles[this.cursor];
     this.cursor = (this.cursor + 1) % this.particles.length;
     p.active = true;
@@ -201,5 +273,15 @@ export class CombatParticlePool {
     p.size = Math.max(0.006, size);
     p.color.setHex(color);
     p.gravity = gravity;
+    p.blood = blood;
+    p.targetId = targetId;
+  }
+
+  private toBloodSurface(surface: ReturnType<IslandWorld['surfaceAt']>): BloodMarkSurface {
+    if (surface === 'beach') return 'sand';
+    if (surface === 'rock') return 'stone';
+    if (surface === 'road' || surface === 'campPad') return 'concrete';
+    if (surface === 'river' || surface === 'deepWater' || surface === 'shallowWater') return 'water';
+    return 'soil';
   }
 }
