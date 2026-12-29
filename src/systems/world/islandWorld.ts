@@ -384,8 +384,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       riverHillSuppress;
 
     // Large Sitakunda-inspired mountain range along the north/northeast massif (integrated into real terrain!).
-    const massifDx = (x - 110) / 175;
-    const massifDz = (z + 205) / 132;
+    const massifDx = (x - 110) / 220;
+    const massifDz = (z + 205) / 155;
     const massifDist = Math.hypot(massifDx, massifDz);
     const massifEnv = 1 - smoothstep(0.18, 1.12, massifDist);
     const ridgeNoiseA = 1 - Math.abs(fbm(x * 0.0095, z * 0.0095, this.seedNum + 701, 4) * 2 - 1);
@@ -404,7 +404,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
 
     // Broad, playable upper plateau on the larger snowy mountain. The soft elliptical
     // shoulder blends into the massif instead of producing a detached flat-topped cone.
-    const largePlateauDist = Math.hypot((x - 110) / 112, (z + 205) / 84);
+    const largePlateauDist = Math.hypot((x - 110) / 180, (z + 205) / 145);
     const largePlateauBlend = 1 - smoothstep(0.72, 1.16, largePlateauDist);
     const largePlateauNoise = (fbm(x * 0.018, z * 0.018, this.seedNum + 1201, 3) - 0.5) * 1.25;
     const largePlateauHeight = 56.0 + largePlateauNoise;
