@@ -29,8 +29,9 @@ function memoryStorage(): KeyValueStorageLike {
 test('default camera settings match current baseline and 14 audio categories exist', () => {
   const d = createDefaultSettings();
   assert.deepEqual(d.camera, DEFAULT_CAMERA_SETTINGS);
-  assert.equal(d.camera.followDistance, 10.6);
-  assert.equal(d.camera.heightOffset, 1.65);
+  assert.equal(d.camera.followDistance, 7.6);
+  assert.equal(d.camera.heightOffset, 1.9);
+  assert.equal(d.character.visualScale, 1.2);
   assert.equal(d.camera.verticalAngle, 0.48);
   assert.equal(AUDIO_CATEGORIES.length, 14);
 });
@@ -62,7 +63,7 @@ test('sanitizeGameSettings clamps extreme values and rejects invalid ids safely'
   assert.equal(clean.audio.musicEnabled, false);
   assert.equal(clean.character.suitId, 'jungle');
   assert.equal(clean.character.visorId, 'obsidian');
-  assert.equal(clean.character.visualScale, 1.06);
+  assert.equal(clean.character.visualScale, 1.35);
 });
 
 test('resolveControlOverlap nudges dragged button away from overlapping controls', () => {
