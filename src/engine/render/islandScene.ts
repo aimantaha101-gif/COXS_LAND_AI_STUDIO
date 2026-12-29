@@ -15,6 +15,7 @@ import type { LightingSnapshot } from '../../systems/match/matchClock.ts';
 import {
   ARMY_CAMP_POI,
   BRIDGE_DEF,
+  OFFSHORE_BRIDGE_DEF,
   RIVER_LEVEL,
   SEA_LEVEL,
   riverCenterX,
@@ -542,6 +543,60 @@ function buildRiverRibbon(
     }),
   );
   return { mesh: new THREE.Mesh(geo, mat), texture, mat };
+}
+
+function buildOffshoreBridgeGroup(track: <T extends { dispose: () => void }>(item: T) => T): THREE.Group {
+  const group = new THREE.Group();
+  group.position.set(OFFSHORE_BRIDGE_DEF.centerX, 0, OFFSHORE_BRIDGE_DEF.centerZ);
+  group.rotation.y = -Math.atan2(OFFSHORE_BRIDGE_DEF.sin, OFFSHORE_BRIDGE_DEF.cos);
+
+  const deckMat = track(new THREE.MeshStandardMaterial({ color: 0x756047, roughness: 0.88 }));
+  const plankMat = track(new THREE.MeshStandardMaterial({ color: 0x8a7050, roughness: 0.9 }));
+  const railMat = track(new THREE.MeshStandardMaterial({ color: 0x4e4638, roughness: 0.84 }));
+  const pierMat = track(new THREE.MeshStandardMaterial({ color: 0x77766e, roughness: 0.93 }));
+
+  const deck = new THREE.Mesh(
+    track(new THREE.BoxGeometry(OFFSHORE_BRIDGE_DEF.length, 0.5, OFFSHORE_BRIDGE_DEF.width)),
+    deckMat,
+  );
+  deck.position.set(0, OFFSHORE_BRIDGE_DEF.deckY - 0.25, 0);
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  group.add(deck);
+
+  // Individually readable transverse deck boards, kept in one shared geometry/material batch.
+  const plankGeo = track(new THREE.BoxGeometry(0.34, 0.07, OFFSHORE_BRIDGE_DEF.width - 0.42));
+  for (let x = -OFFSHORE_BRIDGE_DEF.length * 0.5 + 0.3; x < OFFSHORE_BRIDGE_DEF.length * 0.5; x += 0.62) {
+    const plank = new THREE.Mesh(plankGeo, plankMat);
+    plank.position.set(x, OFFSHORE_BRIDGE_DEF.deckY + 0.035, 0);
+    group.add(plank);
+  }
+
+  const railGeo = track(new THREE.BoxGeometry(OFFSHORE_BRIDGE_DEF.length, 0.16, 0.2));
+  const postGeo = track(new THREE.BoxGeometry(0.22, 0.94, 0.22));
+  for (const side of [-1, 1]) {
+    const z = side * (OFFSHORE_BRIDGE_DEF.width * 0.5 - 0.16);
+    const top = new THREE.Mesh(railGeo, railMat);
+    top.position.set(0, OFFSHORE_BRIDGE_DEF.deckY + 0.86, z);
+    group.add(top);
+    const lower = new THREE.Mesh(railGeo, railMat);
+    lower.position.set(0, OFFSHORE_BRIDGE_DEF.deckY + 0.38, z);
+    group.add(lower);
+    for (let x = -OFFSHORE_BRIDGE_DEF.length * 0.5 + 1.0; x <= OFFSHORE_BRIDGE_DEF.length * 0.5; x += 3.0) {
+      const post = new THREE.Mesh(postGeo, railMat);
+      post.position.set(x, OFFSHORE_BRIDGE_DEF.deckY + 0.45, z);
+      group.add(post);
+    }
+  }
+
+  const pierGeo = track(new THREE.CylinderGeometry(0.62, 0.82, 4.2, 10));
+  for (const x of [-15.5, 0, 15.5]) {
+    const pier = new THREE.Mesh(pierGeo, pierMat);
+    pier.position.set(x, OFFSHORE_BRIDGE_DEF.deckY - 2.25, 0);
+    pier.castShadow = true;
+    group.add(pier);
+  }
+  return group;
 }
 
 function buildBridgeGroup(track: <T extends { dispose: () => void }>(item: T) => T): THREE.Group {
@@ -1515,6 +1570,7 @@ export function createIslandScene(
   const river = buildRiverRibbon(track);
   group.add(river.mesh);
   group.add(buildBridgeGroup(track));
+  group.add(buildOffshoreBridgeGroup(track));
 
   // Army Camp open gate perimeter + buildings + Saint Martin jetty.
   const armyPerimeter = buildArmyPerimeter(world, track);
