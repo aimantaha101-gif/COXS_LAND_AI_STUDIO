@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { QualityProfile } from '../../core/config.ts';
-import type { PlayerState } from '../../core/contracts.ts';
+import type { PlayerStance, PlayerState } from '../../core/contracts.ts';
 import type { AssetLoader } from '../assetStore.ts';
 import type { LightingSnapshot } from '../../systems/match/matchClock.ts';
 import {
@@ -143,6 +143,10 @@ export function createRenderer(
   let weaponAttachment: EquipmentAttachment | null = null;
   let weaponActionSeconds = 0;
   let playerAiming = false;
+  let renderedStance: PlayerStance = 'stand';
+  let stanceTransitionFrom: PlayerStance = 'stand';
+  let stanceTransitionTo: PlayerStance = 'stand';
+  let stanceTransitionElapsed = 1;
   const worldWeaponVisuals = new Map<string, THREE.Group>();
   const worldLootBoxVisuals = new Map<string, THREE.Group>();
 
@@ -364,6 +368,22 @@ export function createRenderer(
       } else {
         playerRig.setStride(simTime, speedNorm, playerAiming || playerMuzzleFlash);
         playerRig.setActionPose(weaponActionSeconds > 0 ? 'reload' : playerAiming || playerMuzzleFlash ? 'aim' : 'none', weaponActionSeconds > 0 ? 1 - weaponActionSeconds / 0.62 : 1);
+        const nextStance = player.stance ?? 'stand';
+        if (nextStance !== renderedStance) {
+          stanceTransitionFrom = renderedStance;
+          stanceTransitionTo = nextStance;
+          renderedStance = nextStance;
+          stanceTransitionElapsed = 0;
+        }
+        stanceTransitionElapsed = Math.min(0.58, stanceTransitionElapsed + dt);
+        const stanceProgress = THREE.MathUtils.clamp(stanceTransitionElapsed / (stanceTransitionTo === 'prone' ? 0.58 : 0.38), 0, 1);
+        if (stanceTransitionTo === 'stand') {
+          if (stanceTransitionFrom === 'prone') playerRig.setStance('getUp', stanceProgress);
+          else if (stanceTransitionFrom === 'crouch') playerRig.setStance('crouch', 1 - stanceProgress);
+          else playerRig.setStance('stand', 1);
+        } else {
+          playerRig.setStance(stanceTransitionTo, stanceProgress);
+        }
         if (playerHitReaction) {
           playerHitReactionElapsed += dt;
           if (playerHitReactionElapsed >= playerHitReaction.durationSeconds) {
