@@ -625,44 +625,68 @@ function buildSaintMartinLinkGroup(track: <T extends { dispose: () => void }>(it
 
   const railGeo = track(new THREE.BoxGeometry(length, 0.2, 0.28));
   const railPostGeo = track(new THREE.BoxGeometry(0.28, 1.15, 0.28));
+  const railPosts: Array<{ x: number; z: number }> = [];
   for (const side of [-1, 1]) {
     const edgeZ = centerZ + side * (width * 0.5 - 0.22);
     const rail = new THREE.Mesh(railGeo, edgeMat);
     rail.position.set(centerX, deckY + 1.0, edgeZ);
     group.add(rail);
     for (let x = ISLAND_LINK_BRIDGE.startX + 4; x < ISLAND_LINK_BRIDGE.endX - 3; x += 8) {
-      const post = new THREE.Mesh(railPostGeo, edgeMat);
-      post.position.set(x, deckY + 0.48, edgeZ);
-      group.add(post);
+      railPosts.push({ x, z: edgeZ });
     }
   }
+  const railPostMesh = new THREE.InstancedMesh(railPostGeo, edgeMat, railPosts.length);
+  railPosts.forEach((post, index) => {
+    const transform = new THREE.Object3D();
+    transform.position.set(post.x, deckY + 0.48, post.z);
+    transform.updateMatrix();
+    railPostMesh.setMatrixAt(index, transform.matrix);
+  });
+  railPostMesh.castShadow = true;
+  railPostMesh.receiveShadow = true;
+  group.add(railPostMesh);
 
-  // Repeated deep-water piers carry the span; spacing is deterministic and leaves boat channels between.
+  // Repeated deep-water piers are instanced to keep the long bridge mobile-friendly.
   const pierGeo = track(new THREE.CylinderGeometry(1.05, 1.35, deckY + 4.0, 10));
+  const pierXs: number[] = [];
   for (let x = ISLAND_LINK_BRIDGE.startX + 24; x < ISLAND_LINK_BRIDGE.endX - 12; x += ISLAND_LINK_BRIDGE.pierSpacing) {
-    for (const side of [-1, 1]) {
-      const pier = new THREE.Mesh(pierGeo, pierMat);
-      pier.position.set(x, (deckY - 4.0) * 0.5, centerZ + side * 3.4);
-      pier.castShadow = true;
-      pier.receiveShadow = true;
-      group.add(pier);
-    }
+    pierXs.push(x);
   }
+  const piers = new THREE.InstancedMesh(pierGeo, pierMat, pierXs.length * 2);
+  pierXs.forEach((x, index) => {
+    for (const side of [-1, 1]) {
+      const transform = new THREE.Object3D();
+      transform.position.set(x, (deckY - 4.0) * 0.5, centerZ + side * 3.4);
+      transform.updateMatrix();
+      piers.setMatrixAt(index * 2 + (side === 1 ? 1 : 0), transform.matrix);
+    }
+  });
+  piers.castShadow = true;
+  piers.receiveShadow = true;
+  group.add(piers);
 
   // Warm low-profile bridge lights: geometry only, avoiding dozens of expensive dynamic light sources.
   const poleGeo = track(new THREE.CylinderGeometry(0.09, 0.13, 4.2, 6));
   const lampGeo = track(new THREE.BoxGeometry(0.7, 0.16, 0.28));
+  const lampPositions: Array<{ x: number; z: number }> = [];
   for (let x = ISLAND_LINK_BRIDGE.startX + 30; x < ISLAND_LINK_BRIDGE.endX - 20; x += 60) {
-    for (const side of [-1, 1]) {
-      const z = centerZ + side * (width * 0.5 - 0.9);
-      const pole = new THREE.Mesh(poleGeo, edgeMat);
-      pole.position.set(x, deckY + 2.1, z);
-      group.add(pole);
-      const lamp = new THREE.Mesh(lampGeo, lampMat);
-      lamp.position.set(x, deckY + 4.2, z);
-      group.add(lamp);
-    }
+    for (const side of [-1, 1]) lampPositions.push({ x, z: centerZ + side * (width * 0.5 - 0.9) });
   }
+  const poles = new THREE.InstancedMesh(poleGeo, edgeMat, lampPositions.length);
+  const lamps = new THREE.InstancedMesh(lampGeo, lampMat, lampPositions.length);
+  lampPositions.forEach((position, index) => {
+    const poleTransform = new THREE.Object3D();
+    poleTransform.position.set(position.x, deckY + 2.1, position.z);
+    poleTransform.updateMatrix();
+    poles.setMatrixAt(index, poleTransform.matrix);
+    const lampTransform = new THREE.Object3D();
+    lampTransform.position.set(position.x, deckY + 4.2, position.z);
+    lampTransform.updateMatrix();
+    lamps.setMatrixAt(index, lampTransform.matrix);
+  });
+  poles.castShadow = true;
+  lamps.castShadow = true;
+  group.add(poles, lamps);
 
   // Small anchored fishing boats and speedboats frame the bridge without blocking its navigation channel.
   const boatHullGeo = track(new THREE.CapsuleGeometry(0.72, 3.0, 3, 8));
