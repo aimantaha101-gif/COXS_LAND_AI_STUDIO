@@ -26,8 +26,8 @@ function addMesh(
 
 /**
  * Transparent syringe silhouette with visible coloured fluid, plunger,
- * finger wings, grip ribs and a blunt protective needle cap.
- * Local +Y is the long axis. No exposed sharp needle is modelled.
+ * finger wings, grip ribs, a small metal needle and protective hub.
+ * Local +Y is the long axis. The needle is a visual prop, not functional.
  */
 export function createSyringeInjectionVisual(): THREE.Group {
   const root = new THREE.Group();
@@ -49,6 +49,7 @@ export function createSyringeInjectionVisual(): THREE.Group {
   const rubber = mat(0x273532, 0.86);
   const scaleInk = mat(0x34413e, 0.78);
   const capMat = mat(0xe8e2d4, 0.62);
+  const needleMat = mat(0xaeb9b7, 0.24, 0.82);
   const plungerMat = mat(0xb7c5c0, 0.32, 0.28);
 
   // Main transparent barrel and inner medicine column.
@@ -76,9 +77,10 @@ export function createSyringeInjectionVisual(): THREE.Group {
     addMesh(root, new THREE.TorusGeometry(0.031, 0.0025, 5, 20), barrelRim, [0, -0.07 + i * 0.026, 0]);
   }
 
-  // Blunt protective cap at the outlet — safe closed silhouette.
-  addMesh(root, new THREE.CylinderGeometry(0.018, 0.013, 0.055, 12), capMat, [0, -0.158, 0]);
-  addMesh(root, new THREE.SphereGeometry(0.014, 12, 8), capMat, [0, -0.187, 0]);
+  // Narrow metal needle and molded hub complete the recognizable syringe silhouette.
+  addMesh(root, new THREE.CylinderGeometry(0.012, 0.012, 0.035, 12), capMat, [0, -0.158, 0]);
+  addMesh(root, new THREE.CylinderGeometry(0.0022, 0.0022, 0.052, 8), needleMat, [0, -0.201, 0]);
+  addMesh(root, new THREE.SphereGeometry(0.0022, 8, 6), needleMat, [0, -0.228, 0]);
 
   root.userData.assetRole = 'medical-healing-syringe-visual';
   return root;
