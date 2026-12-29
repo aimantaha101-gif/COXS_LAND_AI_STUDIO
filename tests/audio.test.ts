@@ -80,7 +80,7 @@ test('AudioManager.computePan returns left/center/right relative to listener yaw
   assert.ok(Math.abs(AudioManager.computePan(0, 10, 0, 0, Math.PI / 2) - -1) < 1e-6);
 });
 
-test('LOCAL_AUDIO_ASSETS maps all 72 expected WAVs with relative ./audio/ paths and honest status', () => {
+test('LOCAL_AUDIO_ASSETS maps all 72 expected WAVs and marks only inventory-verified imports present', () => {
   assert.equal(LOCAL_AUDIO_ASSETS.length, 72);
   const seenIds = new Set<string>();
   for (const asset of LOCAL_AUDIO_ASSETS) {
@@ -89,14 +89,23 @@ test('LOCAL_AUDIO_ASSETS maps all 72 expected WAVs with relative ./audio/ paths 
     assert.ok(asset.localPath.startsWith('./audio/'), `expected relative ./audio/ path, got ${asset.localPath}`);
     assert.ok(!/^https?:\/\//i.test(asset.localPath), `external URL not allowed: ${asset.localPath}`);
     assert.ok(asset.filename.endsWith('.wav'));
-    assert.equal(asset.status, 'awaiting_file');
+    if (asset.status === 'present') assert.match(asset.localPath, /^\.\/audio\/imported\/part-[1-4]\//);
+    else assert.equal(asset.status, 'awaiting_file');
     const reg = getAudioRegistryEntry(asset.eventKey);
     assert.ok(reg, `missing registry entry for ${asset.eventKey}`);
     assert.equal(asset.loop, reg.loop, `loop mismatch on ${asset.filename} -> ${asset.eventKey}`);
   }
   assert.ok(getEssentialAudioAssets().length > 0);
-  assert.equal(toAssetManifestEntries().length, 0);
+  const present = LOCAL_AUDIO_ASSETS.filter((asset) => asset.status === 'present');
+  assert.equal(present.length, 9);
+  assert.equal(toAssetManifestEntries().length, 18);
   assert.equal(getPresentAudioUrl('walking_normal_01'), undefined);
+  assert.equal(getPresentAudioUrl('combat.rifleFire'), './audio/imported/part-1/Combat/rifle_single_shot_01.wav');
+  assert.equal(getPresentAudioUrl('explosion.default'), './audio/imported/part-2/Explosions/outdoor_explosion_01.wav');
+  assert.equal(getPresentAudioUrl('vehicle.jeep'), './audio/imported/part-1/Vehicles/jeep_engine_01.wav');
+  assert.equal(getPresentAudioUrl('vehicle.car'), './audio/imported/part-2/Vehicles/private_car_engine_01.wav');
+  assert.equal(getPresentAudioUrl('vehicle.truck'), './audio/imported/part-2/Vehicles/heavy_truck_engine_01.wav');
+  assert.equal(getPresentAudioUrl('vehicle.motorcycle'), './audio/imported/part-3/Vehicles/motorcycle_engine_01.wav');
 });
 
 test('MISSING_AUDIO_FILES tracks all 9 missing recordings with no substitution allowed', () => {

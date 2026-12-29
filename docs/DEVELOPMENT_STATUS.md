@@ -294,3 +294,30 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Exact seeded count from the successful earlier test run: 1,063 tree placements/clumps (95 palms, 87 Casuarina, 733 broadleaf, 20 banyan, 84 bamboo clumps, 44 keya). Species split within broadleaf is expected to be 147 Mango, 147 Jackfruit, 147 Rain Tree, 146 Koroi and 146 Arjun; confirm final test output after current CI.
 - Bamboo's 84 clumps contain 9 designed culms each (756 culms at full placement count); report clumps and culms separately.
 - Final CI passed on commit `76d54e4aff082ed856dba39d21b949fa4a232c63`: dependency installation, type-check, all 165 unit tests and production build succeeded. Visual preview and Android performance checks remain unverified.
+
+
+## Grass, rain and offshore island correction — Phase 1 (2026-12-29)
+
+Branch: `feature/grass-rain-offshore-corrections-2026-12-29` (based on the tree-detailing correction branch; isolated from Main).
+
+Code changes: variable 21-blade grass tufts; 18 instanced meadow flowers near the small temple; lower-gloss wet-ground and wet-rock shader response; irregular transient rain impact rings and short-lived splash droplets; offshore island radius 138m (~7.05% of the 520m main-island footprint); retained 22m small islet; oriented offshore bridge deck with boards, rails, piers, approach-aware world height and water queries.
+
+Tests added/updated for island area ratio, bridge traversal/approaches and small-temple flower geometry. Full details: `docs/GRASS_RAIN_OFFSHORE_CORRECTIONS_PHASE_1.md`.
+
+Not yet verified: Google AI Studio Preview appearance, actual rain streak quality, full puddle/ripple visuals, bridge physical collision/traversal in Preview, Android FPS/memory/thermal/draw calls. Check CI for this branch's latest commit before treating code checks as passed. Preserve GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md.
+
+
+### CI checkpoint — grass/rain/offshore correction (2026-12-29)
+- CI run `52484175489` on code commit `1c619c7e32826b3465bb4c50acd3e34e7e6de83b` passed: Type-check, 166/166 unit tests and production build.
+- Subsequent changes include instanced offshore bridge deck boards and animated micro-ripple modulation in the procedural puddle shader. A fresh CI run for the latest head is pending; the earlier pass does not certify those later changes.
+
+
+## Audio, performance and verification audit — checklist 75–92 (2026-12-29)
+
+- Added `docs/AUDIO_PERFORMANCE_VERIFICATION_AUDIT_75_92.md` with a source-level audit and honest implementation/verification boundaries.
+- Imported audio inventory contains 37 WAVs, including combat/explosion and vehicle engine recordings, but the active canonical asset map still marks its 72 planned entries `awaiting_file`; imported WAVs are not automatically routed into the current AudioManager URL resolver.
+- AudioManager supports distance attenuation and stereo panning, not HRTF/binaural. No HRTF/binaural claim is made. Vehicle engine loop calls are not present in the audited `src/app.ts` runtime path. Mono and wired/USB-C/Bluetooth/phone-speaker output tests remain pending.
+- Deterministic micro-detail placement, instancing-oriented helpers and performance-tier policy exist, but complete LOD/distance/frustum/chunk consumer audit and low-end Android measurements remain pending.
+- Latest CI run `52484375511` on head `d66a1519668098a429b9427ade5f21a28f621a82` passed dependency installation, Type-check, Unit tests and Production build.
+- Google AI Studio Preview and Android target-device checks have not been performed. Do not infer visual quality, physical audio output or device performance from CI.
+- Preserve GLOBAL ULTRA-DETAIL STANDARD in `AGENTS.md`; keep this branch isolated and do not merge to Main without owner approval.

@@ -192,15 +192,16 @@ export function createGroundSpeciesGeometries(): Record<VegetationForm, THREE.Bu
   const fernRoot = new THREE.Color(0x21441b);
   const fernTip = new THREE.Color(0x5f943c);
 
-  // 1. tuft — asymmetric coastal/roadside grass tuft (15 narrow curved blades)
+  // 1. tuft — dense asymmetric grass tuft with individually readable curved blades.
+  // Blade count, height, width, lean and azimuth vary so the silhouette is never a flat carpet.
   const tuftParts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 15; i++) {
-    const h = 0.55 + ((i * 29) % 10) * 0.06;
-    const w = 0.038 + (i % 3) * 0.011;
-    const bend = 0.16 + ((i * 17) % 7) * 0.048;
-    const b = buildCurvedBlade(w, h, bend, ((i % 2 === 0 ? 1 : -1) * 0.28), 0.012, darkRoot, warmTip, 4);
-    const a = (i / 15) * Math.PI * 2 + (i % 3) * 0.19;
-    const r = (i % 4) * 0.048;
+  for (let i = 0; i < 21; i++) {
+    const h = 0.38 + ((i * 37) % 13) * 0.061;
+    const w = 0.029 + (i % 4) * 0.009;
+    const bend = 0.13 + ((i * 19) % 9) * 0.041;
+    const b = buildCurvedBlade(w, h, bend, ((i % 2 === 0 ? 1 : -1) * (0.18 + (i % 5) * 0.075)), 0.012, darkRoot, warmTip, 5);
+    const a = (i / 21) * Math.PI * 2 + (i % 4) * 0.13;
+    const r = (i % 5) * 0.039;
     b.rotateX(0.08 + (i % 3) * 0.11);
     b.rotateY(a);
     b.translate(Math.cos(a) * r, 0, Math.sin(a) * r);

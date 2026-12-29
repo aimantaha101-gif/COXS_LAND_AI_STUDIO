@@ -39,6 +39,61 @@ function addBox(
   return mesh;
 }
 
+function addSmallTempleMeadowFlowers(parent: THREE.Group, track: Track): void {
+  const flowerCount = 18;
+  const petalsPerFlower = 5;
+  const stemGeo = track(new THREE.CylinderGeometry(0.012, 0.018, 0.19, 5));
+  const petalGeo = track(new THREE.SphereGeometry(0.064, 7, 5));
+  const centerGeo = track(new THREE.SphereGeometry(0.036, 7, 5));
+  const stemMat = makeStandard(track, 0x426b35, 0.94);
+  const petalMat = makeStandard(track, 0xffffff, 0.88);
+  const petalPalette = [0xe9d9a7, 0xe8a9a0, 0xf0e7d0];
+  const centerMat = makeStandard(track, 0xd5a83e, 0.78);
+  const stems = new THREE.InstancedMesh(stemGeo, stemMat, flowerCount);
+  const petals = new THREE.InstancedMesh(petalGeo, petalMat, flowerCount * petalsPerFlower);
+  const centers = new THREE.InstancedMesh(centerGeo, centerMat, flowerCount);
+  const dummy = new THREE.Object3D();
+  let petalIndex = 0;
+
+  for (let i = 0; i < flowerCount; i++) {
+    const angle = i * 2.399963 + 0.31;
+    const radius = 5.4 + ((i * 17) % 9) * 0.36;
+    const x = Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius * 0.78;
+    const height = 0.16 + (i % 4) * 0.035;
+    dummy.position.set(x, height * 0.5, z);
+    dummy.rotation.set(0, angle * 0.17, 0);
+    dummy.scale.set(1, height / 0.19, 1);
+    dummy.updateMatrix();
+    stems.setMatrixAt(i, dummy.matrix);
+
+    for (let p = 0; p < petalsPerFlower; p++) {
+      const a = (p / petalsPerFlower) * Math.PI * 2 + angle * 0.23;
+      dummy.position.set(x + Math.cos(a) * 0.075, height + 0.012, z + Math.sin(a) * 0.075);
+      dummy.rotation.set(0.12, -a, 0.18 * Math.sin(a));
+      dummy.scale.set(1.0, 0.48, 0.72);
+      dummy.updateMatrix();
+      petals.setMatrixAt(petalIndex, dummy.matrix);
+      petals.setColorAt(petalIndex, new THREE.Color(petalPalette[i % petalPalette.length]));
+      petalIndex++;
+    }
+    dummy.position.set(x, height + 0.02, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    centers.setMatrixAt(i, dummy.matrix);
+  }
+
+  stems.instanceMatrix.needsUpdate = true;
+  centers.instanceMatrix.needsUpdate = true;
+  petals.instanceMatrix.needsUpdate = true;
+  if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
+  const patch = new THREE.Group();
+  patch.name = 'small-temple-meadow-flower-cluster';
+  patch.add(stems, petals, centers);
+  parent.add(patch);
+}
+
 function addTemple(
   root: THREE.Group,
   track: Track,
@@ -406,6 +461,7 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
   );
   smallTemple.rotation.y = MOUNTAIN_LANDMARK_LAYOUT.smallTemple.yaw;
   smallTemple.name = 'small-green-mountain-temple';
+  addSmallTempleMeadowFlowers(smallTemple, track);
   group.add(smallTemple);
 
   // Two separate falling sheets and two receiving pools. The water is anchored to sampled cliff heights.

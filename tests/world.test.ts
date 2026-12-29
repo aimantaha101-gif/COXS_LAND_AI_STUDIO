@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { test } from 'node:test';
 import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
-import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
+import { IslandWorld, OFFSHORE_ISLET, OFFSHORE_BRIDGE_DEF, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 import { createMountainLandmarks, getWaterfallCascadeProfile, MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
@@ -82,6 +83,13 @@ test('procedural temples have slab-aligned veranda supports and waterfall has ex
     const smallTemple = landmarks.group.getObjectByName('small-green-mountain-temple');
     assert.ok(largeTemple, 'large snowy-side temple must be present');
     assert.ok(smallTemple, 'small green-side temple must be present');
+    const flowerPatch = smallTemple.getObjectByName('small-temple-meadow-flower-cluster');
+    assert.ok(flowerPatch, 'small temple meadow must contain a dedicated flower cluster');
+    let flowerStemCount = 0;
+    flowerPatch.traverse((object) => {
+      if (object instanceof THREE.InstancedMesh && object.count === 18) flowerStemCount++;
+    });
+    assert.ok(flowerStemCount >= 2, 'flower cluster should use instanced, individually scaled plant geometry');
 
     for (const temple of [largeTemple, smallTemple]) {
       const slab = temple.getObjectByName('temple-floor-slab') as unknown as {
@@ -218,8 +226,15 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
   );
 
   const game = new Game(new MemoryStore(), noopReport);
+  const outwardX = OFFSHORE_ISLET.x / Math.hypot(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z);
+  const outwardZ = OFFSHORE_ISLET.z / Math.hypot(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z);
+  const startDistance = OFFSHORE_ISLET.radius + 45;
   const playerSystem = new PlayerSystem(game, world, [], {
-    position: { x: 540, y: 0, z: 340 },
+    position: {
+      x: OFFSHORE_ISLET.x + outwardX * startDistance,
+      y: 0,
+      z: OFFSHORE_ISLET.z + outwardZ * startDistance,
+    },
     worldBound: world.oceanBound,
   });
   game.add(world);
@@ -247,11 +262,36 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
 
 
 
+test('large offshore island is about seven percent of main-island footprint and its bridge deck is traversable', () => {
+  const world = new IslandWorld('coxs-land');
+  const areaRatio = (OFFSHORE_ISLET.radius * OFFSHORE_ISLET.radius) / (world.radius * world.radius);
+  assert.ok(areaRatio >= 0.068 && areaRatio <= 0.072, `offshore island footprint should be about 7%, got ${areaRatio}`);
+
+  const { centerX, centerZ, length, cos, sin, deckY } = OFFSHORE_BRIDGE_DEF;
+  for (const along of [-length * 0.42, 0, length * 0.42]) {
+    const x = centerX + cos * along;
+    const z = centerZ + sin * along;
+    assert.equal(world.isOnOffshoreBridge(x, z), true, 'bridge centerline should be walkable');
+    assert.equal(world.isWater(x, z), false, 'bridge deck must override ocean water');
+    assert.ok(world.heightAt(x, z) >= deckY, 'player height must resolve to bridge deck');
+  }
+  for (const along of [-length * 0.5 - 6, length * 0.5 + 6]) {
+    const x = centerX + cos * along;
+    const z = centerZ + sin * along;
+    assert.equal(world.isOnOffshoreBridge(x, z), true, 'shore approaches must connect to the deck');
+    assert.equal(world.isWater(x, z), false, 'approach ramps must not be treated as ocean');
+    assert.ok(Number.isFinite(world.heightAt(x, z)), 'approach height must remain finite');
+  }
+  const besideX = centerX - sin * (OFFSHORE_BRIDGE_DEF.width * 0.7);
+  const besideZ = centerZ + cos * (OFFSHORE_BRIDGE_DEF.width * 0.7);
+  assert.equal(world.isOnOffshoreBridge(besideX, besideZ), false, 'water beside the bridge must remain water');
+});
+
 test('two offshore islands are generated within the playable ocean boundary', () => {
   const world = new IslandWorld('coxs-land');
   const { x: bigX, z: bigZ, radius: bigR } = OFFSHORE_ISLET;
   const { x: smallX, z: smallZ, radius: smallR } = SMALL_OFFSHORE_ISLET;
-  assert.ok(bigR >= 85 && bigR <= 95, 'large island should occupy about 5–7% of main-island area');
+  assert.ok(bigR >= 135 && bigR <= 141, 'large island should occupy about 7% of main-island area');
   assert.ok(smallR < bigR * 0.3, 'secondary islet should remain distinctly smaller');
   assert.ok(world.oceanBound > Math.hypot(bigX, bigZ) + bigR);
   assert.ok(world.oceanBound > Math.hypot(smallX, smallZ) + smallR);
