@@ -287,8 +287,10 @@ export function createTerrainWetSandMaterial(
              vec3 wetMud = vec3(0.27, 0.22, 0.16);
              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * dampEarth * 1.65, groundWet * (0.22 + mudMask * 0.34));
              diffuseColor.rgb = mix(diffuseColor.rgb, wetMud, groundWet * mudMask * 0.42);
-             float glint = 0.985 + 0.015 * sin(vTerrainWorldPos.x * 1.7 + vTerrainWorldPos.z * 2.1 + uWeatherTime * (1.1 + uWeatherWind));
-             diffuseColor.rgb *= mix(1.0, glint, puddleMask * groundWet * 0.72);
+             // Keep wet earth matte-to-satin. A tiny broad highlight is preferable to a
+             // high-frequency sparkle that makes the ground look like plastic.
+             float glint = 0.997 + 0.003 * sin(vTerrainWorldPos.x * 0.43 + vTerrainWorldPos.z * 0.37 + uWeatherTime * (0.45 + uWeatherWind * 0.2));
+             diffuseColor.rgb *= mix(1.0, glint, puddleMask * groundWet * 0.28);
            }
          }`,
       )
@@ -311,8 +313,9 @@ export function createTerrainWetSandMaterial(
              float puddle = smoothstep(0.68, 0.86, slNoise(vTerrainWorldPos.xz * 0.105 + vec2(8.2, 3.4))) * lowGround;
              float mud = smoothstep(0.42, 0.76, n + lowGround * 0.12) * lowGround;
              float wet = clamp(rainWet * 0.72 + soilSat * 0.62, 0.0, 1.0);
-             roughnessFactor = mix(roughnessFactor, mix(0.48, 0.31, mud), wet * mud * 0.78);
-             roughnessFactor = mix(roughnessFactor, mix(0.24, 0.13, puddle), wet * puddle * 0.82);
+             roughnessFactor = mix(roughnessFactor, mix(0.68, 0.54, mud), wet * mud * 0.72);
+             // Puddles stay reflective, but retain a visibly rough water surface.
+             roughnessFactor = mix(roughnessFactor, mix(0.46, 0.34, puddle), wet * puddle * 0.68);
            }
          }`,
       );
@@ -391,8 +394,10 @@ export function createWetCoastalRockMaterial(
            vec3 swRockR = evalShoreSwash(vRockWorldPos.xz);
            float rockWetR = smoothstep(swRockR.y + 0.55, swRockR.x - 0.15, vRockWorldPos.y);
            float rainWetR = clamp(max(uRainWetness, uGroundSaturation * 0.7), 0.0, 1.0);
-           roughnessFactor = mix(roughnessFactor, 0.22, rockWetR);
-           roughnessFactor = mix(roughnessFactor, 0.36, rainWetR * 0.58);
+           // Wet stone darkens first; only selected wet faces become satin-smooth.
+           // Avoid a uniform mirror-like coat across every rock.
+           roughnessFactor = mix(roughnessFactor, 0.48, rockWetR * 0.72);
+           roughnessFactor = mix(roughnessFactor, 0.62, rainWetR * 0.42);
          }`,
       );
   };
