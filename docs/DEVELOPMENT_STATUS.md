@@ -300,3 +300,13 @@ Pending verification:
 - RUN now toggles sprint speed only; it does not move the player by itself. Joystick/keyboard direction controls movement, and releasing the joystick sends zero movement. Regression tests cover sprint semantics and player yaw response.
 - Latest known code/doc commit at the time of this note: `7d5a5ee54896d9ada99d99103e1f36c5c6ff6944`.
 - GitHub Actions run/status lookups for that latest commit returned no workflow runs or status checks. Typecheck, unit tests and production build are therefore unverified for this follow-up pass. No Preview or Android device verification has been performed.
+
+
+## 2026-12-29 — Whole-island realistic grass pass
+
+- Added deterministic 43% macro grass patch mask across the island grid; sampled test-grid ratio is approximately 42.52% (mask ratio only, not measured rendered blade footprint).
+- Raised ground vegetation placement target to 48,000 with a 600,000 candidate budget and stronger acceptance across eligible grassland and mountain terrain.
+- Changed terrain base colours to natural soil/humus tones so vegetation geometry, not green terrain paint, supplies the green appearance.
+- Increased GPU grass wind motion and added player-proximity blade bending so nearby grass parts away while roots remain anchored.
+- Added deterministic macro-mask and placement-count regression tests.
+- Pending: run typecheck/tests/build, inspect actual rendered coverage and foot interaction in Preview, and profile all quality presets on target mobile hardware. The requested 40–45% visible blade coverage is not yet confirmed.
