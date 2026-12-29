@@ -91,3 +91,14 @@ Keep separate counts for:
 - assets integrated into runtime and passing validation.
 
 Never count a link or source catalogue as a downloaded asset. Never count a downloaded file as integrated until the game actually loads and uses it. The cumulative provider/project source catalogue is tracked in `docs/RESOURCE_ACQUISITION_LEDGER.md`.
+
+
+## 8. Second sweep: extra sound, mocap and VFX options
+
+- [99Sounds](https://99sounds.org/) — royalty-free commercial sound packs; check the exact release licence.
+- [KinemIQ 35 CC0 animations](https://github.com/Kinemiq/free-game-animations) — GLB/FBX, 30 FPS humanoid clips; suitable for testing Three.js animation loading.
+- [KinemIQ 460 animation catalogue](https://kinemiq.app/free-game-animations/) — mixed licence: 175 CC0, 170 CC BY 4.0, 115 CC BY 3.0. Keep clip-level credits.
+- [CMU Graphics Lab Mocap Database](https://mocap.cs.cmu.edu/) — free motion data; commercial product use is stated to be allowed, but direct resale of the motion data is prohibited. Follow FAQ/recording terms.
+- [Brackeys VFX Bundle](https://getassetpack.com/asset/brackeys-vfx-bundle) — particle textures/flipbooks/sprite sheets; listing labels it CC0. Verify original creator notices and check whether its pixel style fits.
+- [ThreeJS Water](https://github.com/jeantimex/threejs-water) — water rendering research (refraction, reflection, caustics, displacement). Licence not verified; reference only, no copying until cleared.
+
