@@ -1548,6 +1548,7 @@ export function createIslandScene(
     accentColor: 0x17466c,
     windowColor: 0x17364b,
     scale: 0.82,
+    landingGearVisible: false,
   });
   civilianFlyoverAircraft.name = 'coxs-civilian-airliner-flyover';
   civilianFlyoverAircraft.position.set(-520, 168, -42);
