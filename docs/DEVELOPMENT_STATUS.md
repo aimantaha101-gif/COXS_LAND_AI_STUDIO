@@ -253,3 +253,13 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - The medical gameplay balance and tests have been edited, but no GitHub Actions run was returned for the latest push commit. Do not claim CI, typecheck, tests or build passed until run evidence is available.
 - No Google AI Studio Preview or physical Android verification has been performed for the new helmet/syringe visuals.
 - The five equipment workstreams above are not complete gameplay features yet. Preserve the existing active branch and backups; do not merge to main without explicit approval.
+
+
+## Combat and medical audio work — 2026-12-29
+- Added `docs/COMBAT_AUDIO_PRODUCTION_SPEC.md` as the detailed source of truth for weapon identity, reload Foley, casing, impact materials, Deployable Shield, bomb and medical sounds.
+- Expanded `src/data/audioRegistry.ts` to 86 event keys, including pistol/SMG/rifle/DMR/sniper/shotgun/LMG/crossbow, reload stages, casing, impact surfaces, shield, bomb and medical Foley. All entries honestly remain missing until WAVs are physically verified.
+- Added `src/data/combatAudioProfiles.ts`: mappings for all 35 firearms, class-specific reload styles, plus normal 2.0-second prefilled Syringe and 3.0-second Super Medi cue timelines. Shotgun reload styles distinguish tube-fed, detachable-magazine and break-action variants.
+- Expanded `tests/audio.test.ts` to validate all 35 firearm profile mappings and medical cue timings.
+- Updated audio runtime documentation and persistent `AGENTS.md` instructions.
+- **Audio generation blocked:** attempted a 16-clip original WAV batch through the connected fal account; all 16 requests were rejected before acceptance with `balance_exhausted` (403). No credits were consumed, no jobs were created, and no audio files were delivered. Do not retry until the account owner resolves the billing block.
+- Runtime call-site integration, real WAV generation/import, mastering, in-game audition and Android speaker/headphone testing remain incomplete. Do not mark this audio feature complete yet.
