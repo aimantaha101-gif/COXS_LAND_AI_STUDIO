@@ -792,8 +792,8 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
     reload(): void {
       const active = gameplay.getActiveWeapon();
       const def = active ? findWeapon(active.state.defId) : undefined;
-      if (def) audio.playEventSequence(getWeaponReloadTimeline(def).events);
-      gameplay.reloadActiveWeapon();
+      const reloadStarted = gameplay.reloadActiveWeapon();
+      if (reloadStarted && def) audio.playEventSequence(getWeaponReloadTimeline(def).events);
       pushHud(false);
     },
     cycleWeapon(): void {
