@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">COX'S LAND premium mobile battle royale HUD preview</title><desc id="desc">A polished tactical survival game HUD over a tropical island environment, with health, energy, network, minimap, compass, weapon, ammunition, joystick and action buttons.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8ab5c5"/><stop offset=".48" stop-color="#d5c5a0"/><stop offset="1" stop-color="#54766a"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#3b9b9c"/><stop offset="1" stop-color="#123f51"/></linearGradient>
+ <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#4f7860"/><stop offset="1" stop-color="#183b34"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#102733" stop-opacity=".92"/><stop offset="1" stop-color="#07151f" stop-opacity=".78"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#f7d58b"/><stop offset="1" stop-color="#b77b36"/></linearGradient>
+ <linearGradient id="hp" x2="1"><stop stop-color="#e34c55"/><stop offset="1" stop-color="#ff9b78"/></linearGradient>
+ <linearGradient id="ep" x2="1"><stop stop-color="#37b9d1"/><stop offset="1" stop-color="#91f0dc"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#fff4d1" stop-opacity=".85"/><stop offset="1" stop-color="#fff4d1" stop-opacity="0"/></radialGradient>
+ <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+ <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#c8e7db" stroke-opacity=".13" stroke-width="1"/></pattern>
+</defs>
+<!-- scenic island game world -->
+<rect width="1600" height="900" fill="url(#sky)"/><circle cx="1110" cy="180" r="170" fill="url(#sun)"/>
+<path d="M0 430L120 300 220 360 350 245 470 365 590 270 720 390 850 255 980 375 1100 260 1240 385 1390 270 1600 420V620H0Z" fill="#657c78"/>
+<path d="M0 475L150 355 260 420 400 315 520 430 675 330 820 450 970 325 1100 445 1270 335 1420 455 1600 355V660H0Z" fill="#405f56"/>
+<path d="M0 530Q220 430 410 505T800 500T1190 485T1600 510V900H0Z" fill="url(#sea)"/>
+<path d="M0 590Q230 520 410 565T790 555T1170 550T1600 590" fill="none" stroke="#b9d8c5" stroke-opacity=".3" stroke-width="4"/>
+<path d="M0 680Q210 590 390 630Q510 655 630 590Q760 520 900 595Q1020 665 1170 595Q1360 505 1600 625V900H0Z" fill="url(#hill)"/>
+<path d="M0 760Q260 650 440 700T800 680T1160 680T1600 710V900H0Z" fill="#1e493b"/>
+<path d="M0 830Q230 760 430 790T820 765T1200 790T1600 755V900H0Z" fill="#17372f"/>
+<!-- forest silhouettes -->
+<g fill="#15372f" opacity=".95">
+<path d="M60 760l28-95 28 95h-17v54H77v-54zM128 730l24-85 24 85h-15v50h-18v-50zM205 770l32-112 32 112h-20v60h-24v-60zM310 735l25-92 25 92h-15v55h-20v-55zM1220 750l30-108 30 108h-19v62h-22v-62zM1320 720l26-96 26 96h-16v58h-20v-58zM1430 770l34-120 34 120h-21v65h-26v-65zM1510 730l24-86 24 86h-15v54h-18v-54z"/>
+</g>
+<g fill="#2d5c43" opacity=".9"><circle cx="180" cy="700" r="43"/><circle cx="255" cy="720" r="50"/><circle cx="1370" cy="690" r="55"/><circle cx="1470" cy="710" r="46"/></g>
+<!-- vignette -->
+<rect width="1600" height="900" fill="#06121a" opacity=".16"/>
+<path d="M0 0H1600V140Q800 80 0 140Z" fill="#06141d" opacity=".24"/>
+<!-- top left brand + status -->
+<g font-family="Arial,sans-serif">
+ <text x="42" y="47" fill="#fff" font-size="25" font-weight="900" letter-spacing="4">COX'S <tspan fill="#7ce0d1">LAND</tspan></text>
+ <text x="44" y="67" fill="#c8d9d6" font-size="9" letter-spacing="3">ISLAND SURVIVAL PROTOCOL</text>
+ <rect x="40" y="88" width="292" height="104" rx="13" fill="url(#glass)" stroke="#d8eee7" stroke-opacity=".35"/>
+ <text x="59" y="115" fill="#e4f2ed" font-size="11" font-weight="700" letter-spacing="1.6">PLAYER STATUS</text>
+ <text x="59" y="143" fill="#fff" font-size="13" font-weight="800">HP</text><text x="305" y="143" text-anchor="end" fill="#fff" font-size="13" font-weight="800">100 <tspan fill="#a9c2c4" font-size="10">/ 100</tspan></text>
+ <rect x="59" y="153" width="246" height="9" rx="5" fill="#ffffff" fill-opacity=".16"/><rect x="59" y="153" width="246" height="9" rx="5" fill="url(#hp)"/>
+ <text x="59" y="181" fill="#8ce9f1" font-size="12" font-weight="800">EP</text><text x="305" y="181" text-anchor="end" fill="#d9fbff" font-size="12" font-weight="800">76 <tspan fill="#9bb7c0" font-size="10">/ 100</tspan></text>
+ <rect x="59" y="187" width="246" height="5" rx="3" fill="#ffffff" fill-opacity=".16"/><rect x="59" y="187" width="187" height="5" rx="3" fill="url(#ep)"/>
+ <rect x="40" y="204" width="292" height="42" rx="10" fill="url(#glass)" stroke="#d8eee7" stroke-opacity=".3"/>
+ <circle cx="60" cy="225" r="5" fill="#60e4ae" filter="url(#glow)"/><text x="74" y="229" fill="#cce4de" font-size="10" font-weight="700" letter-spacing="1">NETWORK</text>
+ <text x="190" y="229" fill="#fff" font-size="12" font-weight="800">42 ms</text><text x="305" y="229" text-anchor="end" fill="#68ddb3" font-size="9">STABLE</text>
+</g>
+<!-- top center match stats and compass -->
+<g font-family="Arial,sans-serif">
+ <rect x="555" y="24" width="490" height="48" rx="12" fill="url(#glass)" stroke="#d8eee7" stroke-opacity=".32"/>
+ <text x="590" y="44" fill="#a9c0c5" font-size="9" letter-spacing="1.4">MATCH TIME</text><text x="590" y="61" fill="#fff" font-size="16" font-weight="800">18:42</text>
+ <path d="M690 34V62M810 34V62M930 34V62" stroke="#d6e8e2" stroke-opacity=".25"/>
+ <text x="715" y="44" fill="#a9c0c5" font-size="9" letter-spacing="1.2">ALIVE</text><text x="715" y="61" fill="#fff" font-size="16" font-weight="800">32</text>
+ <text x="835" y="44" fill="#a9c0c5" font-size="9" letter-spacing="1.2">SQUADS</text><text x="835" y="61" fill="#fff" font-size="16" font-weight="800">08</text>
+ <text x="955" y="44" fill="#a9c0c5" font-size="9" letter-spacing="1.2">ELIMINATIONS</text><text x="955" y="61" fill="#f6d18a" font-size="16" font-weight="800">03</text>
+ <rect x="615" y="88" width="370" height="42" rx="9" fill="#071720" fill-opacity=".62" stroke="#d8eee7" stroke-opacity=".18"/>
+ <path d="M635 102v13m50-13v13m50-13v13m50-13v13m50-13v13m50-13v13m50-13v13m50-13v13m50-13v13" stroke="#dce9e3" stroke-opacity=".4"/>
+ <text x="635" y="119" fill="#d5e4df" font-size="10">W</text><text x="715" y="119" fill="#d5e4df" font-size="10">NW</text><text x="795" y="119" fill="#f5d38d" font-size="15" font-weight="900">N</text><text x="875" y="119" fill="#d5e4df" font-size="10">NE</text><text x="955" y="119" fill="#d5e4df" font-size="10">E</text>
+ <path d="M800 87l-7 10h14z" fill="#f5d38d"/>
+</g>
+<!-- minimap -->
+<g font-family="Arial,sans-serif">
+ <rect x="1345" y="30" width="215" height="215" rx="15" fill="#0b1c24" fill-opacity=".93" stroke="#d8eee7" stroke-opacity=".55" stroke-width="1.5"/>
+ <clipPath id="mapclip"><rect x="1354" y="39" width="197" height="197" rx="9"/></clipPath>
+ <g clip-path="url(#mapclip)">
+  <rect x="1354" y="39" width="197" height="197" fill="#315b48"/><path d="M1354 65Q1420 35 1470 73T1551 57V110Q1480 130 1430 110T1354 128Z" fill="#4c7657"/>
+  <path d="M1354 170Q1415 130 1450 158T1551 145V236H1354Z" fill="#285541"/>
+  <path d="M1365 40Q1400 85 1430 105T1460 160T1520 230" fill="none" stroke="#4296aa" stroke-width="15" opacity=".9"/>
+  <path d="M1354 130L1550 90M1400 40L1495 236M1360 210L1545 165" stroke="#d2c79a" stroke-width="4" opacity=".8" fill="none"/>
+  <path d="M1385 60Q1450 30 1515 72Q1550 115 1515 180Q1460 215 1400 175Q1360 120 1385 60Z" fill="none" stroke="#e5d28e" stroke-width="2" stroke-dasharray="6 5"/>
+  <circle cx="1450" cy="135" r="6" fill="#f4d68c" stroke="#fff" stroke-width="2"/><path d="M1450 121l-7 13h14z" fill="#fff"/>
+  <path d="M1510 88l8 8-8 8-8-8z" fill="#f16c63" stroke="#fff" stroke-width="1"/>
+  <rect x="1354" y="39" width="197" height="197" fill="url(#grid)"/>
+ </g>
+ <text x="1366" y="58" fill="#fff" font-size="9" font-weight="800" letter-spacing="1">TACTICAL MAP</text><text x="1538" y="58" text-anchor="end" fill="#e9d18d" font-size="9">N ↑</text>
+ <rect x="1362" y="213" width="180" height="16" rx="5" fill="#071720" fill-opacity=".85"/><text x="1452" y="224" text-anchor="middle" fill="#d7e9e3" font-size="8" letter-spacing="1">COASTAL RIDGE · SECTOR C4</text>
+</g>
+<!-- right quick status -->
+<g font-family="Arial,sans-serif"><rect x="1375" y="260" width="185" height="34" rx="8" fill="url(#glass)" stroke="#fff" stroke-opacity=".2"/><circle cx="1394" cy="277" r="5" fill="#e5c47c"/><text x="1408" y="281" fill="#e4efeb" font-size="9" font-weight="700">SAFE ZONE</text><text x="1544" y="281" text-anchor="end" fill="#f6d18a" font-size="12" font-weight="800">01:42</text></g>
+<!-- center reticle -->
+<g transform="translate(800 455)" stroke="#f5f8e9" stroke-width="2" fill="none" opacity=".9" filter="url(#shadow)"><circle r="10"/><path d="M0-25V-14M0 14V25M-25 0H-14M14 0H25"/></g>
+<g transform="translate(800 455)" stroke="#f5f8e9" stroke-width="1.5" fill="none"><circle r="10"/><path d="M0-25V-14M0 14V25M-25 0H-14M14 0H25"/><circle r="2" fill="#fff"/></g>
+<!-- left joystick -->
+<g font-family="Arial,sans-serif">
+ <circle cx="155" cy="710" r="83" fill="#071720" fill-opacity=".38" stroke="#e7f2ed" stroke-opacity=".62" stroke-width="2"/>
+ <circle cx="155" cy="710" r="66" fill="none" stroke="#e7f2ed" stroke-opacity=".17" stroke-dasharray="4 7"/>
+ <circle cx="155" cy="710" r="37" fill="#0a1d27" fill-opacity=".75" stroke="#e8f4ef" stroke-opacity=".65" stroke-width="2"/>
+ <circle cx="155" cy="710" r="27" fill="url(#gold)" stroke="#fff3d3" stroke-width="2"/><path d="M145 710h20m-10-10v20" stroke="#523b23" stroke-width="2" opacity=".65"/>
+ <text x="155" y="818" text-anchor="middle" fill="#e8f2ee" font-size="11" font-weight="800" letter-spacing="2">MOVE</text>
+ <rect x="67" y="836" width="176" height="28" rx="8" fill="#071720" fill-opacity=".75" stroke="#fff" stroke-opacity=".2"/><text x="155" y="854" text-anchor="middle" fill="#b8d0ca" font-size="9" letter-spacing="1">AUTO RUN  OFF</text>
+</g>
+<!-- right action buttons -->
+<g font-family="Arial,sans-serif" text-anchor="middle">
+ <g transform="translate(1420 650)"><circle r="46" fill="#081923" fill-opacity=".78" stroke="#f1d8a1" stroke-width="3"/><circle r="38" fill="#9f463b" fill-opacity=".9" stroke="#ffb7a0" stroke-opacity=".7"/><path d="M-17 2h34M-12 -6h24M-7 -14h14" stroke="#fff1e8" stroke-width="3" stroke-linecap="round"/><text y="65" fill="#fff" font-size="11" font-weight="900" letter-spacing="1">FIRE</text></g>
+ <g transform="translate(1302 560)"><circle r="31" fill="#0b202b" fill-opacity=".82" stroke="#dcebe5" stroke-opacity=".7" stroke-width="2"/><path d="M-12 0h24M0-12v24" stroke="#e9f5ee" stroke-width="2"/><text y="48" fill="#fff" font-size="9" font-weight="800">AIM</text></g>
+ <g transform="translate(1515 545)"><circle r="30" fill="#0b202b" fill-opacity=".82" stroke="#dcebe5" stroke-opacity=".7" stroke-width="2"/><path d="M-12-8h24v16h-24zM-7-13h14" fill="none" stroke="#e9f5ee" stroke-width="2"/><text y="47" fill="#fff" font-size="8" font-weight="800">RELOAD</text></g>
+ <g transform="translate(1290 720)"><circle r="27" fill="#0b202b" fill-opacity=".82" stroke="#dcebe5" stroke-opacity=".65" stroke-width="2"/><path d="M0-12l10 12-10 12-10-12z" fill="none" stroke="#e9f5ee" stroke-width="2"/><text y="43" fill="#fff" font-size="8" font-weight="800">JUMP</text></g>
+ <g transform="translate(1370 795)"><circle r="25" fill="#0b202b" fill-opacity=".82" stroke="#dcebe5" stroke-opacity=".65" stroke-width="2"/><path d="M-10 2q10-17 20 0M-12 8h24" fill="none" stroke="#e9f5ee" stroke-width="2"/><text y="41" fill="#fff" font-size="8" font-weight="800">CROUCH</text></g>
+ <g transform="translate(1510 790)"><circle r="25" fill="#0b202b" fill-opacity=".82" stroke="#dcebe5" stroke-opacity=".65" stroke-width="2"/><path d="M-12 5h24M-8 0l8-8 8 8" fill="none" stroke="#e9f5ee" stroke-width="2"/><text y="41" fill="#fff" font-size="8" font-weight="800">PRONE</text></g>
+ <g transform="translate(1240 800)"><circle r="23" fill="#0b202b" fill-opacity=".82" stroke="#dcebe5" stroke-opacity=".65" stroke-width="2"/><path d="M-9-9h18v18h-18z" fill="none" stroke="#e9f5ee" stroke-width="2"/><text y="39" fill="#fff" font-size="8" font-weight="800">USE</text></g>
+</g>
+<!-- weapon panel -->
+<g font-family="Arial,sans-serif">
+ <rect x="560" y="760" width="480" height="105" rx="14" fill="url(#glass)" stroke="#d8eee7" stroke-opacity=".4"/>
+ <rect x="577" y="777" width="75" height="70" rx="10" fill="#d5b77b" fill-opacity=".15" stroke="#e7d19a" stroke-opacity=".35"/>
+ <path d="M590 811h39l9-6h-18l-5-10h-7l-4 10h-14zM607 811v12h7v-12M628 811v8h6v-8" fill="none" stroke="#e8d09a" stroke-width="3" stroke-linejoin="round"/>
+ <text x="672" y="790" fill="#a9c3c4" font-size="9" font-weight="700" letter-spacing="1.8">PRIMARY WEAPON</text><text x="672" y="816" fill="#fff" font-size="19" font-weight="900" letter-spacing="1">AK-STYLE RIFLE</text><text x="672" y="837" fill="#8fd8cf" font-size="9" letter-spacing="1.4">5.56 × 45 MM  ·  AUTO</text>
+ <text x="1008" y="814" text-anchor="end" fill="#fff" font-size="29" font-weight="900">30<tspan fill="#9fb8bb" font-size="16"> / 120</tspan></text>
+ <text x="1008" y="837" text-anchor="end" fill="#f2d08c" font-size="9" letter-spacing="1.2">AMMO</text>
+ <path d="M675 850H1010" stroke="#fff" stroke-opacity=".14"/>
+ <text x="800" y="883" text-anchor="middle" fill="#d4e5df" font-size="9" letter-spacing="2">1 PRIMARY     2 SECONDARY     3 MELEE</text>
+</g>
+<!-- squad / survival micro HUD -->
+<g font-family="Arial,sans-serif">
+ <rect x="365" y="765" width="165" height="85" rx="11" fill="url(#glass)" stroke="#fff" stroke-opacity=".22"/>
+ <text x="382" y="787" fill="#b7ceca" font-size="9" font-weight="800" letter-spacing="1.3">SQUAD LINK</text>
+ <circle cx="389" cy="809" r="7" fill="#68d6a7"/><text x="405" y="813" fill="#fff" font-size="10" font-weight="700">YOU</text><text x="510" y="813" text-anchor="end" fill="#8ce4c4" font-size="9">100 HP</text>
+ <circle cx="389" cy="833" r="7" fill="#e0bd78"/><text x="405" y="837" fill="#dce9e4" font-size="10">ALLY 02</text><text x="510" y="837" text-anchor="end" fill="#dce9e4" font-size="9">84 HP</text>
+</g>
+<!-- top right quick icons and bottom accents -->
+<g font-family="Arial,sans-serif" fill="#e7f2ed">
+ <rect x="1190" y="30" width="125" height="38" rx="10" fill="url(#glass)" stroke="#fff" stroke-opacity=".25"/>
+ <circle cx="1212" cy="49" r="8" fill="none" stroke="#e7f2ed" stroke-width="1.5"/><path d="M1212 44v6l4 3" fill="none" stroke="#e7f2ed" stroke-width="1.5"/>
+ <text x="1230" y="53" font-size="9" font-weight="800" letter-spacing="1">SETTINGS</text>
+ <text x="42" y="35" opacity="0">.</text>
+</g>
+<rect x="0" y="0" width="1600" height="900" fill="none" stroke="#d7e7df" stroke-opacity=".18" stroke-width="2"/>
+</svg>
