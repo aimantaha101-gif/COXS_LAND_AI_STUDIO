@@ -9,12 +9,12 @@ import { createWeaponState, findWeapon, type WeaponDef, type WeaponInstanceState
 import { selectMatchWeaponPool } from './matchWeaponPool.ts';
 import { VehicleInteractionSystem, type VehicleVisualState } from './vehicleInteraction.ts';
 import type { AbandonedVehicleDef } from '../world/worldStructures.ts';
-import { addItem, createInventory, getItemCount, removeItem, type InventoryState } from './survivalInventory.ts';
+import { addItem, createInventory, getItemCount, removeItem, equipItem as equipInventoryItem, type InventoryState } from './survivalInventory.ts';
 import { ammoFamilyForWeaponClass, ammoItemId, reloadWeaponFromInventory } from './ammunitionSystem.ts';
 import { dropWeaponFromLoadout, pickupWorldWeapon, type WorldWeaponDrop } from './weaponLootSystem.ts';
 import { createArmorLoadout, createArmorPiece, resolveArmorDamage, type ArmorZone } from './armorSystem.ts';
 import { useSurvivalConsumable, type SurvivalStatusEffects } from './survivalConsumables.ts';
-import { equipItem as equipInventoryItem } from './survivalInventory.ts';
+
 
 export type LocalVitals = {
   health: number; // 0..100
@@ -113,7 +113,7 @@ export class GameplayManager implements GameSystem {
     );
   }
 
-  damagePlayer(amount: number, zone: ArmorZone = 'torso'): number {
+  damagePlayer(amount: number, zone: ArmorZone = 'other'): number {
     if (!Number.isFinite(amount) || amount <= 0 || this.vitals.health <= 0) return 0;
     const before = this.vitals.health;
     const resolution = resolveArmorDamage(this.armor, zone, amount);

@@ -430,7 +430,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
               g.fireCooldown = 1.65;
               g.flashTimer = 0.14;
               const healthBefore = gameplay.vitals.health;
-              const damageApplied = gameplay.damagePlayer(9);
+              const damageApplied = gameplay.damagePlayer(9, 'torso');
               audio.playEvent('combat.rifleFire', { allowSynthFallback: true });
               if (localPlayerRef && damageApplied > 0) {
                 const incomingDirection = {
