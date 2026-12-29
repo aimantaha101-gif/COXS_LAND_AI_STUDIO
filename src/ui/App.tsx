@@ -3,7 +3,6 @@ import { hud, reportError, startApp } from '../app.ts';
 import type { QualityName } from '../core/config.ts';
 import type { ControlId, GameSettings, MobileControlsSettings } from '../systems/settings/gameSettings.ts';
 import { loadGameSettings, saveGameSettings } from '../systems/settings/settingsStorage.ts';
-import { AutoRunController } from './autoRunController.ts';
 import type { InputVec2 } from './input.ts';
 import { MobileControls } from './MobileControls.tsx';
 import { SettingsPanel, type SettingsTab } from './SettingsPanel.tsx';
@@ -31,7 +30,7 @@ export function App() {
   const [crouchActive, setCrouchActive] = useState(false);
   const [proneActive, setProneActive] = useState(false);
   const [resetToken, setResetToken] = useState(0);
-  const autoRunRef = useRef(new AutoRunController());
+  const runModeRef = useRef(false);
   const stickRef = useRef<InputVec2>({ x: 0, z: 0 });
   const keysRef = useRef(new Set<string>());
   const dragPointerRef = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -53,8 +52,13 @@ export function App() {
     }
 
     const shiftHeld = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const resolved = autoRunRef.current.resolve(stickRef.current, { x: kx, z: kz }, shiftHeld);
-    app.current?.setMoveInput(resolved.x, resolved.z, resolved.run);
+    const stick = stickRef.current;
+    const stickActive = Math.hypot(stick.x, stick.z) > 0.01;
+    const move = stickActive ? stick : { x: kx, z: kz };
+    const hasMove = Math.hypot(move.x, move.z) > 0.01;
+    // RUN is a sprint modifier only. Movement always comes from the joystick/keyboard;
+    // releasing the stick therefore stops the player instead of continuing auto-forward.
+    app.current?.setMoveInput(hasMove ? move.x : 0, hasMove ? move.z : 0, runModeRef.current || shiftHeld);
 
     let orbitRate = 0;
     if (keys.has('KeyQ')) orbitRate += ORBIT_KEY_SPEED;
@@ -67,7 +71,7 @@ export function App() {
       keysRef.current.clear();
       stickRef.current = { x: 0, z: 0 };
       dragPointerRef.current = null;
-      autoRunRef.current.reset();
+      runModeRef.current = false;
       setAutoRunActive(false);
       setResetToken((n) => n + 1);
       app.current?.clearInput();
@@ -176,7 +180,8 @@ export function App() {
   }, [syncInput]);
 
   const handleToggleRun = useCallback((): void => {
-    const next = autoRunRef.current.toggle();
+    const next = !runModeRef.current;
+    runModeRef.current = next;
     setAutoRunActive(next);
     syncInput();
   }, [syncInput]);
