@@ -338,3 +338,18 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Close/prone camera views must show individual blades, tufts and soil gaps without unnaturally obscuring the character. Preserve wind/player-proximity bending.
 - Actual rendered coverage, camera appearance and Android performance require Preview/device evidence; never claim visual verification from code or unit tests alone.
 - Read `docs/REALISTIC_GRASS_AND_ROAD_INTEGRATION_MASTER.md` before modifying grass or road integration.
+
+
+## Ultra-detail eight-habitat grass ecosystem (approved 2026-12-29)
+
+- Read `docs/GRASS_ECOSYSTEM_ULTRA_DETAIL_MASTER.md` before changing grass or ground vegetation.
+- The approved direction is ULTRA botanical detail, naturally sparse flowers/seed heads, and mixed mountain slopes (grass + shrubs + exposed rock + soil).
+- Use deterministic macro/meso/micro ecological patch fields. Never replace the natural patch system with a uniform green carpet or a hard repeating grid.
+- Maintain eight habitat distinctions: dense tropical, sparse open, tall/flowering, coastal mountain, rocky mountain, jungle floor, riverbank/wetland and sandy coast.
+- Grass density must respond to slope, elevation, forest density, river proximity and coast proximity. Steep cliffs remain mostly bare; rare tufts may occupy plausible cracks/soil pockets.
+- Preserve visible soil, rock, leaf litter and sand. Grass must not fill every gap or cover the terrain material.
+- Flowers and seed heads are separate shared instanced accents, placed only on eligible species/locations at low ecological probabilities. Do not add a blanket flower carpet.
+- Keep roads, shoulders, bridges, building footprints, door access paths, river/waterfall water and the Army Camp plateau grass-free.
+- Preserve shared geometry/materials, InstancedMesh rendering, GPU wind and quality-profile scaling. Do not introduce per-plant draw calls or uncontrolled geometry duplication.
+- Add deterministic regression tests for ecological profiles, biome-specific density, sparse accents and all exclusions. Run typecheck, tests, build and manifest verification.
+- Code-level tests do not prove visual realism or mobile performance. Inspect close/mid/distance views and benchmark representative Android hardware before claiming those outcomes.
