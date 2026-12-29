@@ -8,11 +8,11 @@ This is the running, dated count of external game-development resources research
 
 | Metric | Total |
 | --- | ---: |
-| Distinct source/library entries catalogued | 40 |
+| Distinct source/library entries catalogued | 45 |
 | New source entries added in the audio/VFX/animation expansion | 14 |
 | Previously catalogued source entries carried forward before the two 2026-12-29 expansions | 10 |
 | Code/tool source groups in the catalogue | 12 |
-| Asset/model/texture/animation/audio source groups | 28 |
+| Asset/model/texture/animation/audio source groups | 33 |
 | New third-party binary assets downloaded into this repository in this expansion | 0 |
 | New third-party assets integrated into the live game in this expansion | 0 |
 | New documentation files created in this expansion | 1 |
@@ -140,3 +140,16 @@ For this latest expansion specifically:
 - Third-party runtime assets integrated: 0.
 - Third-party code dependencies added: 0.
 - Automated CI: not yet verified for the latest documentation commits.
+
+
+## Second audio/animation/VFX sweep — five additional entries (2026-12-29)
+
+| # | Resource | Type | Licence / condition | COX'S LAND use |
+| ---: | --- | --- | --- | --- |
+| 41 | 99Sounds | Sound libraries | Publisher states royalty-free commercial/non-commercial; check each pack terms | Cinematic SFX, field recordings, rain/ambience |
+| 42 | KinemIQ | Humanoid animation/mocap | 35 clips CC0; larger library mixes CC0, CC BY 4.0 and CC BY 3.0 | GLB/FBX humanoid locomotion/combat |
+| 43 | CMU Graphics Lab Mocap Database | Motion capture dataset | Commercial products allowed under stated terms; do not resell data directly; verify recording notes | Animation reference and motion source |
+| 44 | Brackeys VFX Bundle | Particle textures, flipbooks, sprite sheets | Listing says CC0; inspect included original creator notices | Combat, dust, smoke, fire and impact effects |
+| 45 | ThreeJS Water | Three.js water demo/code | Licence not confirmed in this review; reference only, no copying | Water shader/simulation research |
+
+**Updated cumulative source catalogue: 45 entries** (10 initial + 16 previous + 14 first audio/VFX expansion + 5 second sweep). These five additions are source references only; they do not change binary-download or runtime-integration counts.
