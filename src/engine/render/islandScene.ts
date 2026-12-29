@@ -1909,7 +1909,7 @@ export function createIslandScene(
     applyWindSway(
       new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.82 }),
       wind,
-      { heightRef: 1.05, amplitude: 0.14, speed: 2.35, key: 'coxs-grass-wind-v1' },
+      { heightRef: 1.05, amplitude: 0.22, speed: 1.72, key: 'coxs-grass-wind-v2' },
     ),
   );
 
