@@ -108,7 +108,8 @@ export function createRenderer(
   scene.add(hemi);
 
   const sun = new THREE.DirectionalLight(0xfff1d0, 1.85);
-  sun.position.set(120, 150, 80);
+  const sunWorldDirection = new THREE.Vector3(0.3, 0.9, 0.3).normalize();
+  sun.position.copy(sunWorldDirection).multiplyScalar(190);
   sun.shadow.camera.left = -95;
   sun.shadow.camera.right = 95;
   sun.shadow.camera.top = 95;
@@ -355,11 +356,12 @@ export function createRenderer(
       sun.color.setHex(lighting.sunColor);
       sun.intensity = lighting.sunIntensity;
       sun.target.position.set(x, y, z);
-      sun.position.set(
-        x + lighting.sunDirection.x * 190,
-        y + Math.max(32, lighting.sunDirection.y * 190),
-        z + lighting.sunDirection.z * 190,
-      );
+      // Preserve the match-clock sun vector exactly. Clamping its vertical component
+      // made low-angle sunrise/sunset shadows point in the wrong direction and stay too short.
+      sunWorldDirection.set(lighting.sunDirection.x, lighting.sunDirection.y, lighting.sunDirection.z);
+      if (sunWorldDirection.lengthSq() > 0.0001) sunWorldDirection.normalize();
+      else sunWorldDirection.set(0, 1, 0);
+      sun.position.copy(sunWorldDirection).multiplyScalar(190).add(sun.target.position);
       hemi.intensity = lighting.ambientIntensity;
       hemi.groundColor.setHex(lighting.hemiGroundColor);
       fog.color.setHex(lighting.fogColor);
