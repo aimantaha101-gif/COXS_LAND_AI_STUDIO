@@ -11,7 +11,8 @@ export type AudioFolder =
   | 'combat'
   | 'explosions'
   | 'vehicles'
-  | 'environment';
+  | 'environment'
+  | 'medical';
 
 export type SurfaceAudioType =
   | 'grass'
@@ -61,14 +62,77 @@ export type AudioEventKey =
   // Combat & explosions
   | 'combat.rifleFire'
   | 'combat.rifleBurst'
+  | 'combat.smgFire'
+  | 'combat.dmrFire'
+  | 'combat.sniperFire'
+  | 'combat.lmgFire'
+  | 'combat.crossbowRelease'
   | 'combat.pistolFire'
   | 'combat.shotgunFire'
   | 'combat.reload'
+  | 'combat.reloadMagazineOut'
+  | 'combat.reloadMagazineIn'
+  | 'combat.reloadChamber'
+  | 'combat.reloadShellInsert'
+  | 'combat.shellEject'
+  | 'combat.shellImpact'
+  | 'combat.hitFlesh'
+  | 'combat.hitArmor'
+  | 'combat.hitHelmet'
+  | 'combat.hitWood'
+  | 'combat.hitMetal'
+  | 'combat.hitConcrete'
+  | 'combat.hitGlass'
+  | 'combat.hitShield'
+  | 'combat.shieldDeploy'
+  | 'combat.shieldBreak'
+  | 'combat.bombThrow'
   | 'combat.emptyClick'
   | 'combat.punch'
   | 'combat.knifeSwing'
   | 'combat.grenadeThrow'
   | 'explosion.default'
+  | 'explosion.bomb'
+  // Medical item handling and use
+  | 'medical.bottleHandle'
+  | 'medical.stopperOpen'
+  | 'medical.syringePierceStopper'
+  | 'medical.drawMedicine'
+  | 'medical.injection'
+  | 'medical.normalUse'
+  | 'medical.superMediUse'
+  // Detailed combat Foley, weapon classes, impacts and equipment
+  mk('combat.smgFire', 'combat', 'sfx', false, true, 105, 65),
+  mk('combat.dmrFire', 'combat', 'sfx', false, true, 140, 180),
+  mk('combat.sniperFire', 'combat', 'sfx', false, true, 175, 260),
+  mk('combat.lmgFire', 'combat', 'sfx', false, true, 135, 80),
+  mk('combat.crossbowRelease', 'combat', 'sfx', false, true, 75, 300),
+  mk('combat.reloadMagazineOut', 'combat', 'sfx', false, true, 16, 120),
+  mk('combat.reloadMagazineIn', 'combat', 'sfx', false, true, 16, 120),
+  mk('combat.reloadChamber', 'combat', 'sfx', false, true, 16, 120),
+  mk('combat.reloadShellInsert', 'combat', 'sfx', false, true, 16, 180),
+  mk('combat.shellEject', 'combat', 'sfx', false, true, 22, 55),
+  mk('combat.shellImpact', 'combat', 'sfx', false, true, 12, 55),
+  mk('combat.hitFlesh', 'combat', 'sfx', false, true, 32, 65),
+  mk('combat.hitArmor', 'combat', 'sfx', false, true, 42, 75),
+  mk('combat.hitHelmet', 'combat', 'sfx', false, true, 48, 90),
+  mk('combat.hitWood', 'combat', 'sfx', false, true, 42, 70),
+  mk('combat.hitMetal', 'combat', 'sfx', false, true, 52, 75),
+  mk('combat.hitConcrete', 'combat', 'sfx', false, true, 48, 75),
+  mk('combat.hitGlass', 'combat', 'sfx', false, true, 44, 100),
+  mk('combat.hitShield', 'combat', 'sfx', false, true, 60, 80),
+  mk('combat.shieldDeploy', 'combat', 'sfx', false, true, 28, 450),
+  mk('combat.shieldBreak', 'combat', 'sfx', false, true, 48, 500),
+  mk('combat.bombThrow', 'combat', 'sfx', false, true, 34, 320),
+  mk('explosion.bomb', 'explosions', 'sfx', false, true, 180, 250),
+  mk('medical.bottleHandle', 'medical', 'sfx', false, false, 5, 120),
+  mk('medical.stopperOpen', 'medical', 'sfx', false, false, 5, 160),
+  mk('medical.syringePierceStopper', 'medical', 'sfx', false, false, 4, 120),
+  mk('medical.drawMedicine', 'medical', 'sfx', false, false, 4, 120),
+  mk('medical.injection', 'medical', 'sfx', false, false, 4, 180),
+  mk('medical.normalUse', 'medical', 'sfx', false, false, 0, 500),
+  mk('medical.superMediUse', 'medical', 'sfx', false, false, 0, 700),
+
   // Vehicles
   | 'vehicle.jeep'
   | 'vehicle.car'
