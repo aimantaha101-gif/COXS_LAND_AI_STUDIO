@@ -233,10 +233,15 @@ export function riverCenterX(z: number): number {
 /** Fixed, deterministic alpine stream route from the lower waterfall pool into the main river. */
 const WATERFALL_STREAM_PATH = [
   { x: 357, z: -203 },
-  { x: 300, z: -185 },
-  { x: 210, z: -166 },
-  { x: 110, z: -151 },
-  { x: 18, z: -143 },
+  { x: 410, z: -170 },
+  { x: 430, z: -100 },
+  { x: 430, z: -60 },
+  { x: 350, z: -20 },
+  { x: 250, z: -20 },
+  { x: 150, z: -20 },
+  { x: 60, z: -30 },
+  { x: -20, z: -60 },
+  { x: -40, z: -90 },
   { x: riverCenterX(-140), z: -140 },
 ] as const;
 
@@ -248,7 +253,7 @@ const WATERFALL_STREAM_TOTAL_LENGTH = WATERFALL_STREAM_SEGMENT_LENGTHS.reduce((s
 
 function nearestWaterfallStreamPoint(x: number, z: number): { distance: number; progress: number } {
   // Fast reject for the vast majority of terrain samples outside the narrow alpine creek corridor.
-  if (x < -28 || x > 365 || z < -211 || z > -136) return { distance: Infinity, progress: 0 };
+  if (x < -45 || x > 440 || z < -211 || z > -16) return { distance: Infinity, progress: 0 };
   let bestDistance = Infinity;
   let bestProgress = 0;
   let traversed = 0;
