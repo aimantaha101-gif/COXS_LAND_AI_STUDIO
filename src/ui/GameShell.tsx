@@ -117,7 +117,7 @@ export function GameShell() {
 
     <footer className="lobby-footer">
       <div className="footer-status"><i /> LOCAL BUILD <span>·</span> UI PREVIEW <span>·</span> {mode === 'training' ? 'TRAINING' : 'BATTLE ROYALE'}</div>
-      <button className="primary-cta start-match" onClick={() => { setNotice(''); setScreen('loading'); }}>START {mode === 'training' ? 'TRAINING' : 'MATCH'} <b>→</b></button>
+      <button className="primary-cta start-match" onClick={() => { localStorage.setItem('coxsland-selected-mode', mode); localStorage.setItem('coxsland-selected-map', map); setNotice(''); setScreen('loading'); }}>START {mode === 'training' ? 'TRAINING' : 'MATCH'} <b>→</b></button>
       <div className="footer-credit">DEVELOPED BY <strong>TAHMID TALUKDER</strong></div>
     </footer>
 
