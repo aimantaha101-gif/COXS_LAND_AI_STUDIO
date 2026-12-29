@@ -364,6 +364,8 @@ export function getWaterfallCascadeProfile(world: IslandWorld): {
 }
 
 function addTempleFlowerGarden(group: THREE.Group, track: Track, world: IslandWorld): void {
+  const meadow = new THREE.Group();
+  meadow.name = 'small-temple-flower-meadow';
   const flowerCount = 156;
   const stemGeo = track(new THREE.CylinderGeometry(0.018, 0.028, 0.48, 5));
   const leafGeo = track(new THREE.SphereGeometry(0.11, 6, 5));
@@ -420,9 +422,10 @@ function addTempleFlowerGarden(group: THREE.Group, track: Track, world: IslandWo
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
     mesh.castShadow = true;
-    group.add(mesh);
+    meadow.add(mesh);
   }
   if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
+  group.add(meadow);
 }
 
 export type MountainLandmarksHandle = {
