@@ -338,3 +338,13 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Next implementation must inspect the actual input, renderer, character rig, combat resolver, damage path and inventory contracts before connecting shield/armor/knife/bomb. Avoid isolated mock systems that are not wired to the real game.
 - Then connect one feature end-to-end at a time, add regression tests, verify in Preview, and benchmark on Android.
 - Preserve AGENTS.md GLOBAL ULTRA-DETAIL STANDARD and all backup branches; do not merge to main without explicit owner approval.
+
+
+## 2026-12-29 — Combat / weapon / medical audio specification
+- Read `docs/COMBAT_AUDIO_PRODUCTION_SPEC.md` for the canonical audio direction.
+- `src/data/audioRegistry.ts`: 86 event keys (all new files still missing/unverified).
+- `src/data/combatAudioProfiles.ts`: class-specific audio profiles for 35 firearms, reload styles and 2.0s normal Syringe / 3.0s Super Medi timelines.
+- `tests/audio.test.ts`: expanded profile/timeline checks.
+- Original audio generation was attempted as 16 separate WAV clips, but connected fal account returned 403 `balance_exhausted` for every request. No jobs accepted and no audio delivered. Do not retry until the user says the account has been funded; then check readiness once and resume the prepared prompts without changing the plan.
+- Still required: wire profiles to actual authoritative fire/reload/hit/shield/bomb/medical event call sites, add the complete final WAV set to `public/audio/`, verify each WAV, test animation cancellation and spatial mixing, run CI, then audition in Preview and on Android.
+- Preserve GLOBAL ULTRA-DETAIL STANDARD in `AGENTS.md`; no fake "complete" status.
