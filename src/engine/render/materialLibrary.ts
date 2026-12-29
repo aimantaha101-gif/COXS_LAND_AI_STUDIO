@@ -287,6 +287,20 @@ export function createTerrainWetSandMaterial(
              vec3 wetMud = vec3(0.27, 0.22, 0.16);
              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * dampEarth * 1.65, groundWet * (0.22 + mudMask * 0.34));
              diffuseColor.rgb = mix(diffuseColor.rgb, wetMud, groundWet * mudMask * 0.42);
+
+             // World-space exposed earth patches break the continuous green-carpet look.
+             // Fragment detail remains crisp despite the intentionally coarse mobile terrain mesh.
+             float soilBroad = slNoise(vTerrainWorldPos.xz * 0.072);
+             float soilFine = slNoise(vTerrainWorldPos.xz * 0.235 + vec2(4.7, 9.1));
+             float soilGrain = slNoise(vTerrainWorldPos.xz * 1.85 + vec2(13.2, 2.6));
+             float greenGround = smoothstep(0.045, 0.19, diffuseColor.g - diffuseColor.r);
+             float lowlandGrass = smoothstep(0.85, 2.2, elev) * (1.0 - smoothstep(15.0, 23.0, elev));
+             float bareSoil = smoothstep(0.57, 0.78, soilBroad * 0.62 + soilFine * 0.38)
+                            * greenGround * lowlandGrass * 0.48;
+             vec3 exposedEarth = vec3(0.49, 0.37, 0.25) * (0.91 + soilGrain * 0.18);
+             diffuseColor.rgb = mix(diffuseColor.rgb, exposedEarth, bareSoil);
+             diffuseColor.rgb *= 1.0 + (soilGrain - 0.5) * bareSoil * 0.12;
+
              float glint = 0.985 + 0.015 * sin(vTerrainWorldPos.x * 1.7 + vTerrainWorldPos.z * 2.1 + uWeatherTime * (1.1 + uWeatherWind));
              diffuseColor.rgb *= mix(1.0, glint, puddleMask * groundWet * 0.72);
            }
@@ -313,6 +327,12 @@ export function createTerrainWetSandMaterial(
              float wet = clamp(rainWet * 0.72 + soilSat * 0.62, 0.0, 1.0);
              roughnessFactor = mix(roughnessFactor, mix(0.48, 0.31, mud), wet * mud * 0.78);
              roughnessFactor = mix(roughnessFactor, mix(0.24, 0.13, puddle), wet * puddle * 0.82);
+             float soilNoise = slNoise(vTerrainWorldPos.xz * 0.072) * 0.62
+                             + slNoise(vTerrainWorldPos.xz * 0.235 + vec2(4.7, 9.1)) * 0.38;
+             float greenSoilMask = smoothstep(0.045, 0.19, diffuseColor.g - diffuseColor.r)
+                                 * smoothstep(0.85, 2.2, elevR) * (1.0 - smoothstep(15.0, 23.0, elevR));
+             float exposedSoilRough = smoothstep(0.57, 0.78, soilNoise) * greenSoilMask * 0.48;
+             roughnessFactor = mix(roughnessFactor, 0.96, exposedSoilRough);
            }
          }`,
       );
