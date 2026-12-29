@@ -117,10 +117,12 @@ Super Medi combines the Syringe with the separate glass Antidote Bottle. The gla
 
 ## 8. Event registry and source implementation
 
-- `src/data/audioRegistry.ts` now contains 84 event keys, including weapon classes, reload stages, shell casing, impact materials, shield, bomb and medical Foley. All new entries remain `missing` until a real WAV is physically present and verified.
+- `src/data/audioRegistry.ts` now contains 86 event keys, including weapon classes, reload stages, shell casing, impact materials, shield, bomb and medical Foley. All new entries remain `missing` until a real WAV is physically present and verified.
+- `src/data/audioAssetMap.ts` now lists 72 planned WAVs: the original 37 supplied-list entries plus 35 new generated combat/medical entries. All remain `awaiting_file`.
 - `src/data/combatAudioProfiles.ts` maps every firearm definition to a sound family and reload style, and provides 2.0s / 3.0s medical cue timelines.
 - `tests/audio.test.ts` checks the registry metadata, all 35 firearms' audio profile resolution and medical cue timing.
-- Existing `AudioManager` supports positional attenuation, stereo pan, buses, decode caching and local WAV playback. However, the new event-profile dispatch still needs to be connected to the authoritative fire/reload/hit/shield/bomb/medical gameplay event call sites. Do not mark runtime integration complete until those call sites and animation cancellation paths are wired and tested.
+- Existing `AudioManager` supports positional attenuation, stereo pan, buses, decode caching, local WAV playback and AudioContext-clock cue scheduling. App call sites now route the equipped weapon's fire family, valid reload timelines, shell ejection/landing, local guard flesh hits, obstruction material impacts, normal Syringe cues and Super Medi cues.
+- Still pending: integrate shield/bomb sounds when those gameplay systems exist; route real vest/helmet/armor impact material results from the future equipment damage resolver; add cancellation of scheduled Foley when actions are interrupted; and delay medical healing/consumption until the 2s/3s use animation completes. Current gameplay medical methods still apply vitals immediately, so audio timing is not yet synchronized to a real use animation.
 - Keep the old generic synthesized gunshot and mechanical reload cues marked as temporary fallback only. They must not be treated as final weapon recordings.
 
 ## 9. Asset delivery and verification gate
@@ -134,3 +136,8 @@ Super Medi combines the Syringe with the separate glass Antidote Bottle. The gla
 ## 10. Persistent project rule
 
 Preserve and update the GLOBAL ULTRA-DETAIL STANDARD in `AGENTS.md` for every future COX'S LAND development session. It applies to audio as much as to graphics and gameplay.
+
+
+## Current generation blocker
+
+A 16-clip generation batch was attempted through the connected fal account. Every request was rejected before acceptance with HTTP 403 `balance_exhausted`; no jobs were created and no files were delivered. Do not retry until the account owner resolves the billing block. Keep the prompts and manifest intact.
