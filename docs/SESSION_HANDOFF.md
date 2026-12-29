@@ -363,3 +363,10 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Preserve the small distant islet. Do not create duplicate overlapping islands if the current 90m offshore landform is the intended large island; enlarge/reposition it and add the proper bridge.
 - Keep all work on `feature/survival-item-systems-2026-12-29`; do not merge to main or combat branches without explicit approval.
 - Completion still requires typecheck, tests, build, CI, Google AI Studio Preview inspection and target Android/headphone testing. Do not report visual completion from code/docs alone.
+
+
+## 2026-12-29 — Owner-approved world-scale update
+
+Latest environment work on this branch changes the main-island nominal radius to 500 m, the large offshore island to 150 m, the small offshore islet to 25 m, and targets about 90 m clear sea between the two main shorelines. The large offshore island is now connected in source by a paved 12 m-wide sea-road bridge with a 90 m clear-water-span target, raised deck, edge protection, lane markings, deep-water piers, walkable height, road classification and rail collision. The rain layer now uses 1,000 streaks plus 1,000 point droplets. Terrain and ocean render coverage were expanded for the new extents. AudioManager disposal now releases procedural ambience nodes.
+
+Keep the old central river bridge separate from the new offshore road bridge. Verify actual shoreline gap, both bridge landings, vehicle clearance, island silhouettes, ocean coverage, low/medium/high mobile performance and rain density in a live preview/device. Audio asset delivery, source-following 3D emitters, occlusion/HRTF and headphone listening QA remain incomplete. Preserve the GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md.
