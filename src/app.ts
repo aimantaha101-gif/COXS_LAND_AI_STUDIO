@@ -12,6 +12,7 @@ import type { GuardVisualState } from './engine/render/islandScene.ts';
 import { watchLifecycle } from './platform/lifecycle.ts';
 import { GameplayManager } from './systems/gameplay/gameplayManager.ts';
 import { inventoryWeight } from './systems/gameplay/survivalInventory.ts';
+import { getItemDefinition } from './systems/gameplay/itemCatalog.ts';
 import { formatMatchTime, type DayPhase } from './systems/match/matchClock.ts';
 import type { MatchOutcome, TeamStandingInput } from './systems/match/teamVictory.ts';
 import {
@@ -76,6 +77,7 @@ export const hud = createStore({
   backpackLevel: 1,
   inventoryWeight: 0,
   inventoryCapacity: 80,
+  inventoryItems: [] as Array<{ itemId: string; name: string; category: import('./systems/gameplay/itemCatalog.ts').ItemCategory; quantity: number; weight: number; rarity: string; equipped: boolean }>, 
   poisoned: false,
   infected: false,
   vehicleLootSummary: '',
@@ -291,6 +293,14 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
   const pushHud = (includePerf = false): void => {
     const summary = teamWar.getSummary();
     const activeWpn = gameplay.getActiveWeapon();
+    const equippedIds = new Set(Object.values(gameplay.inventory.equipment).filter((id): id is string => Boolean(id)));
+    const counts = new Map<string, number>();
+    for (const stack of gameplay.inventory.stacks) counts.set(stack.itemId, (counts.get(stack.itemId) ?? 0) + stack.quantity);
+    for (const itemId of equippedIds) counts.set(itemId, 1);
+    const inventoryItems = [...counts.entries()].flatMap(([itemId, quantity]) => {
+      const definition = getItemDefinition(itemId);
+      return definition ? [{ itemId, name: definition.name, category: definition.category, quantity, weight: definition.weight, rarity: definition.rarity, equipped: equippedIds.has(itemId) }] : [];
+    });
     const weaponLabel = activeWpn
       ? `${activeWpn.name}${activeWpn.state.magazine > 0 || activeWpn.state.reserve > 0 ? ` ${activeWpn.state.magazine}/${activeWpn.state.reserve}` : ''}`
       : '';
@@ -312,6 +322,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       backpackLevel: gameplay.backpackLevel ?? 0,
       inventoryWeight: Math.round(inventoryWeight(gameplay.inventory)*10)/10,
       inventoryCapacity: gameplay.inventory.maxWeight,
+      inventoryItems,
       poisoned: gameplay.statusEffects.poisoned,
       infected: gameplay.statusEffects.infected,
       vehicleLootSummary: gameplay.getVehicleLootSummary(),
@@ -897,6 +908,24 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       renderer.setPlayerWeapon(gameplay.getActiveWeapon()?.state.defId ?? null);
       audio.playEvent('interact.loot', { allowSynthFallback: true });
       pushHud(false);
+    },
+    equipItem(itemId: string): boolean {
+      const helmet = itemId.match(/^helmet\\.level([123])$/);
+      const vest = itemId.match(/^vest\\.level([123])$/);
+      const backpack = itemId.match(/^backpack\\.level([123])$/);
+      if (helmet) return this.equipHelmet(Number(helmet[1]) as 1|2|3);
+      if (vest) return this.equipVest(Number(vest[1]) as 1|2|3);
+      if (backpack) return this.equipBackpack(Number(backpack[1]) as 1|2|3);
+      return false;
+    },
+    useItem(itemId: string): boolean {
+      let used = false;
+      if (itemId === 'medical.syringe') used = gameplay.useSyringeInjection();
+      else if (itemId === 'medical.antidote') used = gameplay.useAntidote();
+      else if (itemId === 'medical.medkit') used = gameplay.useMedkit();
+      else if (itemId === 'medical.bandage') used = gameplay.useBandage();
+      if (used) { audio.playEventSequence(NORMAL_MEDI_AUDIO.events); pushHud(false); }
+      return used;
     },
     equipHelmet(level: 1 | 2 | 3): boolean {
       if(!gameplay.equipArmorItem(`helmet.level${level}`)) return false;
