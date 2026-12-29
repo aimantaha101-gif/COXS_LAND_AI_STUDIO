@@ -33,7 +33,7 @@ export type WorldObstacle = { x: number; z: number; radius: number };
 
 export const SEA_LEVEL = 0;
 export const EXPANDED_ISLAND_RADIUS = 520;
-export const OCEAN_SWIM_BOUND = 720;
+export const OCEAN_SWIM_BOUND = 900;
 
 export const RIVER_LEVEL = 0.65;
 
@@ -46,15 +46,15 @@ export const BRIDGE_DEF = {
 } as const;
 
 export const OFFSHORE_ISLET = {
-  x: 340,
-  z: 270,
+  x: 620,
+  z: 330,
   // Preserved offshore island; the dedicated bridge/island correction is scheduled for a later pass.
   radius: 90,
 } as const;
 
 export const SMALL_OFFSHORE_ISLET = {
-  x: -350,
-  z: 245,
+  x: -680,
+  z: 330,
   radius: 22,
 } as const;
 
