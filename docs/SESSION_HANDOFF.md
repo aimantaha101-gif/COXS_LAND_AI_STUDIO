@@ -194,3 +194,10 @@ GitHub Actions workflow-run lookup and commit status returned empty results for 
 
 ### Still outstanding
 Weapon mesh swapping and hand IK; authored animation clips; true optic/reticle visuals; continuous hold-to-fire for automatic/burst modes; weapon pickup/drop/ammo loot; hit-reaction/VFX/death consumers; licensed/original weapon models and PBR textures; real audio assets; player/animal target collision and multiplayer authority.
+
+
+## Consolidated combat resume record — 2026-12-29
+
+Read `docs/COMBAT_MASTER_STATUS_AND_RESUME_PLAN.md` before any further weapon/combat/VFX work. It compares the two separate lines `feature/body-hit-reaction` and `feature/combat-architecture-foundation`, records the verified Phase 1–4 foundations, the newer anatomical hitscan/ADS/recoil integration, the 37-file audio manifest plus 9 missing sounds, and the exact ordered integration plan.
+
+**Do not assume the branches are merged.** Preserve both backups and compare branch heads before selecting an integration branch. The Phase 4 code commit on `feature/body-hit-reaction` has a recorded passing CI run; the latest changes on `feature/combat-architecture-foundation` have no returned CI status and remain unverified. Runtime hit-reaction, blood and impact VFX consumers, directional death, grenade runtime, footsteps, weapon VFX, loot/inventory/ammo, real weapon assets/audio and Preview/Android checks remain pending.
