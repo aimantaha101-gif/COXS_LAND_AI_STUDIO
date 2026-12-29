@@ -165,7 +165,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
   if(gameplay.vestLevel) renderer.setPlayerVest(gameplay.vestLevel);
   if(gameplay.backpackLevel) renderer.setPlayerBackpack(gameplay.backpackLevel);
   renderer.setWorldWeaponDrops(gameplay.worldWeaponDrops);
-  renderer.setWorldLootBoxes(gameplay.worldLootBoxes);
+  renderer.setWorldLootBoxes(gameplay.worldLootBoxes.map((box) => ({ ...box, y: world.terrainHeightAt(box.x, box.z) })));
   let cameraSettings = { ...initialSettings.camera };
   let aimActive = false;
   let recoilYaw = 0;
