@@ -165,6 +165,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
   if(gameplay.vestLevel) renderer.setPlayerVest(gameplay.vestLevel);
   if(gameplay.backpackLevel) renderer.setPlayerBackpack(gameplay.backpackLevel);
   renderer.setWorldWeaponDrops(gameplay.worldWeaponDrops);
+  renderer.setWorldLootBoxes(gameplay.worldLootBoxes);
   let cameraSettings = { ...initialSettings.camera };
   let aimActive = false;
   let recoilYaw = 0;
@@ -890,6 +891,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
         }
       }
       gameplay.performContextAction();
+      renderer.setWorldLootBoxes(gameplay.worldLootBoxes);
       const vehicleAnchor = gameplay.consumeVehiclePlayerAnchor();
       if (vehicleAnchor && localPlayerRef) {
         localPlayerRef.position.x = vehicleAnchor.x;
