@@ -16,7 +16,6 @@ import {
   ARMY_CAMP_POI,
   BRIDGE_DEF,
   ISLAND_LINK_BRIDGE,
-  OFFSHORE_ISLET,
   RIVER_LEVEL,
   SEA_LEVEL,
   riverCenterX,
@@ -609,6 +608,20 @@ function buildSaintMartinLinkGroup(track: <T extends { dispose: () => void }>(it
   deck.receiveShadow = true;
   deck.castShadow = true;
   group.add(deck);
+
+  // Gradual 38m shore ramps keep the elevated deck reachable from both islands.
+  const rampLength = 38;
+  const rampAngle = Math.atan2(deckY, rampLength);
+  const startRamp = new THREE.Mesh(track(new THREE.BoxGeometry(rampLength, 0.62, width)), deckMat);
+  startRamp.position.set(ISLAND_LINK_BRIDGE.startX - rampLength * 0.5, deckY * 0.5 - 0.15, centerZ);
+  startRamp.rotation.z = rampAngle;
+  startRamp.receiveShadow = true;
+  group.add(startRamp);
+  const endRamp = new THREE.Mesh(track(new THREE.BoxGeometry(rampLength, 0.62, width)), deckMat);
+  endRamp.position.set(ISLAND_LINK_BRIDGE.endX + rampLength * 0.5, deckY * 0.5 - 0.15, centerZ);
+  endRamp.rotation.z = -rampAngle;
+  endRamp.receiveShadow = true;
+  group.add(endRamp);
 
   const railGeo = track(new THREE.BoxGeometry(length, 0.2, 0.28));
   const railPostGeo = track(new THREE.BoxGeometry(0.28, 1.15, 0.28));
