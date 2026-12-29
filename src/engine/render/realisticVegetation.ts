@@ -181,7 +181,13 @@ function buildCurvedBlade(
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  return geo;
+
+  // Crossed curved ribbons give each blade a visible 3D V-fold from changing camera angles.
+  // This avoids the flat single-card grass silhouette while remaining one instanced geometry.
+  const cross = geo.clone();
+  cross.rotateY(Math.PI * 0.5);
+  cross.computeVertexNormals();
+  return mergeSimple([geo, cross], false, true);
 }
 
 /** Build 6 genuinely distinct 3D ground plant geometries matching Bangladesh vegetation forms. */
