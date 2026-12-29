@@ -665,7 +665,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     const span = this.radius * 0.96;
 
     // 1. Coconut palms (main beach + Saint Martin islet).
-    for (let i = 0; i < 950 && palms.length < 95; i++) {
+    for (let i = 0; i < 1800 && palms.length < 180; i++) {
       const useIslet = i < 180;
       const x = useIslet
         ? OFFSHORE_ISLET.x + (rand() * 2 - 1) * (OFFSHORE_ISLET.radius * 0.72)
@@ -679,11 +679,12 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       if (!hasSpacing(x, z, 6.8)) continue;
       const prop = makeProp(x, h - 0.16, z, rand, 0.9, 1.38, 0.18);
       palms.push(prop);
+      trees.push(prop);
       obstacles.push({ x, z, radius: 0.45 * prop.scale });
     }
 
     // 2. Jhau Bon (Casuarina pine belt along Cox's Bazar shore & riverbanks).
-    for (let i = 0; i < 650 && casuarinas.length < 68; i++) {
+    for (let i = 0; i < 1800 && casuarinas.length < 180; i++) {
       const isJhauBon = i < 240;
       const x = isJhauBon ? -195 + rand() * 140 : (rand() * 2 - 1) * span;
       const z = isJhauBon ? 164 + rand() * 44 : (rand() * 2 - 1) * span;
@@ -714,7 +715,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 4. Broadleaf tropical trees (Mango, Jackfruit, Rain Tree, Koroi, Arjun).
-    for (let i = 0; i < 33600 && broadleaf.length < 1440; i++) {
+    for (let i = 0; i < 60000 && broadleaf.length < 1600; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -750,7 +751,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 6. Iconic Banyan (Bot) trees & Bamboo (Baash) clumps.
-    for (let i = 0; i < 420 && banyans.length < 22; i++) {
+    for (let i = 0; i < 900 && banyans.length < 70; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -763,7 +764,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       obstacles.push({ x, z, radius: 1.05 * prop.scale });
     }
 
-    for (let i = 0; i < 2400 && bamboo.length < 120; i++) {
+    for (let i = 0; i < 3200 && bamboo.length < 70; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -774,6 +775,32 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       bamboo.push(prop);
       trees.push(prop);
       obstacles.push({ x, z, radius: 0.72 * prop.scale });
+    }
+
+    // 6b. Fill the owner-approved 2,500-tree population with grounded broadleaf trees.
+    // Palms, Casuarina, river-grove trees, Banyans and bamboo already count in trees[].
+    // Relax spacing gradually only for the final shortfall; never place trees on roads, water,
+    // building pads, the spawn point or the bridge approach.
+    let treeFillAttempts = 0;
+    while (trees.length < 2500 && treeFillAttempts < 180000) {
+      treeFillAttempts++;
+      const x = (rand() * 2 - 1) * span;
+      const z = (rand() * 2 - 1) * span;
+      if (!clearOfZones(x, z)) continue;
+      const h = this.terrainHeightAt(x, z);
+      const slope = this.slopeAt(x, z);
+      if (h < 2.1 || h > 27.0 || slope > 0.58) continue;
+      const forestDensity = mountainForestDensityAt(x, z);
+      if (forestDensity < 0.12 && rand() > 0.08) continue;
+      const minSpacing = forestDensity > 0.72 ? 2.85 : forestDensity > 0.38 ? 3.45 : 4.15;
+      if (!hasSpacing(x, z, minSpacing)) continue;
+      const prop = makeProp(x, h - 0.2, z, rand, 0.82, 1.46, 0.06);
+      broadleaf.push(prop);
+      trees.push(prop);
+      obstacles.push({ x, z, radius: 0.58 * prop.scale });
+    }
+    if (trees.length !== 2500) {
+      throw new Error(`Tree population generation failed: expected 2500, generated ${trees.length} after ${treeFillAttempts} fill attempts.`);
     }
 
     // 7. Rocks & hillside boulders (never inside river channel or building pads).
