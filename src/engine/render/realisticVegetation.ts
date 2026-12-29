@@ -561,38 +561,52 @@ export function buildDetailedFruitTreeGeometry(kind: 'mango' | 'jackfruit'): {
     }
   }
 
-  // Hang fruit from selected outer branch tips on short visible stems.
-  const fruitBranches = kind === 'mango' ? [1, 3, 5, 7] : [0, 3, 6];
+  // Hang fruit from outer branch tips. Mangoes are smaller and tapered with a beak-like end;
+  // jackfruits are heavier, elongated and carry fine irregular rind bumps.
+  const fruitBranches = kind === 'mango' ? [0, 1, 3, 5, 7, 8] : [0, 3, 6];
   for (let i = 0; i < fruitBranches.length; i++) {
     const branch = branches[fruitBranches[i]];
     const center = branch.tip.clone().add(new THREE.Vector3(
-      Math.cos(branch.yaw) * 0.12,
-      kind === 'mango' ? -0.38 - (i % 2) * 0.08 : -0.55 - (i % 2) * 0.1,
-      Math.sin(branch.yaw) * 0.12,
+      Math.cos(branch.yaw) * (kind === 'mango' ? 0.16 : 0.22),
+      kind === 'mango' ? -0.42 - (i % 3) * 0.07 : -0.62 - (i % 2) * 0.12,
+      Math.sin(branch.yaw) * (kind === 'mango' ? 0.16 : 0.22),
     ));
-    const stemEnd = center.clone().add(new THREE.Vector3(0, kind === 'mango' ? 0.22 : 0.34, 0));
-    const stemCurve = new THREE.CatmullRomCurve3([
-      branch.tip.clone(),
-      branch.tip.clone().lerp(stemEnd, 0.55),
-      stemEnd,
-    ]);
-    fruitParts.push(new THREE.TubeGeometry(stemCurve, 5, kind === 'mango' ? 0.018 : 0.026, 5, false));
+    const stemEnd = center.clone().add(new THREE.Vector3(0, kind === 'mango' ? 0.25 : 0.38, 0));
+    const stemCurve = new THREE.CatmullRomCurve3([branch.tip.clone(), branch.tip.clone().lerp(stemEnd, 0.55), stemEnd]);
+    fruitParts.push(new THREE.TubeGeometry(stemCurve, 6, kind === 'mango' ? 0.02 : 0.032, 5, false));
 
-    const fruit = new THREE.SphereGeometry(1, 18, 14);
+    const fruit = new THREE.SphereGeometry(1, 28, 20);
     const pos = fruit.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    const skin = new THREE.Color();
     for (let v = 0; v < pos.count; v++) {
       const px = pos.getX(v);
       const py = pos.getY(v);
       const pz = pos.getZ(v);
-      const taper = kind === 'mango' ? 0.78 + 0.22 * ((py + 1) * 0.5) : 0.9 + 0.1 * Math.cos(py * Math.PI * 0.5);
-      const rind = kind === 'jackfruit'
-        ? 1 + 0.022 * Math.sin(px * 29 + py * 17) * Math.cos(pz * 25 - py * 13)
-        : 1 + 0.008 * Math.sin(px * 9 + pz * 7);
-      const rx = kind === 'mango' ? 0.16 : 0.34;
-      const ry = kind === 'mango' ? 0.29 : 0.56;
-      const rz = kind === 'mango' ? 0.135 : 0.29;
-      pos.setXYZ(v, px * rx * taper * rind, py * ry, pz * rz * taper * rind);
+      const vertical = (py + 1) * 0.5;
+      const taper = kind === 'mango'
+        ? 0.72 + 0.30 * vertical - 0.08 * Math.pow(Math.max(0, vertical - 0.78) / 0.22, 2)
+        : 0.88 + 0.12 * Math.cos(py * Math.PI * 0.5);
+      const bump = kind === 'jackfruit'
+        ? 1 + 0.026 * Math.sin(px * 31 + py * 19) * Math.cos(pz * 27 - py * 11)
+          + 0.012 * Math.sin((px + pz) * 49)
+        : 1 + 0.009 * Math.sin(px * 8 + pz * 7);
+      const rx = kind === 'mango' ? 0.19 : 0.43;
+      const ry = kind === 'mango' ? 0.34 : 0.68;
+      const rz = kind === 'mango' ? 0.16 : 0.36;
+      const asym = kind === 'mango' ? 1 + Math.max(0, vertical - 0.72) * 0.10 : 1;
+      pos.setXYZ(v, px * rx * taper * bump * asym, py * ry, pz * rz * taper * bump);
+      if (kind === 'mango') {
+        skin.setRGB(0.18 + vertical * 0.52, 0.38 + vertical * 0.25, 0.08 + (1 - vertical) * 0.08);
+      } else {
+        const mottling = 0.035 * Math.sin(px * 8 + pz * 11);
+        skin.setRGB(0.27 + vertical * 0.12 + mottling, 0.43 + vertical * 0.16 + mottling, 0.10 + vertical * 0.04);
+      }
+      colors[v * 3] = skin.r;
+      colors[v * 3 + 1] = skin.g;
+      colors[v * 3 + 2] = skin.b;
     }
+    fruit.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     fruit.computeVertexNormals();
     fruit.translate(center.x, center.y, center.z);
     fruitParts.push(fruit);
@@ -603,6 +617,62 @@ export function buildDetailedFruitTreeGeometry(kind: 'mango' | 'jackfruit'): {
     leafGeo: mergeSimple(leafParts, false, true),
     fruitGeo: mergeSimple(fruitParts),
   };
+}
+
+/**
+ * Distinct non-fruiting Bangladesh broadleaf tree canopies: rain tree (wide layered
+ * umbrella), koroi (open spreading crown) and arjun (upright dense oval crown).
+ */
+export function buildDetailedCanopyTreeGeometry(kind: 'rainTree' | 'koroi' | 'arjun'): {
+  trunkGeo: THREE.BufferGeometry;
+  leafGeo: THREE.BufferGeometry;
+} {
+  const trunkParts: THREE.BufferGeometry[] = [];
+  const leafParts: THREE.BufferGeometry[] = [];
+  const height = kind === 'rainTree' ? 8.8 : kind === 'koroi' ? 8.0 : 9.2;
+  const trunk = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0.08, height * 0.32, -0.04),
+    new THREE.Vector3(-0.1, height * 0.72, 0.05),
+    new THREE.Vector3(0, height, 0),
+  ]);
+  trunkParts.push(new THREE.TubeGeometry(trunk, 24, kind === 'arjun' ? 0.32 : 0.38, 9, false));
+  const branchCount = kind === 'arjun' ? 7 : 10;
+  for (let b = 0; b < branchCount; b++) {
+    const yaw = b / branchCount * Math.PI * 2 + (b % 3) * 0.18;
+    const t = kind === 'arjun' ? 0.48 + (b % 3) * 0.11 : 0.58 + (b % 3) * 0.07;
+    const base = trunk.getPointAt(t);
+    const reach = kind === 'rainTree' ? 3.2 + (b % 3) * 0.42 : kind === 'koroi' ? 2.8 + (b % 4) * 0.36 : 2.0 + (b % 3) * 0.28;
+    const tip = base.clone().add(new THREE.Vector3(Math.cos(yaw) * reach, kind === 'arjun' ? 1.0 : 0.25 - (b % 2) * 0.12, Math.sin(yaw) * reach));
+    const mid = base.clone().lerp(tip, 0.55);
+    mid.y += kind === 'arjun' ? 0.5 : 0.16;
+    trunkParts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([base, mid, tip]), 9, 0.075, 5, false));
+    const leaflets = kind === 'rainTree' ? 14 : kind === 'koroi' ? 9 : 7;
+    for (let j = 0; j < leaflets; j++) {
+      const tLeaf = 0.14 + j / Math.max(1, leaflets - 1) * 0.78;
+      const side = j % 2 === 0 ? -1 : 1;
+      const anchor = base.clone().lerp(tip, tLeaf);
+      const lateral = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw));
+      anchor.addScaledVector(lateral, side * (kind === 'rainTree' ? 0.13 : 0.18));
+      anchor.y += Math.sin(j * 1.4 + b) * 0.09;
+      const leaf = buildCurvedBlade(
+        kind === 'rainTree' ? 0.075 : kind === 'koroi' ? 0.15 : 0.20,
+        kind === 'rainTree' ? 0.28 : kind === 'koroi' ? 0.43 : 0.52,
+        kind === 'rainTree' ? 0.12 : 0.16,
+        side * 0.1,
+        0.025,
+        new THREE.Color(kind === 'arjun' ? 0x244d2b : 0x28552b),
+        new THREE.Color(kind === 'rainTree' ? 0x83a94e : 0x729a49),
+        4,
+      );
+      leaf.rotateX(kind === 'arjun' ? 1.0 : 1.18 + side * 0.08);
+      leaf.rotateY(yaw + side * 0.48);
+      leaf.rotateZ(side * 0.12);
+      leaf.translate(anchor.x, anchor.y, anchor.z);
+      leafParts.push(leaf);
+    }
+  }
+  return { trunkGeo: mergeSimple(trunkParts), leafGeo: mergeSimple(leafParts, false, true) };
 }
 
 /**
