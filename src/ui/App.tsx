@@ -334,8 +334,18 @@ export function App() {
           onFire={handleFire}
           onScope={handleScope}
           onZoom={handleZoom}
-          onCrouch={() => { setCrouchActive((v) => !v); setProneActive(false); }}
-          onProne={() => { setProneActive((v) => !v); setCrouchActive(false); }}
+          onCrouch={() => {
+            const next = !crouchActive;
+            app.current?.setStance(next ? 'crouch' : 'stand');
+            setCrouchActive(next);
+            setProneActive(false);
+          }}
+          onProne={() => {
+            const next = !proneActive;
+            app.current?.setStance(next ? 'prone' : 'stand');
+            setProneActive(next);
+            setCrouchActive(false);
+          }}
           activeModes={{ scope: scopeActive, crouch: crouchActive, prone: proneActive }}
         />
       )}
