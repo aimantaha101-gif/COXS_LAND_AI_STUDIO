@@ -152,7 +152,7 @@ function buildCurvedBlade(
   tipCol: THREE.Color,
   segsY = 4,
 ): THREE.BufferGeometry {
-  const geo = new THREE.PlaneGeometry(width, height, 2, segsY);
+  const geo = new THREE.PlaneGeometry(width, height, 4, segsY);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const tmp = new THREE.Color();
@@ -167,7 +167,9 @@ function buildCurvedBlade(
     const keelZ = (1 - xNorm) * keelDepth * (1 - t * 0.7);
     const archZ = t * t * bend + keelZ;
     const archY = ly * (1 - t * t * Math.min(0.32, bend * 0.25));
-    const tx = lx * taper;
+    // Slight irregularity along both blade margins prevents the repeated paper-strip silhouette.
+    const edgeWave = Math.sin(t * Math.PI * 3.0 + twist * 1.7) * width * 0.045 * xNorm;
+    const tx = (lx + Math.sign(lx) * edgeWave) * taper;
     const cs = Math.cos(twist * t);
     const sn = Math.sin(twist * t);
     pos.setXYZ(i, tx * cs - archZ * sn, archY, tx * sn + archZ * cs);
