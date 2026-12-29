@@ -93,7 +93,9 @@ export function createHumanoidRig(opts: {
   skin.map = skinGrain;
   skin.roughnessMap = makeMicroTexture([224, 224, 224], 34, 0x7b21);
   suit.map = makeMicroTexture([118, 132, 108], 22, 0x5eed);
+  suit.roughnessMap = makeMicroTexture([218, 218, 218], 18, 0x5ee1);
   vest.map = makeMicroTexture([91, 101, 78], 28, 0xade1);
+  vest.roughnessMap = makeMicroTexture([224, 224, 224], 14, 0xade2);
   suit.map.colorSpace = THREE.SRGBColorSpace;
   vest.map.colorSpace = THREE.SRGBColorSpace;
 
