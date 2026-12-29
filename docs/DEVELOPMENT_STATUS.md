@@ -328,3 +328,18 @@ Pending verification:
 - Latest CI reached Type-check successfully but Unit tests failed because `tests/expansion.test.ts` still imported the removed `AUTO_RUN_CANCEL_THRESHOLD` export and asserted the old auto-forward behavior.
 - Updated that stale test to match the implemented contract: RUN is a sprint modifier only; direction must come from joystick/keyboard; releasing direction stops movement; keyboard/Shift sprint remains supported.
 - Removed the obsolete constant import. New CI run is required to confirm the corrected suite and production build.
+
+
+## Shrub / Bush realism correction — 2026-12-29
+Implemented in source on `feature/environment-first-22-2026-12-29`:
+- Replaced the previous flat-blade shrub foliage with pointed, cupped individual leaf geometry, subtle central midrib shading and visible woody branching.
+- Added four distinct silhouettes: layered broadleaf, low-spreading coastal, compact palm/pandanus-like strap-leaf and irregular jungle understory.
+- Replaced overly bright instance tints with a restrained natural green/olive palette.
+- Preserved existing biome placement filters, 3,000 shrub cap, instancing and placement-scale variation.
+- Added `tests/shrub-geometry.test.ts` for finite geometry, color attributes, plausible bounds and distinct variants.
+- Detailed acceptance criteria and Gemini follow-up prompt: `docs/SHRUB_REALISM_MASTER_SPEC.md`.
+
+Verification:
+- Source and regression tests are committed to the working branch.
+- CI must be checked for type-check, unit-test and production-build results.
+- No live Preview or Android visual inspection has been performed; actual visual realism and device performance remain PENDING.
