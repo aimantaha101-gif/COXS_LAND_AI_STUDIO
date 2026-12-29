@@ -189,3 +189,62 @@ export function buildDetailedBambooTree(): { culmGeo: THREE.BufferGeometry; leaf
   }
   return { culmGeo: merge(culms), leafGeo: merge(leaves) };
 }
+
+export type BroadleafTreeKind = 'rainTree' | 'koroi' | 'arjun';
+
+/** Branch-led canopy builders for Bangladesh broadleaf species beyond mango and jackfruit. */
+export function buildDetailedCanopyTree(kind: BroadleafTreeKind): { trunkGeo: THREE.BufferGeometry; leafGeo: THREE.BufferGeometry } {
+  const trunkParts: THREE.BufferGeometry[] = [];
+  const leafParts: THREE.BufferGeometry[] = [];
+  const height = kind === 'rainTree' ? 8.8 : kind === 'koroi' ? 8.0 : 8.6;
+  const spread = kind === 'rainTree' ? 3.45 : kind === 'koroi' ? 3.0 : 2.45;
+  const main = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0.06, height * 0.28, 0.02),
+    new THREE.Vector3(-0.08, height * 0.62, -0.03),
+    new THREE.Vector3(0.02, height, 0.04),
+  ]);
+  trunkParts.push(tube(main.getPoints(14), kind === 'arjun' ? 0.28 : 0.24, 7));
+
+  const branchCount = kind === 'rainTree' ? 10 : 8;
+  for (let branch = 0; branch < branchCount; branch++) {
+    const angle = branch * 2.399963;
+    const level = height * (kind === 'rainTree' ? 0.58 : 0.55) + (branch % 3) * 0.42;
+    const reach = spread * (0.72 + (branch % 4) * 0.09);
+    const base = new THREE.Vector3(Math.cos(angle) * 0.12, level, Math.sin(angle) * 0.12);
+    const mid = new THREE.Vector3(Math.cos(angle) * reach * 0.58, level + (kind === 'arjun' ? 0.95 : 0.32), Math.sin(angle) * reach * 0.58);
+    const tip = new THREE.Vector3(Math.cos(angle) * reach, level + (kind === 'rainTree' ? -0.18 : 0.42), Math.sin(angle) * reach);
+    trunkParts.push(tube([base, mid, tip], 0.085 - (branch % 3) * 0.012, 5));
+
+    for (let twig = 0; twig < 4; twig++) {
+      const t = 0.28 + twig * 0.19;
+      const anchor = base.clone().lerp(tip, t);
+      const twigYaw = angle + (twig % 2 === 0 ? 1 : -1) * (0.38 + twig * 0.11);
+      const twigLength = kind === 'rainTree' ? 0.92 : kind === 'koroi' ? 0.76 : 0.64;
+      const twigTip = anchor.clone().add(new THREE.Vector3(Math.cos(twigYaw) * twigLength, 0.22 + (twig % 2) * 0.12, Math.sin(twigYaw) * twigLength));
+      trunkParts.push(tube([anchor, anchor.clone().lerp(twigTip, 0.5), twigTip], 0.022, 4));
+
+      // Rain tree and Koroi use visibly compound leaflets along the twig; Arjun uses
+      // broader simple elliptic leaves. Every leaflet is a separate shaped mesh.
+      const leafletCount = kind === 'rainTree' ? 7 : kind === 'koroi' ? 5 : 4;
+      for (let leaflet = 0; leaflet < leafletCount; leaflet++) {
+        const leafT = 0.12 + leaflet * (0.76 / Math.max(1, leafletCount - 1));
+        const leafAnchor = anchor.clone().lerp(twigTip, leafT);
+        const sides = kind === 'arjun' ? [0] : [-1, 1];
+        for (const side of sides) {
+          const len = kind === 'arjun' ? 0.42 : kind === 'rainTree' ? 0.19 : 0.25;
+          const width = kind === 'arjun' ? 0.18 : kind === 'rainTree' ? 0.085 : 0.11;
+          const leaf = leafGeometry(len, width,
+            kind === 'arjun' ? 0x285b30 : 0x24542a,
+            kind === 'arjun' ? 0x79a64c : 0x80a84f);
+          leaf.rotateZ(side * (kind === 'arjun' ? 0.42 : 0.88));
+          leaf.rotateX(kind === 'rainTree' ? 0.72 : 0.58);
+          leaf.rotateY(twigYaw + side * 0.18);
+          leaf.translate(leafAnchor.x, leafAnchor.y + side * 0.045, leafAnchor.z);
+          leafParts.push(leaf);
+        }
+      }
+    }
+  }
+  return { trunkGeo: merge(trunkParts), leafGeo: merge(leafParts) };
+}
