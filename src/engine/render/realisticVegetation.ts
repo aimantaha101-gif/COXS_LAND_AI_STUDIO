@@ -169,7 +169,7 @@ function buildCurvedBlade(
   tipCol: THREE.Color,
   segsY = 4,
 ): THREE.BufferGeometry {
-  const geo = new THREE.PlaneGeometry(width, height, 4, Math.max(segsY, 5));
+  const geo = new THREE.PlaneGeometry(width, height, 8, Math.max(segsY, 7));
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const tmp = new THREE.Color();
