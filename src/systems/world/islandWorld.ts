@@ -225,6 +225,19 @@ export function mountainForestDensityAt(x: number, z: number): number {
   return clamp(density, 0, 1);
 }
 
+/**
+ * Deterministic macro grass-patch mask. Exactly 43% target coverage over eligible
+ * 8m ground cells; roads, structures, water, beach sand and exposed rock are excluded
+ * by the placement pass. Fine blade density is handled by the renderer's instanced clumps.
+ */
+export function grassCoverageAt(x: number, z: number): number {
+  const cellX = Math.floor(x / 8);
+  const cellZ = Math.floor(z / 8);
+  const hash = Math.sin(cellX * 127.1 + cellZ * 311.7 + 419.3) * 43758.5453123;
+  const value = hash - Math.floor(hash);
+  return value < 0.43 ? 1 : 0;
+}
+
 /** Preserved deterministic central jungle river centerline X for any world Z. */
 export function riverCenterX(z: number): number {
   return Math.sin(z * 0.014) * 26 + Math.cos(z * 0.008) * 10;
@@ -893,8 +906,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 9. Biome-accurate Bangladesh 54-species ground vegetation (denser grass blades, runners, sedges, ferns).
-    const targetVeg = 21600;
-    for (let i = 0; i < 180000 && vegetation.length < targetVeg; i++) {
+    const targetVeg = 48000;
+    for (let i = 0; i < 420000 && vegetation.length < targetVeg; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (this.isRoad(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) continue;
@@ -903,6 +916,9 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       if (h < 0.85 || h > 29.0 || this.slopeAt(x, z) > 0.64) continue;
 
       const surface = this.surfaceAt(x, z);
+      // Keep mineral soil visible between clumps: only 43% of eligible land cells
+      // receive grass, while each selected cell is populated with dense multi-blade tufts.
+      if (surface === 'rock' || surface === 'beach' || grassCoverageAt(x, z) === 0) continue;
       const forestDensity = mountainForestDensityAt(x, z);
       // Bias the doubled population toward the two mountain faces and connecting valley.
       // Open coastal/roadside areas still retain vegetation, but the northern jungle gets
