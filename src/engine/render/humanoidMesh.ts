@@ -18,6 +18,8 @@ export type HumanoidRig = {
   setHitReaction: (profile: HitReactionProfile | null, elapsedSeconds: number) => void;
   setDeathPose: (direction: CombatVector3, yaw: number, elapsedSeconds: number, durationSeconds: number, style: CombatDeathStyle) => void;
   setStride: (timeSec: number, speedNorm: number, aimRaised?: boolean) => void;
+  setStance: (stance: 'stand' | 'crouch' | 'prone' | 'getUp', progress?: number) => void;
+  setActionPose: (action: 'none' | 'aim' | 'reload', progress?: number) => void;
   setMuzzleFlash: (visible: boolean) => void;
   dispose: () => void;
 };
@@ -668,6 +670,22 @@ export function createHumanoidRig(opts: {
     rightArm.add(gun);
   }
 
+  // A dedicated pose root separates locomotion/stance transforms from world placement,
+  // yaw, hit reactions and death motion owned by the renderer.
+  const poseRoot = new THREE.Group();
+  poseRoot.name = 'humanoidPoseRoot';
+  for (const child of [...group.children]) {
+    group.remove(child);
+    poseRoot.add(child);
+  }
+  group.add(poseRoot);
+  let stanceYOffset = 0;
+  let proneBlend = 0;
+  const leftElbow = leftArm.userData.elbow as THREE.Group | undefined;
+  const rightElbow = rightArm.userData.elbow as THREE.Group | undefined;
+  const leftWrist = leftArm.userData.wrist as THREE.Group | undefined;
+  const rightWrist = rightArm.userData.wrist as THREE.Group | undefined;
+
   const rig: HumanoidRig = {
     group, bodyMat: suit, visorMat, muzzleFlash, leftLeg, rightLeg, leftArm, rightArm, headPivot,
     setHitReaction(profile: HitReactionProfile | null, elapsedSeconds: number): void {
@@ -702,34 +720,102 @@ export function createHumanoidRig(opts: {
     setStride(timeSec: number, speedNorm: number, aimRaised = false): void {
       const speed = THREE.MathUtils.clamp(speedNorm, 0, 1);
       const moving = speed > 0.035;
-      const frequency = speed > 0.68 ? 11.5 : 7.2;
+      const running = speed > 0.68;
+      const frequency = running ? 10.8 : 7.0;
       const phase = timeSec * frequency;
-      const amp = speed * 0.48;
-      const l = Math.sin(phase) * amp;
-      const r = Math.sin(phase + Math.PI) * amp;
+      const stride = speed * (running ? 0.58 : 0.43);
+      const l = Math.sin(phase) * stride;
+      const r = Math.sin(phase + Math.PI) * stride;
       const leftKnee = leftLeg.userData.knee as THREE.Group | undefined;
       const rightKnee = rightLeg.userData.knee as THREE.Group | undefined;
       const leftAnkle = leftLeg.userData.ankle as THREE.Group | undefined;
       const rightAnkle = rightLeg.userData.ankle as THREE.Group | undefined;
+      // Idle breathing and a restrained weight shift; walk/run use heel-to-toe leg timing.
+      const breath = Math.sin(timeSec * 1.65) * (moving ? 0.003 : 0.006);
+      const weightShift = moving ? Math.sin(phase * 0.5) * 0.012 * speed : Math.sin(timeSec * 0.7) * 0.008;
       leftLeg.rotation.x = l;
       rightLeg.rotation.x = r;
-      if (leftKnee) leftKnee.rotation.x = Math.max(0, -l) * 0.72;
-      if (rightKnee) rightKnee.rotation.x = Math.max(0, -r) * 0.72;
-      if (leftAnkle) leftAnkle.rotation.x = -l * 0.35;
-      if (rightAnkle) rightAnkle.rotation.x = -r * 0.35;
-      leftArm.rotation.x = aimRaised ? 0.9 : -l * 0.58;
-      rightArm.rotation.x = aimRaised ? 1.22 : (opts.withRifle ? 0.52 : -r * 0.58);
-      leftArm.rotation.z = aimRaised ? -0.28 : 0;
-      rightArm.rotation.z = aimRaised ? 0.12 : 0;
+      if (leftKnee) leftKnee.rotation.x = Math.max(0, -l) * (running ? 1.0 : 0.82);
+      if (rightKnee) rightKnee.rotation.x = Math.max(0, -r) * (running ? 1.0 : 0.82);
+      if (leftAnkle) leftAnkle.rotation.x = -l * 0.42 + Math.max(0, l) * 0.12;
+      if (rightAnkle) rightAnkle.rotation.x = -r * 0.42 + Math.max(0, r) * 0.12;
+      leftArm.rotation.x = aimRaised ? 0.92 : -l * (running ? 0.62 : 0.5) - breath;
+      rightArm.rotation.x = aimRaised ? 1.18 : (opts.withRifle ? 0.48 : -r * 0.5) - breath;
+      leftArm.rotation.z = aimRaised ? -0.24 : -weightShift * 1.8;
+      rightArm.rotation.z = aimRaised ? 0.10 : -weightShift * 1.2;
+      if (leftElbow) leftElbow.rotation.x = moving ? Math.max(0, -l) * 0.34 : 0.025;
+      if (rightElbow) rightElbow.rotation.x = moving ? Math.max(0, -r) * 0.26 : 0.04;
+      headPivot.rotation.x = moving ? -Math.abs(Math.sin(phase)) * 0.018 * speed : Math.sin(timeSec * 1.1) * 0.008;
+      headPivot.rotation.z = moving ? Math.sin(phase * 0.5) * 0.012 * speed : Math.sin(timeSec * 0.55) * 0.006;
       // Finger curl gives a relaxed grip at rest and closes slightly while running.
       for (const f of fingerChains) {
-        const curl = f.thumb ? 0.12 + speed * 0.1 : 0.18 + speed * 0.16;
+        const curl = f.thumb ? 0.10 + speed * 0.13 : 0.13 + speed * (running ? 0.25 : 0.17);
         f.root.rotation.x = curl;
-        f.middle.rotation.x = f.thumb ? 0.16 : 0.22 + speed * 0.08;
-        if (!f.thumb) f.distal.rotation.x = 0.12;
+        f.middle.rotation.x = f.thumb ? 0.14 : 0.18 + speed * 0.12;
+        if (!f.thumb) f.distal.rotation.x = 0.10 + speed * 0.05;
       }
-      group.position.y = moving ? Math.abs(Math.sin(phase * 2)) * 0.025 : 0;
-      group.rotation.z = moving ? Math.sin(phase) * 0.018 : 0;
+      const gaitBounce = moving ? Math.abs(Math.sin(phase * 2)) * (running ? 0.035 : 0.018) : breath;
+      poseRoot.position.y = stanceYOffset + gaitBounce;
+      poseRoot.rotation.z = moving ? Math.sin(phase) * 0.014 * speed : weightShift;
+      poseRoot.rotation.y = moving ? Math.sin(phase * 0.5) * 0.012 * speed : 0;
+    },
+    setStance(stance: 'stand' | 'crouch' | 'prone' | 'getUp', progress = 1): void {
+      const t = THREE.MathUtils.clamp(progress, 0, 1);
+      const eased = t * t * (3 - 2 * t);
+      const crouch = stance === 'crouch' ? eased : 0;
+      const prone = stance === 'prone' ? eased : stance === 'getUp' ? 1 - eased : 0;
+      proneBlend = prone;
+      const crouchOnly = crouch * (1 - prone);
+      stanceYOffset = -0.19 * crouchOnly + 0.13 * prone;
+      poseRoot.position.y = stanceYOffset;
+      poseRoot.position.z = -0.07 * prone;
+      poseRoot.rotation.x = -Math.PI * 0.5 * prone;
+      poseRoot.scale.set(1, 1 - 0.19 * crouchOnly, 1);
+      const lk = leftLeg.userData.knee as THREE.Group | undefined;
+      const rk = rightLeg.userData.knee as THREE.Group | undefined;
+      const la = leftLeg.userData.ankle as THREE.Group | undefined;
+      const ra = rightLeg.userData.ankle as THREE.Group | undefined;
+      leftLeg.rotation.x = -0.78 * crouchOnly - 0.18 * prone;
+      rightLeg.rotation.x = -0.78 * crouchOnly - 0.18 * prone;
+      if (lk) lk.rotation.x = 1.42 * crouchOnly + 0.72 * prone;
+      if (rk) rk.rotation.x = 1.42 * crouchOnly + 0.72 * prone;
+      if (la) la.rotation.x = -0.48 * crouchOnly - 0.2 * prone;
+      if (ra) ra.rotation.x = -0.48 * crouchOnly - 0.2 * prone;
+      leftArm.rotation.x = 0.22 * crouchOnly + 0.34 * prone;
+      rightArm.rotation.x = 0.28 * crouchOnly + 0.30 * prone;
+      leftArm.rotation.z = -0.12 * crouchOnly - 0.06 * prone;
+      rightArm.rotation.z = 0.12 * crouchOnly + 0.06 * prone;
+      if (leftElbow) leftElbow.rotation.x = 0.35 * crouchOnly + 0.18 * prone;
+      if (rightElbow) rightElbow.rotation.x = 0.35 * crouchOnly + 0.18 * prone;
+      headPivot.rotation.x = -0.08 * crouchOnly - 0.12 * prone;
+    },
+    setActionPose(action: 'none' | 'aim' | 'reload', progress = 1): void {
+      const t = THREE.MathUtils.clamp(progress, 0, 1);
+      if (action === 'none') return;
+      if (action === 'aim') {
+        leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, 0.92, t);
+        rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, 1.18, t);
+        leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, -0.24, t);
+        rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, 0.10, t);
+        if (leftElbow) leftElbow.rotation.x = THREE.MathUtils.lerp(leftElbow.rotation.x, 0.22, t);
+        if (rightElbow) rightElbow.rotation.x = THREE.MathUtils.lerp(rightElbow.rotation.x, 0.18, t);
+        if (leftWrist) leftWrist.rotation.x = THREE.MathUtils.lerp(leftWrist.rotation.x, -0.08, t);
+        if (rightWrist) rightWrist.rotation.x = THREE.MathUtils.lerp(rightWrist.rotation.x, -0.05, t);
+        poseRoot.rotation.x = THREE.MathUtils.lerp(poseRoot.rotation.x, -0.035, t);
+        return;
+      }
+      // Reload: support hand stays on the rifle while the dominant hand reaches down,
+      // works the magazine, then returns to the grip. Progress is a normalized 0..1 timeline.
+      const reach = Math.sin(Math.PI * t);
+      const returnBlend = t < 0.78 ? 0 : THREE.MathUtils.smoothstep(t, 0.78, 1);
+      leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, 0.86, 0.72);
+      rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, 0.72 + reach * 0.38, 0.82);
+      rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -0.20 + reach * 0.16, 0.82);
+      if (rightElbow) rightElbow.rotation.x = THREE.MathUtils.lerp(rightElbow.rotation.x, -0.42 + reach * 0.92, 0.82);
+      if (rightWrist) rightWrist.rotation.x = THREE.MathUtils.lerp(rightWrist.rotation.x, -0.25 + returnBlend * 0.25, 0.8);
+      if (leftElbow) leftElbow.rotation.x = THREE.MathUtils.lerp(leftElbow.rotation.x, 0.20, 0.65);
+      if (leftWrist) leftWrist.rotation.x = THREE.MathUtils.lerp(leftWrist.rotation.x, -0.06, 0.65);
+      headPivot.rotation.x = THREE.MathUtils.lerp(headPivot.rotation.x, -0.16 - reach * 0.08, 0.45);
     },
     setMuzzleFlash(visible: boolean): void { muzzleFlash.visible = visible; },
     dispose(): void {
