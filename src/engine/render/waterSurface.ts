@@ -44,7 +44,8 @@ export function sampleOceanWaveHeight(x: number, z: number, timeSec: number): nu
 }
 
 export function createWaterSurface(shoreline: ShorelineSystem, supportsVertexTextures = true): WaterSurfaceHandle {
-  const size = 1800;
+  // Extends beyond the offshore island and bridge so no exposed ocean-plane edge appears in play.
+  const size = 2800;
   const segs = 160;
   const geo = new THREE.PlaneGeometry(size, size, segs, segs);
   geo.rotateX(-Math.PI / 2);
