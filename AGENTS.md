@@ -298,3 +298,13 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Improve rain streaks and tiny irregular ground splashes; remove exaggerated perfect round plastic-looking ground spots. Wet soil, grass, leaves and rocks need physically plausible albedo/roughness response, not uniform glossy plastic.
 - Headphone/earphone audio must build on the existing AudioManager with clear stereo positioning, left/right direction, distance and source-following cues, plus occlusion where supported. Keep swimming splashes distinct from river-current ambience. Every sound candidate must be auditioned and previewed before approval.
 - Do not claim any of these visual/audio corrections are complete until typecheck, tests, build, live preview visual review and relevant Android/headphone device checks are actually completed. Keep this standard project-wide and preserve this file.
+
+## Owner-approved deep rework requirements (2026-12-29)
+
+Read `docs/WATERFALL_CAMP_VEGETATION_JOYSTICK_DEEP_REWORK.md` before modifying the waterfall, Army Camp, vegetation or joystick/auto-run systems. These are binding requirements, not optional visual suggestions.
+
+- The waterfall must be a physically and visually continuous source → upper fall → intermediate pool → lower fall → plunge pool → river system. Prevent water/terrain intersections, disappearing water, disconnected planes and fake impact effects. Validate from far, medium and close views.
+- Move the Army Camp farther from the waterfall/river scenic corridor only after auditing and updating every dependent anchor, building, prop, collision, road, interaction, audio and minimap reference. Never move only the visible mesh.
+- Vegetation must not look cartoon-like, primitive or like generic blobs. Use species-specific trunks, branches, leaf anatomy, irregular silhouettes, layered forest structure and natural ground cover. More instances alone do not equal better quality.
+- Auto-run must immediately cancel on deliberate joystick movement; releasing the joystick must not reactivate it. Explicit user action is required to start it again. Audit the existing controller and Settings integration before rewriting. Settings controls must be real, persisted and tested—not decorative toggles.
+- Follow the owner's preference for fewer but deeper, complete engineering batches. Do not submit tiny superficial geometry-only patches as finished work. Keep visual claims separate from automated test results.
