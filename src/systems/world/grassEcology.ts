@@ -126,14 +126,6 @@ export function grassEcologyProfileAt(x: number, z: number, input: GrassEcologyI
     flowerChance = 0.004;
     seedHeadChance = 0.018 + crackPocket * 0.035;
     exposedGround = 0.94;
-  } else if (forest > 0.36 || surface === 'forest') {
-    biome = 'jungle_floor';
-    speciesGroup = 'forest';
-    baseDensity = 0.35 + forest * 0.28;
-    heightScale = 0.62 + detail * 0.34;
-    flowerChance = 0.008 + detail * 0.012;
-    seedHeadChance = 0.035 + detail * 0.035;
-    exposedGround = 0.38;
   } else if (highland > 0.18 || surface === 'hill') {
     biome = 'coastal_mountain';
     speciesGroup = 'open';
@@ -142,6 +134,14 @@ export function grassEcologyProfileAt(x: number, z: number, input: GrassEcologyI
     flowerChance = 0.014 + detail * 0.022;
     seedHeadChance = 0.075 + detail * 0.085;
     exposedGround = 0.42 + steepness * 0.35;
+  } else if (forest > 0.36 || surface === 'forest') {
+    biome = 'jungle_floor';
+    speciesGroup = 'forest';
+    baseDensity = 0.35 + forest * 0.28;
+    heightScale = 0.62 + detail * 0.34;
+    flowerChance = 0.008 + detail * 0.012;
+    seedHeadChance = 0.035 + detail * 0.035;
+    exposedGround = 0.38;
   } else if (patch > 0.72 && detail > 0.56) {
     biome = 'tall_flowering';
     speciesGroup = 'open';
