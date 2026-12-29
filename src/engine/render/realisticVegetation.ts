@@ -254,6 +254,25 @@ export function createGroundSpeciesGeometries(): Record<VegetationForm, THREE.Bu
     tallParts.push(b);
   }
 
+  // Natural seed heads on a minority of tall stems, with tiny branched spikelets.
+  for (let head = 0; head < 7; head++) {
+    const a = head * 2.399963;
+    const stem = buildCurvedBlade(0.018, 0.34 + (head % 3) * 0.08, 0.04, 0.08, 0.004,
+      new THREE.Color(0x526638), new THREE.Color(0x9a965b), 3);
+    stem.rotateY(a);
+    stem.translate(Math.cos(a) * 0.08, 0.92 + (head % 3) * 0.1, Math.sin(a) * 0.08);
+    tallParts.push(stem);
+    for (let spike = 0; spike < 5; spike++) {
+      const side = spike % 2 === 0 ? -1 : 1;
+      const plume = buildCurvedBlade(0.022, 0.12 + (spike % 3) * 0.025, 0.025, side * 0.08, 0.003,
+        new THREE.Color(0x8c8950), new THREE.Color(0xb0a46a), 2);
+      plume.rotateZ(side * 0.52);
+      plume.rotateY(a + spike * 0.22);
+      plume.translate(Math.cos(a) * 0.08 + side * 0.04, 1.13 + (head % 3) * 0.1 + spike * 0.018, Math.sin(a) * 0.08);
+      tallParts.push(plume);
+    }
+  }
+
   // 5. sedge — tight wetland / marsh reed blades growing upright
   const sedgeParts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 14; i++) {
@@ -685,8 +704,9 @@ export function buildNaturalPalmDeadFronds(
 ): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const crown = new THREE.Vector3(crownTip.x, crownTip.y - 0.18, crownTip.z);
-  for (let f = 0; f < 2; f++) {
-    const angle = (f * Math.PI) + 0.55 + variant * 0.31;
+  const frondCount = 1 + (variant % 3);
+  for (let f = 0; f < frondCount; f++) {
+    const angle = (f * Math.PI * 2 / frondCount) + 0.55 + variant * 0.31;
     const length = 2.55 + f * 0.34 + variant * 0.08;
     const start = crown.clone().add(new THREE.Vector3(Math.cos(angle) * 0.18, 0, Math.sin(angle) * 0.18));
     const middle = start.clone().add(new THREE.Vector3(Math.cos(angle) * length * 0.48, -0.62, Math.sin(angle) * length * 0.48));
@@ -722,9 +742,29 @@ export function buildNaturalPalmDeadFronds(
 /** Four distinct natural shrub silhouettes made from individual curved leaves, not ellipsoid blobs. */
 export function buildDetailedShrubGeometry(variant: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const count = 58 + (variant % 4) * 12;
+  const count = 76 + (variant % 4) * 14;
   const baseColor = [0x254d24, 0x315c28, 0x294f2a, 0x3b632c][variant % 4];
   const tipColor = [0x6f9845, 0x83a94f, 0x71984b, 0x9aaa55][variant % 4];
+  // Fine woody stems and outward branches give each shrub a readable internal structure.
+  for (let stem = 0; stem < 7; stem++) {
+    const a = stem * 2.399963 + variant * 0.4;
+    const h = 0.62 + (stem % 3) * 0.19;
+    const branch = buildCurvedBlade(0.035 + (stem % 2) * 0.012, h, 0.06, Math.sin(a) * 0.14, 0.008,
+      new THREE.Color(0x493a27), new THREE.Color(0x806443), 3);
+    branch.rotateY(a);
+    branch.translate(Math.cos(a) * 0.12, 0.02, Math.sin(a) * 0.12);
+    parts.push(branch);
+  }
+  // Low outward roots keep the plant visually seated in soil instead of floating as a ball.
+  for (let root = 0; root < 5; root++) {
+    const a = root * Math.PI * 2 / 5;
+    const rootBlade = buildCurvedBlade(0.026, 0.36, 0.04, 0.08, 0.006,
+      new THREE.Color(0x3c3525), new THREE.Color(0x66513a), 2);
+    rootBlade.rotateX(1.36);
+    rootBlade.rotateY(a);
+    rootBlade.translate(Math.cos(a) * 0.22, 0.015, Math.sin(a) * 0.22);
+    parts.push(rootBlade);
+  }
   for (let i = 0; i < count; i++) {
     const a = i * 2.399963 + variant * 0.73;
     const ring = 0.18 + ((i * 17) % 13) / 13 * 0.58;
