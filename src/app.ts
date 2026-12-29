@@ -367,8 +367,66 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
             if (dist < 28 && g.fireCooldown <= 0) {
               g.fireCooldown = 1.65;
               g.flashTimer = 0.14;
-              gameplay.damagePlayer(9);
+              const healthBefore = gameplay.vitals.health;
+              const damageApplied = gameplay.damagePlayer(9);
               audio.playEvent('combat.rifleFire', { allowSynthFallback: true });
+              if (localPlayerRef && damageApplied > 0) {
+                const incomingDirection = {
+                  x: (player.position.x - g.x) / dist,
+                  y: 0,
+                  z: (player.position.z - g.z) / dist,
+                };
+                const lethal = gameplay.vitals.health <= 0;
+                const hitEvent = createCombatHitEvent({
+                  eventId: game.ids.create('combat-hit'),
+                  sequence: combatSequence++,
+                  matchId: world.seed,
+                  occurredAtMs: Date.now(),
+                  authority: 'localOnly',
+                  attackerId: g.id,
+                  targetId: localPlayerId,
+                  attackKind: 'bullet',
+                  weaponId: 'army-guard-rifle',
+                  weaponClass: 'rifle',
+                  projectileId: null,
+                  bodyPart: 'chest',
+                  hitPoint: {
+                    x: player.position.x,
+                    y: player.position.y + 1.05,
+                    z: player.position.z,
+                  },
+                  incomingDirection,
+                  targetForward: {
+                    x: -Math.sin(player.yaw),
+                    y: 0,
+                    z: -Math.cos(player.yaw),
+                  },
+                  sourceDistanceMeters: dist,
+                  damageApplied,
+                  healthBefore,
+                  healthAfter: gameplay.vitals.health,
+                  lethal,
+                  targetMotionState: player.moveState,
+                });
+                game.events.emit('combat:hit-resolved', hitEvent);
+                if (lethal) {
+                  game.events.emit('combat:death-started', {
+                    schemaVersion: 1,
+                    eventId: game.ids.create('combat-death'),
+                    sequence: combatSequence++,
+                    matchId: world.seed,
+                    occurredAtMs: Date.now(),
+                    authority: 'localOnly',
+                    targetId: localPlayerId,
+                    sourceHitEventId: hitEvent.eventId,
+                    bodyPart: 'chest',
+                    deathStyle: 'genericFall',
+                    fallDirection: incomingDirection,
+                    durationSeconds: 1.1,
+                    shouldDropHeldWeapon: true,
+                  });
+                }
+              }
               hud.set({ feedback: 'Army guard fired at you!' });
             }
           } else {
