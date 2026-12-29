@@ -225,6 +225,7 @@ export class CombatParticlePool {
     this.disposed = true;
     this.clear();
     this.scene.remove(this.mesh);
+    this.scene.remove(this.markMesh);
     this.mesh.geometry.dispose();
     this.markMesh.geometry.dispose();
     const materials = Array.isArray(this.mesh.material) ? this.mesh.material : [this.mesh.material];
