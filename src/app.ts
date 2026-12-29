@@ -2,7 +2,7 @@
 import { defaultQuality, QUALITY, type QualityName } from './core/config.ts';
 import type { MoveState } from './core/contracts.ts';
 import { createCombatHitEvent } from './systems/combat/combatEventFactory.ts';
-import { calculateCombatHitDamage, resolveHitscanTarget } from './systems/combat/combatResolver.ts';
+import { calculateCombatHitDamage, isHitscanObstructed, resolveHitscanTarget } from './systems/combat/combatResolver.ts';
 import { Game } from './core/game.ts';
 import { createStore } from './core/store.ts';
 import { ASSET_MANIFEST } from './data/assets.ts';
@@ -618,7 +618,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
               position: { x: guard.x, y: guard.y, z: guard.z },
             })),
           );
-          if (hit && world.hasLineOfSight(origin, hit.hitPoint)) {
+          if (hit && world.hasLineOfSight(origin, hit.hitPoint) && !isHitscanObstructed(origin, hit.hitPoint, world.getActiveCollisionBoxes())) {
             const target = guards.find((guard) => guard.id === hit.target.id);
             if (target?.alive) {
               const healthBefore = target.hp;
