@@ -207,7 +207,7 @@ test('Expanded IslandWorld: bridge, river, offshore islet, Army Camp plateau, an
   assert.equal(world.surfaceAt(ARMY_CAMP_POI.x, ARMY_CAMP_POI.z), 'campPad');
 
   // Outer deep sea fishing zone exists
-  assert.equal(world.fishingZoneAt(500, 0), 'deepSea');
+  assert.equal(world.fishingZoneAt(650, 0), 'deepSea');
 });
 
 test('Weapon catalog: 35 firearms plus 4 legacy utility entries across 6 classes with accurate range falloff', () => {
