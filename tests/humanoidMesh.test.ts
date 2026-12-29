@@ -117,3 +117,38 @@ test('local survivor clothing contains raised 3D folds and individual thread sti
   }
   rig.dispose();
 });
+
+test('survivor exposes complete crouch, prone and get-up stance poses', () => {
+  const rig = createHumanoidRig({
+    suitHex: 0x2f6f4e, vestHex: 0x3b4437, skinHex: 0xb98263,
+    helmetHex: 0x343b32, visorHex: 0x1e293b, withRifle: true, withBackpack: true,
+  });
+  const poseRoot = rig.group.getObjectByName('humanoidPoseRoot') as THREE.Group | undefined;
+  assert.ok(poseRoot, 'dedicated stance/locomotion pose root must exist');
+  rig.setStance('crouch', 1);
+  assert.ok(poseRoot.scale.y < 1);
+  assert.ok(poseRoot.position.y < 0);
+  rig.setStance('prone', 1);
+  assert.ok(poseRoot.rotation.x < -1.5);
+  rig.setStance('getUp', 1);
+  assert.ok(Math.abs(poseRoot.rotation.x) < 0.001);
+  assert.ok(Math.abs(poseRoot.scale.y - 1) < 0.001);
+  rig.dispose();
+});
+
+test('survivor supports idle, walk, run, aim and reload animation poses', () => {
+  const rig = createHumanoidRig({
+    suitHex: 0x2f6f4e, vestHex: 0x3b4437, skinHex: 0xb98263,
+    helmetHex: 0x343b32, visorHex: 0x1e293b, withRifle: true, withBackpack: true,
+  });
+  for (const [time, speed] of [[0, 0], [0.7, 0.55], [1.4, 1]] as const) {
+    rig.setStride(time, speed);
+    assert.ok(Number.isFinite(rig.leftLeg.rotation.x));
+    assert.ok(Number.isFinite(rig.rightArm.rotation.x));
+  }
+  rig.setActionPose('aim', 1);
+  assert.ok(rig.leftArm.rotation.x > 0.5);
+  rig.setActionPose('reload', 0.5);
+  assert.ok(Number.isFinite(rig.rightArm.rotation.x));
+  rig.dispose();
+});
