@@ -18,7 +18,7 @@ export function addItem(inventory: InventoryState, itemId: string, quantity: num
   if (!Number.isInteger(quantity) || quantity <= 0) return { ok:false, added:0, remainder:quantity, reason:'Quantity must be a positive integer.' };
   const freeWeight = Math.max(0, inventory.maxWeight - inventoryWeight(inventory));
   const byWeight = def.weight === 0 ? quantity : Math.floor((freeWeight + 1e-9) / def.weight);
-  const roomInStacks = Math.max(0, def.stackLimit * Math.max(1, Math.ceil(quantity / def.stackLimit)) - getItemCount(inventory,itemId));
+  const roomInStacks = Math.max(0, def.stackLimit - getItemCount(inventory,itemId));
   const accepted = Math.min(quantity, byWeight, roomInStacks);
   let remaining = accepted;
   for (const stack of inventory.stacks) {
@@ -49,9 +49,13 @@ export function equipItem(inventory: InventoryState, itemId: string): {ok:boolea
   if(getItemCount(inventory,itemId)<1) return {ok:false,reason:'Item is not in inventory.'};
   const slot=def.equipmentSlot;
   if(slot==='head'||slot==='torso'||slot==='back'||slot==='shirt'||slot==='pants'||slot==='shoes'||slot==='hands') {
+    const previous=inventory.equipment[slot];
     const removed=removeItem(inventory,itemId,1); if(!removed) return {ok:false,reason:'Unable to consume equipment item.'};
-    const previous=inventory.equipment[slot]; inventory.equipment[slot]=itemId;
-    if(previous) addItem(inventory,previous,1);
+    if(previous) {
+      const returned=addItem(inventory,previous,1);
+      if(!returned.ok) { addItem(inventory,itemId,1); return {ok:false,reason:'Not enough inventory capacity to swap equipment.'}; }
+    }
+    inventory.equipment[slot]=itemId;
     return {ok:true,replacedItemId:previous,reason:'Equipped.'};
   }
   return {ok:false,reason:'Unsupported equipment slot.'};
