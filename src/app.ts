@@ -912,9 +912,9 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       pushHud(false);
     },
     equipItem(itemId: string): boolean {
-      const helmet = itemId.match(/^helmet\\.level([123])$/);
-      const vest = itemId.match(/^vest\\.level([123])$/);
-      const backpack = itemId.match(/^backpack\\.level([123])$/);
+      const helmet = itemId.match(/^helmet\.level([123])$/);
+      const vest = itemId.match(/^vest\.level([123])$/);
+      const backpack = itemId.match(/^backpack\.level([123])$/);
       if (helmet) return this.equipHelmet(Number(helmet[1]) as 1|2|3);
       if (vest) return this.equipVest(Number(vest[1]) as 1|2|3);
       if (backpack) return this.equipBackpack(Number(backpack[1]) as 1|2|3);
