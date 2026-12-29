@@ -17,7 +17,7 @@ For seed `coxs-land`, the deterministic population observed in CI is **1,063 tre
 
 ## Validation
 - Type-check passed on the first CI run before the mobile-density tuning commit.
-- An earlier CI run passed type-check, unit tests and production build for the banyan/bamboo pass. The current final CI run for the five-species expansion and final docs is pending/in progress.
+- Final CI passed on commit `76d54e4aff082ed856dba39d21b949fa4a232c63`: dependency installation, type-check, all 165 unit tests and production build succeeded. The test output confirmed the exact population counts listed above.
 - Preview close/medium/far visual inspection: not performed.
 - Android FPS/memory/thermal checks: not performed.
 - Therefore the source implementation is complete for this focused pass, but visual quality and device performance remain unverified.
