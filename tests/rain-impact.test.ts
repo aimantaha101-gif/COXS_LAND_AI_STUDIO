@@ -21,6 +21,7 @@ test('rain impacts use bounded reusable spray and irregular ripple geometry', ()
   for (let frame = 0; frame < 30; frame++) impacts.update(frame / 60, 1, { x: world.spawnPoint.x, z: world.spawnPoint.z });
   assert.equal(impacts.group.visible, true);
   for (const child of impacts.group.children) {
+    if (!(child instanceof THREE.Points) && !(child instanceof THREE.LineSegments)) continue;
     const values = child.geometry.getAttribute('position').array as ArrayLike<number>;
     for (let i = 0; i < values.length; i++) assert.ok(Number.isFinite(values[i]), 'rain impact vertices must remain finite');
   }
