@@ -680,7 +680,6 @@ export function createHumanoidRig(opts: {
   }
   group.add(poseRoot);
   let stanceYOffset = 0;
-  let proneBlend = 0;
   const leftElbow = leftArm.userData.elbow as THREE.Group | undefined;
   const rightElbow = rightArm.userData.elbow as THREE.Group | undefined;
   const leftWrist = leftArm.userData.wrist as THREE.Group | undefined;
@@ -764,7 +763,6 @@ export function createHumanoidRig(opts: {
       const eased = t * t * (3 - 2 * t);
       const crouch = stance === 'crouch' ? eased : 0;
       const prone = stance === 'prone' ? eased : stance === 'getUp' ? 1 - eased : 0;
-      proneBlend = prone;
       const crouchOnly = crouch * (1 - prone);
       stanceYOffset = -0.19 * crouchOnly + 0.13 * prone;
       poseRoot.position.y = stanceYOffset;
