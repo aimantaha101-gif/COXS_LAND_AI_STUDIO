@@ -7,7 +7,7 @@ import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/sys
 import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
-import { MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
+import { getWaterfallCascadeProfile, MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
 
 const noopReport = () => {};
 
@@ -61,6 +61,9 @@ test('expanded world has a high snowy mountain, lower green mountain, separating
   assert.ok(smallPeak >= 31, `small green mountain bench should be near 32m, got ${smallPeak}`);
   assert.ok(largePeak > smallPeak && smallPeak > valley, 'the two mountain masses must read as separate elevations with a lower valley');
   assert.ok(MOUNTAIN_LANDMARK_LAYOUT.waterfall.sourceX < MOUNTAIN_LANDMARK_LAYOUT.waterfall.midX);
+  const cascade = getWaterfallCascadeProfile(world);
+  assert.ok(cascade.sourceY > cascade.intermediateY, 'upper waterfall must visibly descend into the intermediate pool');
+  assert.ok(cascade.intermediateY > cascade.lowerY, 'lower waterfall must be a distinct second drop');
   assert.ok(MOUNTAIN_LANDMARK_LAYOUT.waterfall.midX < MOUNTAIN_LANDMARK_LAYOUT.waterfall.lowerX);
   assert.equal(MOUNTAIN_LANDMARK_LAYOUT.largeTemple.x > 0, true, 'large temple belongs on the snowy mountain');
   assert.equal(MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x < 0, true, 'small temple belongs on the green mountain');
