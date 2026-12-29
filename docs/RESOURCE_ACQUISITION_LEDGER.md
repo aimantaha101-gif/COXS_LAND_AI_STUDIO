@@ -86,3 +86,42 @@ That first pass created the source register and materials import instructions. T
 ## Future update rule
 
 Whenever a new source is found, append it once and update the counts. When an actual file is downloaded, record it in the imported asset inventory and licence manifest. When the runtime begins using it and tests pass, change its status to integrated. Keep the three counts separate.
+
+
+## New source entries added on 2026-12-29 — audio/VFX/animation expansion (14)
+
+| # | Resource | Type | Licence / condition | COX'S LAND use |
+| ---: | --- | --- | --- | --- |
+| 27 | SFXFree / sfxfree.com | Large sound-effects library | Provider describes CC0; verify exact asset and current terms | Wildlife, vehicles, footsteps, UI, ambience |
+| 28 | Pixabay | SFX, music, video, images, 3D | Pixabay Content License; commercial use/modification, no standalone redistribution | Environment and wildlife audio; selected media |
+| 29 | Mixkit Sound Effects | Game SFX | Mixkit Sound Effects Free License permits video games; no standalone redistribution | Foley, wildlife, impacts, UI |
+| 30 | Meta Open Sound | Instruments and game/VR SFX | Instruments CC0; Oculus Audio Pack CC BY 4.0; folder-specific notices | UI/game feedback, prototypes |
+| 31 | FilmCow | Creator sound library | Creator states commercial use; verify current official download terms per clip | Foley, comedy/character SFX |
+| 32 | DailySounds | Game SFX | Creator states commercial game use; verify current first-party licence | UI, impacts, ambience |
+| 33 | Free SFX Library | Aggregated GitHub audio collection | Per-file CC0/public domain/Unlicense; retain upstream provenance | SFX discovery and curated imports |
+| 34 | YouTube Audio Library | Music/SFX for videos | YouTube video use guidance; not a general game licence | Promotional videos only unless separately cleared |
+| 35 | Rokoko mocap | Humanoid motion capture | Published packs allow commercial projects; verify download-specific terms | Humanoid animation retargeting |
+| 36 | BabylonJS Assets | Models, particles, textures, sounds | Repository root CC BY 4.0 unless folder says otherwise; docs describe CC0 for many assets | Particle, sound and model references |
+| 37 | itch.io VFX/animation discovery | Animated/VFX asset packs | Per item; CC0 filter is discovery only | Weather, combat, impact and UI effects |
+| 38 | Mint CC0 models | 3D models | Catalogue states CC0 1.0; verify individual listing | Trees, props, fish, terrain objects |
+| 39 | SceneCrate | Photogrammetry GLB scans | Selected models CC0 1.0; verify each model | Mossy rocks, ferns, plants, animals |
+| 40 | GameDev Market | Mixed creator assets | Per listing; marketplace has free and paid assets | Audio, animation, VFX, UI, props |
+
+**Cumulative catalogue:** 40 distinct provider/project entries (10 original + 16 previous expansion + 14 audio/VFX/animation expansion). The prior 16-entry expansion count remains unchanged. This is a source catalogue count, not a downloaded-file count.
+
+## Audio/VFX/animation expansion — import status
+
+- New source entries registered: 14.
+- New binary files downloaded in this expansion: 0.
+- New runtime assets integrated in this expansion: 0.
+- New runtime dependencies added in this expansion: 0.
+- YouTube/Instagram/Facebook/social content: discovery only; no ripping or assumed reuse rights.
+- SoundReality YouTube channel points to Pixabay; count Pixabay once and follow the exact Pixabay asset licence.
+- Mixkit free SFX may be used in games under its SFX licence; Mixkit free stock music is explicitly not permitted in video games.
+- YouTube Audio Library is listed for promotional video workflows only, not in-game audio absent a separate game licence.
+
+## New documentation for this expansion
+
+- `docs/SOUND_VFX_ANIMATION_SOURCE_CATALOG.md` — detailed audio-first source list, VFX/animation targets, social-media copyright rules and import priorities.
+- Existing `docs/THIRD_PARTY_ASSET_AND_CODE_REGISTER.md`, `docs/RESOURCE_ACQUISITION_LEDGER.md` and `ASSET_LICENSES.md` updated.
+- Backup branch created before the documentation writes: `backup/pre-audio-vfx-animation-expansion-2026-12-29`.
