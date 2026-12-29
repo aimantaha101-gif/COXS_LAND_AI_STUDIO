@@ -525,7 +525,7 @@ export function buildRealisticJhauTree(): { trunkGeo: THREE.BufferGeometry; cano
   }
 
   return {
-    trunkGeo: mergeSimple(trunkParts),
+    trunkGeo: mergeSimple(trunkParts, true),
     canopyGeo: mergeSimple(canopyParts, true, true),
   };
 }
@@ -646,7 +646,7 @@ export function buildDetailedFruitTreeGeometry(kind: 'mango' | 'jackfruit'): {
   }
 
   return {
-    trunkGeo: mergeSimple(trunkParts),
+    trunkGeo: mergeSimple(trunkParts, true),
     leafGeo: mergeSimple(leafParts, false, true),
     fruitGeo: mergeSimple(fruitParts),
   };
@@ -705,7 +705,7 @@ export function buildDetailedCanopyTreeGeometry(kind: 'rainTree' | 'koroi' | 'ar
       leafParts.push(leaf);
     }
   }
-  return { trunkGeo: mergeSimple(trunkParts), leafGeo: mergeSimple(leafParts, false, true) };
+  return { trunkGeo: mergeSimple(trunkParts, true), leafGeo: mergeSimple(leafParts, false, true) };
 }
 
 /**
@@ -755,7 +755,7 @@ export function buildDetailedBanyanGeometry(): { trunkGeo: THREE.BufferGeometry;
       leaf.translate(anchor.x, anchor.y, anchor.z); foliage.push(leaf);
     }
   }
-  return { trunkGeo: mergeSimple(wood), leafGeo: mergeSimple(foliage, false, true) };
+  return { trunkGeo: mergeSimple(wood, true), leafGeo: mergeSimple(foliage, false, true) };
 }
 
 /** Natural bamboo clump with individually segmented culms, raised nodes and compound leafy branches. */
@@ -796,7 +796,7 @@ export function buildDetailedBambooGeometry(): { culmGeo: THREE.BufferGeometry; 
       }
     }
   }
-  return { culmGeo: mergeSimple(culms), leafGeo: mergeSimple(foliage, false, true) };
+  return { culmGeo: mergeSimple(culms, true), leafGeo: mergeSimple(foliage, false, true) };
 }
 
 /** Pandanus/keya with a woody stem, exposed prop roots and long individually curved strap leaves. */
@@ -822,7 +822,7 @@ export function buildDetailedKeyaGeometry(): { trunkGeo: THREE.BufferGeometry; l
     leaf.rotateX(0.16 + (i % 4) * 0.12); leaf.rotateY(yaw); leaf.translate(0, 0.92, 0);
     leaves.push(leaf);
   }
-  return { trunkGeo: mergeSimple(wood), leafGeo: mergeSimple(leaves, false, true) };
+  return { trunkGeo: mergeSimple(wood, true), leafGeo: mergeSimple(leaves, false, true) };
 }
 
 /**
