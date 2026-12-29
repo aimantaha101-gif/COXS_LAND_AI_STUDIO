@@ -444,7 +444,13 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
               g.flashTimer = 0.14;
               const healthBefore = gameplay.vitals.health;
               const damageApplied = gameplay.damagePlayer(9, 'torso');
-              audio.playEvent('combat.rifleFire', { allowSynthFallback: true });
+              audio.playEvent('combat.rifleFire', {
+                allowSynthFallback: true,
+                distanceMeters: dist,
+                pan: localPlayerRef ? AudioManager.computePan(
+                  g.x, g.z, player.position.x, player.position.z, cameraYaw,
+                ) : 0,
+              });
               if (localPlayerRef && damageApplied > 0) {
                 const incomingDirection = {
                   x: (player.position.x - g.x) / dist,
@@ -690,7 +696,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
         recoilYaw += Math.sin((combatSequence + 1) * 1.71) * (handling?.recoilHorizontal ?? 0.2) * 0.0016;
         playerFlashTimer = 0.11;
         const audioProfile = getWeaponAudioProfile(def);
-        if (audioProfile.fireEvent) audio.playEvent(audioProfile.fireEvent);
+        if (audioProfile.fireEvent) audio.playEvent(audioProfile.fireEvent, { allowSynthFallback: true });
         else audio.playEvent('combat.knifeSwing');
         if (audioProfile.casingEject) {
           audio.playEventSequence([
@@ -857,7 +863,13 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       const active = gameplay.getActiveWeapon();
       const def = active ? findWeapon(active.state.defId) : undefined;
       const reloadStarted = gameplay.reloadActiveWeapon();
-      if (reloadStarted && def) { renderer.setWeaponReloadPose(); audio.playEventSequence(getWeaponReloadTimeline(def).events); }
+      if (reloadStarted && def) {
+        renderer.setWeaponReloadPose();
+        // Temporary mechanical cue keeps reload feedback audible until the real
+        // per-stage WAV recordings are imported; detailed timeline remains wired.
+        audio.playEvent('combat.reload', { allowSynthFallback: true });
+        audio.playEventSequence(getWeaponReloadTimeline(def).events);
+      }
       pushHud(false);
     },
     cycleWeapon(): void {
