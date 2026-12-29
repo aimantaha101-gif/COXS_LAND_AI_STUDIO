@@ -5,6 +5,8 @@ export type AircraftFinish = {
   accentColor?: number;
   windowColor?: number;
   scale?: number;
+  /** Hide landing gear for aircraft configured in flight. */
+  landingGearVisible?: boolean;
 };
 
 /**
@@ -104,22 +106,27 @@ export function createCommercialAircraft(finish: AircraftFinish = {}): THREE.Gro
     door.position.set(side * 1.43, 4.85, 8.4); root.add(door);
   }
 
-  // Landing gear: twin nose wheels and four main bogie wheels with struts.
-  const wheel = (x: number, y: number, z: number, radius: number) => {
-    const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.34, 20), rubber);
-    tire.rotation.z = Math.PI / 2; add(tire, x, y, z);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.48, 0.37, 16), metal);
-    hub.rotation.z = Math.PI / 2; add(hub, x, y, z);
-  };
-  const strut = (x: number, y: number, z: number, h: number) => {
-    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, h, 10), metal);
-    add(s, x, y, z);
-  };
-  strut(0, 1.35, 11.0, 2.6); wheel(-0.42, 0.42, 11.0, 0.43); wheel(0.42, 0.42, 11.0, 0.43);
-  for (const side of [-1, 1]) {
-    strut(side * 3.1, 1.35, -3.2, 2.7);
-    for (const z of [-4.05, -2.35]) wheel(side * 3.1, 0.48, z, 0.62);
+  // Parked aircraft retain detailed gear; airborne traffic retracts it to avoid a toy-like silhouette.
+  if (finish.landingGearVisible !== false) {
+    // Landing gear: twin nose wheels and four main bogie wheels with struts.
+    const wheel = (x: number, y: number, z: number, radius: number) => {
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.34, 20), rubber);
+      tire.rotation.z = Math.PI / 2; add(tire, x, y, z);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.48, 0.37, 16), metal);
+      hub.rotation.z = Math.PI / 2; add(hub, x, y, z);
+    };
+    const strut = (x: number, y: number, z: number, h: number) => {
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, h, 10), metal);
+      add(s, x, y, z);
+    };
+    strut(0, 1.35, 11.0, 2.6); wheel(-0.42, 0.42, 11.0, 0.43); wheel(0.42, 0.42, 11.0, 0.43);
+    for (const side of [-1, 1]) {
+      strut(side * 3.1, 1.35, -3.2, 2.7);
+      for (const z of [-4.05, -2.35]) wheel(side * 3.1, 0.48, z, 0.62);
+    }
+  
   }
+
   // Reinforced wing-root fairings and maintenance access panels.
   for (const side of [-1, 1]) {
     const fairing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 4.8), accent);
