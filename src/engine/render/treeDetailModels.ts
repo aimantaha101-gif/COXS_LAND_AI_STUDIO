@@ -168,14 +168,14 @@ export function buildDetailedBambooTree(): { culmGeo: THREE.BufferGeometry; leaf
       ring.translate(p.x, p.y, p.z);
       culms.push(ring);
 
-      if (node >= 4) {
+      if (node >= 5) {
         for (let spray = 0; spray < 3; spray++) {
           const side = spray - 1;
           const yaw = angle + side * 0.82 + node * 0.23;
           const twigTip = p.clone().add(new THREE.Vector3(Math.cos(yaw) * 0.72, 0.32 + spray * 0.08, Math.sin(yaw) * 0.72));
           culms.push(tube([p, p.clone().lerp(twigTip, 0.55), twigTip], 0.018, 4));
-          for (let leaf = 0; leaf < 5; leaf++) {
-            const anchor = p.clone().lerp(twigTip, 0.18 + leaf * 0.16);
+          for (let leaf = 0; leaf < 4; leaf++) {
+            const anchor = p.clone().lerp(twigTip, 0.22 + leaf * 0.19);
             const blade = leafGeometry(0.32 + (leaf % 2) * 0.07, 0.075, 0x315f2b, 0x82a94f);
             blade.rotateZ((leaf % 2 === 0 ? 1 : -1) * 0.92);
             blade.rotateX(0.92);
