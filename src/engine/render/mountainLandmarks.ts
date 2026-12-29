@@ -162,6 +162,7 @@ function createSnowPatch(
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
   const material = track(new THREE.MeshStandardMaterial({
     color: 0xf1f4f1,
     roughness: 0.94,
@@ -211,6 +212,7 @@ function createCascadeSheet(
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
   const material = track(new THREE.MeshPhysicalMaterial({
     color: 0x9bdce8,
     roughness: 0.14,
@@ -264,6 +266,7 @@ function createStreamRibbon(
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
   const material = track(new THREE.MeshPhysicalMaterial({
     color: 0x4eabb4,
     roughness: 0.2,
@@ -301,6 +304,7 @@ function createCliffBackdrop(
     position.setXYZ(i, centerX + x, (topY + bottomY) * 0.5 + y, centerZ + strata);
   }
   geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
   const material = track(new THREE.MeshStandardMaterial({
     color: 0x686a63,
     roughness: 0.96,
