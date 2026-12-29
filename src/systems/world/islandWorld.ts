@@ -918,7 +918,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       const surface = this.surfaceAt(x, z);
       // Keep mineral soil visible between clumps: only 43% of eligible land cells
       // receive grass, while each selected cell is populated with dense multi-blade tufts.
-      if (surface === 'rock' || surface === 'beach' || grassCoverageAt(x, z) === 0) continue;
+      if (surface === 'rock' || grassCoverageAt(x, z) === 0) continue;
       const forestDensity = mountainForestDensityAt(x, z);
       // Bias the doubled population toward the two mountain faces and connecting valley.
       // Open coastal/roadside areas still retain vegetation, but the northern jungle gets
