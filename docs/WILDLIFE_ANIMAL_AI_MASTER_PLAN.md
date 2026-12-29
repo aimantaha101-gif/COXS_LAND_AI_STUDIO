@@ -1,6 +1,6 @@
 # COX'S LAND — Wildlife & Animal AI Master Package
 **Prepared:** 2026-12-29  
-**Status:** Requirements and implementation prompt prepared; wildlife code is NOT yet implemented or verified.  
+**Status:** Master requirements remain authoritative. A 55-bird renderer is integrated on the survival-item branch; full mammal wildlife AI and horse gameplay are still NOT implemented or verified.  
 **Repository:** `aimantaha101-gif/COXS_LAND_AI_STUDIO`  
 **Branch:** `feature/detailed-humanoid-hands-feet`
 
@@ -153,3 +153,8 @@ These are typed data and behavior contracts only. There is still no live wildlif
 4. Add wildlife models and species-specific animation, prioritizing birds' recognizable small-scale detail and wing/perch/landing cycles.
 5. Connect habitat spawning, perception/AI and existing hyena corpse/burial mechanics.
 6. Add assets/audio and test in Preview/mobile; measure low-end performance.
+
+
+## 2026-12-29 — Partial bird renderer integration update
+
+The separate wildlife master package remains incomplete. The environment renderer now includes 55 habitat-local birds (parrot 15, shalik 15, crow 10, kite 10, elai-moyna 5) with procedural species colour/silhouette differences and basic flight/perch cycles. This does not implement the mammal roster, animal perception/behavior state machines, corpse scent/burial-to-hyena attack loop, horse rigs/gaits/bonding/riding, or full wildlife LOD. The original master-plan requirements remain authoritative for that work.
