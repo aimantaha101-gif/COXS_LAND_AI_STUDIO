@@ -1,0 +1,380 @@
+import * as THREE from 'three';
+import type { IslandWorld } from '../../systems/world/islandWorld.ts';
+
+/**
+ * First-22 environment pass.
+ * All geometry is original procedural Three.js geometry; no external asset licensing dependency.
+ * Coordinates are shared with IslandWorld's terrain profile.
+ */
+export const MOUNTAIN_LANDMARK_LAYOUT = {
+  largeMountain: { x: 110, z: -205, plateauY: 56, plateauRadiusX: 112, plateauRadiusZ: 84 },
+  smallMountain: { x: -110, z: -200, plateauY: 32, plateauRadiusX: 52, plateauRadiusZ: 40 },
+  largeTemple: { x: 148, z: -218, yaw: -0.42, scale: 1.35 },
+  smallTemple: { x: -126, z: -204, yaw: 0.34, scale: 0.82 },
+  waterfall: { sourceX: 184, midX: 211, lowerX: 235, z: -205, width: 8.5 },
+} as const;
+
+type Track = <T extends { dispose: () => void }>(item: T) => T;
+
+function makeStandard(track: Track, color: number, roughness: number, metalness = 0): THREE.MeshStandardMaterial {
+  return track(new THREE.MeshStandardMaterial({ color, roughness, metalness }));
+}
+
+function addBox(
+  parent: THREE.Group,
+  track: Track,
+  material: THREE.Material,
+  size: [number, number, number],
+  position: [number, number, number],
+  bevel = 0,
+): THREE.Mesh {
+  const geometry = track(bevel > 0
+    ? new THREE.BoxGeometry(size[0], size[1], size[2], 1, 1, 1)
+    : new THREE.BoxGeometry(...size));
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function addTemple(
+  root: THREE.Group,
+  track: Track,
+  scale: number,
+  large: boolean,
+  materials: {
+    stone: THREE.Material;
+    trim: THREE.Material;
+    roof: THREE.Material;
+    dark: THREE.Material;
+  },
+): void {
+  const s = scale;
+  const width = (large ? 15.5 : 9.2) * s;
+  const depth = (large ? 12.0 : 7.8) * s;
+  const plinthH = 0.72 * s;
+  const floorY = plinthH + 0.18 * s;
+  const slabT = 0.42 * s;
+  const columnH = (large ? 3.35 : 2.65) * s;
+  const columnR = 0.19 * s;
+
+  // Broad stepped stone footing, with the floor slab as a clean, continuous datum.
+  addBox(root, track, materials.stone, [width + 2.0 * s, 0.34 * s, depth + 2.0 * s], [0, 0.17 * s, 0]);
+  addBox(root, track, materials.trim, [width + 1.2 * s, 0.30 * s, depth + 1.2 * s], [0, 0.49 * s, 0]);
+  addBox(root, track, materials.stone, [width, slabT, depth], [0, floorY + slabT * 0.5, 0]);
+
+  // Rear sanctum walls sit on the slab, leaving a readable open pillared veranda.
+  const wallH = columnH * 0.82;
+  const wallT = 0.42 * s;
+  addBox(root, track, materials.stone, [width * 0.58, wallH, wallT], [0, floorY + slabT + wallH * 0.5, -depth * 0.30]);
+  addBox(root, track, materials.stone, [wallT, wallH, depth * 0.54], [-width * 0.29, floorY + slabT + wallH * 0.5, -depth * 0.02]);
+  addBox(root, track, materials.stone, [wallT, wallH, depth * 0.54], [width * 0.29, floorY + slabT + wallH * 0.5, -depth * 0.02]);
+
+  // Veranda columns terminate exactly at the underside of the roof beam.
+  // Their bases sit on top of the finished floor slab: no penetration and no floating gaps.
+  const roofBeamY = floorY + slabT + columnH;
+  const columns: Array<[number, number]> = [];
+  for (const x of [-width * 0.43, 0, width * 0.43]) {
+    columns.push([x, depth * 0.34], [x, -depth * 0.12]);
+  }
+  for (const [x, z] of columns) {
+    const column = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(columnR * 0.82, columnR * 1.12, columnH, 12, 1)),
+      materials.trim,
+    );
+    column.position.set(x, floorY + slabT + columnH * 0.5, z);
+    column.castShadow = true;
+    column.receiveShadow = true;
+    root.add(column);
+    const foot = new THREE.Mesh(track(new THREE.CylinderGeometry(columnR * 1.5, columnR * 1.65, 0.16 * s, 12)), materials.stone);
+    foot.position.set(x, floorY + slabT + 0.08 * s, z);
+    root.add(foot);
+    const capital = new THREE.Mesh(track(new THREE.BoxGeometry(columnR * 3.0, 0.16 * s, columnR * 3.0)), materials.trim);
+    capital.position.set(x, roofBeamY - 0.08 * s, z);
+    root.add(capital);
+  }
+
+  addBox(root, track, materials.trim, [width + 0.8 * s, 0.32 * s, depth + 0.8 * s], [0, roofBeamY + 0.12 * s, 0]);
+  // Two layered, gently sloped roof tiers with overhanging eaves.
+  const roof1 = new THREE.Mesh(track(new THREE.ConeGeometry(width * 0.78, 1.65 * s, 4)), materials.roof);
+  roof1.position.set(0, roofBeamY + 1.05 * s, -0.02 * s);
+  roof1.rotation.y = Math.PI * 0.25;
+  roof1.scale.z = depth / width;
+  roof1.castShadow = true;
+  root.add(roof1);
+  const roof2 = new THREE.Mesh(track(new THREE.ConeGeometry(width * 0.53, 1.2 * s, 4)), materials.roof);
+  roof2.position.set(0, roofBeamY + 2.05 * s, -0.02 * s);
+  roof2.rotation.y = Math.PI * 0.25;
+  roof2.scale.z = depth / width;
+  roof2.castShadow = true;
+  root.add(roof2);
+
+  // Dark recessed sanctum doorway and a raised lintel.
+  addBox(root, track, materials.dark, [1.55 * s, 2.45 * s, 0.10 * s], [0, floorY + slabT + 1.22 * s, -depth * 0.30 - wallT * 0.56]);
+  addBox(root, track, materials.trim, [2.1 * s, 0.28 * s, 0.55 * s], [0, floorY + slabT + 2.62 * s, -depth * 0.30]);
+
+  // Front approach steps; each tread overlaps the next by a small safe amount.
+  const steps = 5;
+  for (let i = 0; i < steps; i++) {
+    const rise = (i + 1) * (plinthH / steps);
+    const tread = new THREE.Mesh(track(new THREE.BoxGeometry(width * 0.34, rise / steps + 0.035 * s, 0.72 * s)), materials.stone);
+    tread.position.set(0, rise * 0.5, depth * 0.5 + (steps - i - 0.5) * 0.62 * s);
+    tread.castShadow = true;
+    tread.receiveShadow = true;
+    root.add(tread);
+  }
+}
+
+function createSnowPatch(
+  world: IslandWorld,
+  track: Track,
+  centerX: number,
+  centerZ: number,
+  radiusX: number,
+  radiusZ: number,
+  seed: number,
+): THREE.Mesh {
+  const rings = 12;
+  const slices = 48;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let ring = 0; ring <= rings; ring++) {
+    const r = ring / rings;
+    for (let i = 0; i <= slices; i++) {
+      const a = (i / slices) * Math.PI * 2;
+      const wobble = 1 + 0.055 * Math.sin(a * 5 + seed) + 0.032 * Math.cos(a * 9 - seed * 0.7);
+      const x = centerX + Math.cos(a) * radiusX * r * wobble;
+      const z = centerZ + Math.sin(a) * radiusZ * r * wobble;
+      const y = world.terrainHeightAt(x, z) + 0.16 + 0.08 * Math.sin(a * 3 + seed) * (1 - r);
+      positions.push(x, y, z);
+    }
+  }
+  for (let ring = 0; ring < rings; ring++) {
+    for (let i = 0; i < slices; i++) {
+      const a = ring * (slices + 1) + i;
+      const b = a + slices + 1;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const geometry = track(new THREE.BufferGeometry());
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const material = track(new THREE.MeshStandardMaterial({
+    color: 0xf1f4f1,
+    roughness: 0.94,
+    metalness: 0,
+    side: THREE.DoubleSide,
+  }));
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  return mesh;
+}
+
+function createCascadeSheet(
+  track: Track,
+  start: THREE.Vector3,
+  end: THREE.Vector3,
+  width: number,
+  seed: number,
+): THREE.Mesh {
+  const along = 28;
+  const across = 12;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const direction = end.clone().sub(start);
+  const side = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i <= along; i++) {
+    const t = i / along;
+    const center = start.clone().lerp(end, t);
+    const edgeWave = Math.sin(t * Math.PI * 5 + seed) * 0.22 + Math.sin(t * Math.PI * 11 + seed * 0.6) * 0.09;
+    for (let j = 0; j <= across; j++) {
+      const u = j / across;
+      const edge = (u - 0.5) * (width + edgeWave * (Math.abs(u - 0.5) * 2));
+      const streak = Math.sin(u * 47 + t * 31 + seed) * 0.035 + Math.sin(u * 83 - t * 17) * 0.018;
+      positions.push(center.x + direction.x * 0.025 + streak, center.y + Math.sin(t * Math.PI) * 0.08, center.z + edge);
+      uvs.push(u * 2.5, t * 3.5);
+    }
+  }
+  for (let i = 0; i < along; i++) {
+    for (let j = 0; j < across; j++) {
+      const a = i * (across + 1) + j;
+      const b = a + across + 1;
+      indices.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  const geometry = track(new THREE.BufferGeometry());
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const material = track(new THREE.MeshPhysicalMaterial({
+    color: 0x9bdce8,
+    roughness: 0.14,
+    metalness: 0.02,
+    transmission: 0.22,
+    transparent: true,
+    opacity: 0.78,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    clearcoat: 0.72,
+    clearcoatRoughness: 0.12,
+  }));
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  mesh.renderOrder = 3;
+  return mesh;
+}
+
+function createPool(track: Track, x: number, y: number, z: number, rx: number, rz: number): THREE.Group {
+  const group = new THREE.Group();
+  const waterMat = track(new THREE.MeshPhysicalMaterial({
+    color: 0x3c9ca9, roughness: 0.19, metalness: 0.02,
+    transparent: true, opacity: 0.84, transmission: 0.18,
+    clearcoat: 0.82, clearcoatRoughness: 0.1,
+  }));
+  const pool = new THREE.Mesh(track(new THREE.CircleGeometry(1, 48)), waterMat);
+  pool.rotation.x = -Math.PI / 2;
+  pool.scale.set(rx, rz, 1);
+  pool.position.y = y;
+  pool.receiveShadow = true;
+  group.add(pool);
+
+  const foamMat = track(new THREE.MeshBasicMaterial({ color: 0xe6f4f3, transparent: true, opacity: 0.62, side: THREE.DoubleSide }));
+  const foam = new THREE.Mesh(track(new THREE.TorusGeometry(Math.min(rx, rz) * 0.78, 0.12, 6, 64)), foamMat);
+  foam.rotation.x = Math.PI / 2;
+  foam.scale.set(rx / Math.min(rx, rz), rz / Math.min(rx, rz), 1);
+  foam.position.y = y + 0.035;
+  group.add(foam);
+  group.position.set(x, 0, z);
+  return group;
+}
+
+export type MountainLandmarksHandle = {
+  group: THREE.Group;
+  update: (timeSec: number) => void;
+};
+
+export function createMountainLandmarks(world: IslandWorld, track: Track): MountainLandmarksHandle {
+  const group = new THREE.Group();
+  group.name = 'coxs-alpine-mountain-landmarks';
+
+  const stone = makeStandard(track, 0xaaa99f, 0.88);
+  const trim = makeStandard(track, 0xd2c9b6, 0.76);
+  const roof = makeStandard(track, 0x536b70, 0.78);
+  const dark = makeStandard(track, 0x292d2b, 0.94);
+  const snow = [
+    createSnowPatch(world, track, 110, -205, 78, 58, 1.2),
+    createSnowPatch(world, track, 158, -224, 38, 27, 3.4),
+    createSnowPatch(world, track, 185, -205, 24, 36, 5.1),
+    createSnowPatch(world, track, 80, -252, 31, 23, 7.3),
+  ];
+  for (const patch of snow) group.add(patch);
+
+  // Large snowy-side temple and the smaller green-side temple share the same grounded construction.
+  const largeTemple = new THREE.Group();
+  addTemple(largeTemple, track, MOUNTAIN_LANDMARK_LAYOUT.largeTemple.scale, true, { stone, trim, roof, dark });
+  largeTemple.position.set(
+    MOUNTAIN_LANDMARK_LAYOUT.largeTemple.x,
+    world.terrainHeightAt(MOUNTAIN_LANDMARK_LAYOUT.largeTemple.x, MOUNTAIN_LANDMARK_LAYOUT.largeTemple.z) + 0.12,
+    MOUNTAIN_LANDMARK_LAYOUT.largeTemple.z,
+  );
+  largeTemple.rotation.y = MOUNTAIN_LANDMARK_LAYOUT.largeTemple.yaw;
+  largeTemple.name = 'large-snow-mountain-temple';
+  group.add(largeTemple);
+
+  const smallTemple = new THREE.Group();
+  addTemple(smallTemple, track, MOUNTAIN_LANDMARK_LAYOUT.smallTemple.scale, false, { stone, trim, roof, dark });
+  smallTemple.position.set(
+    MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x,
+    world.terrainHeightAt(MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x, MOUNTAIN_LANDMARK_LAYOUT.smallTemple.z) + 0.12,
+    MOUNTAIN_LANDMARK_LAYOUT.smallTemple.z,
+  );
+  smallTemple.rotation.y = MOUNTAIN_LANDMARK_LAYOUT.smallTemple.yaw;
+  smallTemple.name = 'small-green-mountain-temple';
+  group.add(smallTemple);
+
+  // Two separate falling sheets and two receiving pools. The water is anchored to sampled cliff heights.
+  const wf = MOUNTAIN_LANDMARK_LAYOUT.waterfall;
+  const topY = world.terrainHeightAt(wf.sourceX, wf.z) + 1.15;
+  const midY = Math.max(world.terrainHeightAt(wf.midX, wf.z) + 0.55, topY - 11.5);
+  const lowY = Math.max(world.terrainHeightAt(wf.lowerX, wf.z) + 0.48, midY - 10.5);
+  const source = new THREE.Vector3(wf.sourceX, topY, wf.z);
+  const middle = new THREE.Vector3(wf.midX, midY, wf.z);
+  const lower = new THREE.Vector3(wf.lowerX, lowY, wf.z);
+
+  const sourceSpring = new THREE.Group();
+  const springRockMat = makeStandard(track, 0x777e7a, 0.9);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const rock = new THREE.Mesh(
+      track(new THREE.IcosahedronGeometry(0.8 + (i % 3) * 0.28, 1)),
+      springRockMat,
+    );
+    rock.position.set(source.x - 2.0 + Math.cos(a) * 3.4, topY - 0.35 + (i % 2) * 0.35, source.z + Math.sin(a) * 4.1);
+    rock.scale.set(1.25, 0.75 + (i % 3) * 0.16, 1.05);
+    rock.castShadow = true;
+    sourceSpring.add(rock);
+  }
+  group.add(sourceSpring);
+
+  const upperPool = createPool(track, middle.x + 1.6, midY - 0.12, middle.z, 7.8, 5.4);
+  const lowerPool = createPool(track, lower.x + 2.0, lowY - 0.12, lower.z, 10.4, 7.2);
+  group.add(upperPool, lowerPool);
+
+  const upperSheet = createCascadeSheet(track, source, new THREE.Vector3(middle.x, midY + 0.25, middle.z), wf.width, 1.7);
+  const lowerSheet = createCascadeSheet(track, new THREE.Vector3(middle.x + 3.5, midY + 0.18, middle.z + 0.15), new THREE.Vector3(lower.x, lowY + 0.22, lower.z), wf.width * 0.86, 4.9);
+  group.add(upperSheet, lowerSheet);
+
+  // A shallow rock-lined runout visually carries the lower pool toward the existing upper river.
+  const runoutMat = track(new THREE.MeshPhysicalMaterial({
+    color: 0x4eabb4, roughness: 0.22, transparent: true, opacity: 0.76,
+    transmission: 0.14, side: THREE.DoubleSide, depthWrite: false,
+  }));
+  const runoutCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(lower.x + 7, lowY + 0.12, lower.z + 1.2),
+    new THREE.Vector3(210, lowY - 3.8, -185),
+    new THREE.Vector3(150, lowY - 8.0, -166),
+    new THREE.Vector3(78, lowY - 12.2, -151),
+    new THREE.Vector3(18, 1.05, -143),
+    new THREE.Vector3(-8, 0.82, -140),
+  ]);
+  const runoutGeo = track(new THREE.TubeGeometry(runoutCurve, 72, 1.1, 8, false));
+  const runout = new THREE.Mesh(runoutGeo, runoutMat);
+  runout.name = 'waterfall-river-runout';
+  group.add(runout);
+
+  // Small fixed foam clusters at both impacts, not an unbounded particle emitter.
+  const foamMat = makeStandard(track, 0xe7f4f2, 0.42);
+  for (const [p, radius] of [[middle, 1.45], [lower, 2.0]] as Array<[THREE.Vector3, number]>) {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const foam = new THREE.Mesh(track(new THREE.SphereGeometry(radius * 0.32, 8, 6)), foamMat);
+      foam.position.set(p.x + Math.cos(a) * radius, p.y + 0.08, p.z + Math.sin(a) * radius * 0.65);
+      foam.scale.y = 0.16;
+      group.add(foam);
+    }
+  }
+
+  let lastPulse = 0;
+  return {
+    group,
+    update(timeSec): void {
+      const pulse = 0.5 + 0.5 * Math.sin(timeSec * 1.8);
+      upperPool.scale.setScalar(1 + pulse * 0.006);
+      lowerPool.scale.setScalar(1 + Math.sin(timeSec * 1.35 + 0.7) * 0.008);
+      upperSheet.material instanceof THREE.MeshPhysicalMaterial && (upperSheet.material.opacity = 0.72 + pulse * 0.06);
+      lowerSheet.material instanceof THREE.MeshPhysicalMaterial && (lowerSheet.material.opacity = 0.72 + (1 - pulse) * 0.06);
+      if (Math.abs(pulse - lastPulse) > 0.025) {
+        upperSheet.geometry.attributes.position.needsUpdate = false;
+        lowerSheet.geometry.attributes.position.needsUpdate = false;
+        lastPulse = pulse;
+      }
+    },
+  };
+}
