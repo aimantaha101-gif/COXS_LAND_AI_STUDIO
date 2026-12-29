@@ -228,8 +228,39 @@ export function createHumanoidRig(opts: {
   const lipShadow = material(0x5e3935, 0.82);
   const nostril = material(0x342723, 0.92);
   const skinShade = material(0x9b6c53, 0.88);
-  const head = sphere(headPivot, 0.132, skin, [0, 0.14, 0], 0.9, 1.08, 0.88);
+  // Sculpt a single continuous facial cranium instead of a featureless sphere.
+  // Front of the character faces -Z. Vertex shaping gives a tapered jaw, cheek planes,
+  // brow shelf, chin projection and a subtle integrated nasal bridge.
+  const faceGeometry = new THREE.SphereGeometry(0.132, 64, 48);
+  const facePosition = faceGeometry.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < facePosition.count; i++) {
+    let x = facePosition.getX(i);
+    let y = facePosition.getY(i);
+    let z = facePosition.getZ(i);
+    const yn = y / 0.132;
+    const front = THREE.MathUtils.clamp(-z / 0.132, 0, 1);
+    const jawTaper = 1 - 0.19 * THREE.MathUtils.smoothstep(-yn, 0.05, 0.82);
+    x *= jawTaper;
+    // Slightly fuller cheekbones and a narrower lower jaw.
+    const cheekBand = Math.exp(-Math.pow((yn + 0.12) / 0.22, 2));
+    x *= 1 + 0.055 * cheekBand;
+    // Brow ridge and chin are sculpted into the underlying surface.
+    const browBand = Math.exp(-Math.pow((yn - 0.42) / 0.12, 2));
+    const chinBand = Math.exp(-Math.pow((yn + 0.72) / 0.16, 2));
+    z -= 0.008 * browBand * front;
+    z -= 0.006 * chinBand * front;
+    // A restrained central nasal bridge transition; nose tip/alar cartilage are separate forms.
+    const noseBand = Math.exp(-Math.pow(x / 0.027, 2)) * Math.exp(-Math.pow((yn - 0.02) / 0.36, 2));
+    z -= 0.014 * noseBand * front;
+    facePosition.setXYZ(i, x, y, z);
+  }
+  faceGeometry.computeVertexNormals();
+  const head = mesh(headPivot, faceGeometry, skin, [0, 0.14, 0]);
   head.name = 'faceBase';
+  // Fine bump response uses the same deterministic skin grain at a restrained physical scale.
+  skin.bumpMap = skin.roughnessMap ?? null;
+  skin.bumpScale = 0.0022;
+  skin.roughness = 0.91;
   // Neck tendons and a soft raised collar at the base of the neck.
   capsule(headPivot, 0.066, 0.09, skin, [0, -0.006, 0.002]);
   for (const side of [-1, 1]) {
