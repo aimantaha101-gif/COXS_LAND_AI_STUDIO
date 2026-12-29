@@ -5,8 +5,8 @@ import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
-import { IslandWorld, OFFSHORE_ISLET, OFFSHORE_ROAD_BRIDGE_DEF, SMALL_OFFSHORE_ISLET, EXPANDED_ISLAND_RADIUS, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
-import { buildDetailedFruitTreeGeometry, buildDetailedCanopyTreeGeometry, buildDetailedShrubGeometry, buildNaturalPalmDeadFronds, buildNaturalPalmTrunk, buildRealisticJhauTree, createGroundSpeciesGeometries } from '../src/engine/render/realisticVegetation.ts';
+import { IslandWorld, OFFSHORE_ISLET, OFFSHORE_ROAD_BRIDGE_DEF, SMALL_OFFSHORE_ISLET, EXPANDED_ISLAND_RADIUS, SEA_LEVEL, TARGET_TREE_POPULATION, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
+import { buildDetailedFruitTreeGeometry, buildDetailedCanopyTreeGeometry, buildDetailedShrubGeometry, buildNaturalPalmDeadFronds, buildNaturalPalmTrunk, buildNaturalPalmCrown, buildDetailedBanyanGeometry, buildDetailedBambooGeometry, buildDetailedKeyaGeometry, buildRealisticJhauTree, createGroundSpeciesGeometries } from '../src/engine/render/realisticVegetation.ts';
 import { createGroundCoverDetails } from '../src/engine/render/groundCoverDetails.ts';
 import { BANGLADESH_BIRD_POPULATION, createWildlifeAndWreck } from '../src/engine/render/wildlifeAndWreck.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
@@ -275,6 +275,26 @@ test('detailed vegetation builders create non-empty finite Jhau, fruit-tree, and
 });
 
 
+test('all tree species use detailed 3D geometry with individually modelled foliage', () => {
+  const palm = buildNaturalPalmCrown(buildNaturalPalmTrunk(0).crownTip, 0);
+  const banyan = buildDetailedBanyanGeometry();
+  const bamboo = buildDetailedBambooGeometry();
+  const keya = buildDetailedKeyaGeometry();
+  const geometries = [palm, banyan.trunkGeo, banyan.leafGeo, bamboo.culmGeo, bamboo.leafGeo, keya.trunkGeo, keya.leafGeo];
+  assert.ok(palm.attributes.position.count > 2500, 'palm crown must use individual feather leaflets, not a few flat frond cards');
+  assert.ok(banyan.trunkGeo.attributes.position.count > 1200, 'banyan must include trunk, buttress roots, branches and aerial roots');
+  assert.ok(banyan.leafGeo.attributes.position.count > 2500, 'banyan canopy must use individual leaves');
+  assert.ok(bamboo.culmGeo.attributes.position.count > 2500, 'bamboo must include many segmented culms and node rings');
+  assert.ok(bamboo.leafGeo.attributes.position.count > 2500, 'bamboo must include compound leafy branches');
+  assert.ok(keya.trunkGeo.attributes.position.count > 100, 'keya must include woody stem and prop roots');
+  assert.ok(keya.leafGeo.attributes.position.count > 1500, 'keya must include curved strap leaves');
+  for (const geometry of geometries) {
+    const values = geometry.attributes.position.array as ArrayLike<number>;
+    for (let i = 0; i < values.length; i++) assert.ok(Number.isFinite(values[i]), 'all generated tree vertices must be finite');
+    geometry.dispose();
+  }
+});
+
 test('monsoon ground response accumulates during rain and dries gradually after rain', () => {
   const weather = createWeatherSurfaceSystem();
   for (let i = 0; i < 240; i++) weather.update(1, 0.8, i * 0.1, 0.1);
@@ -382,12 +402,15 @@ test('ground cover adds grounded forest-floor litter, twigs, moss and the small-
   for (const resource of owned) resource.dispose();
 });
 
-test('vegetation populations include doubled trees and grass, expanded bamboo groves and shrub understory', () => {
+test('world generates exactly 2,500 detailed tree placements, including palms in the total', () => {
   const world = new IslandWorld('coxs-land');
+  assert.equal(TARGET_TREE_POPULATION, 2500);
+  assert.equal(world.props.trees.length, TARGET_TREE_POPULATION, `expected exactly 2,500 trees, got ${world.props.trees.length}`);
+  assert.equal(world.props.trees.length, world.props.palms.length + world.props.casuarinas.length + world.props.broadleaf.length + world.props.banyans.length + world.props.bamboo.length);
   assert.ok(world.props.broadleaf.length >= 1440, `expected at least 1,440 broadleaf trees, got ${world.props.broadleaf.length}`);
   assert.ok(world.props.grass.length >= 21600, `expected at least 21,600 ground plants, got ${world.props.grass.length}`);
   assert.ok(world.props.bushes.length >= 1900, `expected expanded shrub understory, got ${world.props.bushes.length}`);
-  assert.ok(world.props.bamboo.length >= 100, `expected at least 100 bamboo clumps, got ${world.props.bamboo.length}`);
+  assert.ok(world.props.bamboo.length >= 60, `expected at least 60 detailed bamboo clumps, got ${world.props.bamboo.length}`);
 });
 
 test('Bangladesh bird roster preserves the requested five species populations', () => {
