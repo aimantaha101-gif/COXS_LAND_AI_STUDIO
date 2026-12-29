@@ -146,8 +146,7 @@ The following **11 additional source entries** were researched and added on 2026
 #### CGBookcase — additional CC0 PBR texture source
 - Library: https://www.cgbookcase.com/
 - Creator's licence statement: https://www.dorianzgraggen.com/projects/cgbookcase/
-- CC0 is stated by the creator for the texture library, including commercial use. Recheck the selected texture's page and keep its source metadata.
-- Useful for supplementary stone, concrete, soil, wood, tile and surface-detail maps. Treat it as a secondary source after Poly Haven and ambientCG.
+- CC0 is stated by the creator for the texture library, including commercial use. Recheck the selected texture's page and keep its source metadata.- Useful for supplementary stone, concrete, soil, wood, tile and surface-detail maps. Treat it as a secondary source after Poly Haven and ambientCG.
 
 #### Sketchfab downloadable model catalogue
 - Free model discovery: https://sketchfab.com/features/free-3d-models
@@ -288,3 +287,114 @@ These are **5 additional source entries**, bringing the catalogue to 26 distinct
 - Yuka and three-pathfinding solve different problems: steering/agent AI versus navmesh pathfinding. They may complement each other, but should not both be added unless the gameplay needs both.
 - Rapier and cannon-es are alternative physics candidates, not a recommendation to install both.
 - Keep the existing project architecture first; benchmark alternatives in isolated tests before replacing anything.
+
+## 13. Audio, VFX, animation and social-source expansion — researched 2026-12-29
+
+**This section adds 14 distinct provider/project entries to the cumulative catalogue (26 → 40).** These are developer-source registrations only. No sound, animation, model, texture, or VFX binary was downloaded or integrated by this documentation update.
+
+### A. Game-ready sound libraries and audio source collections
+
+#### SFXFree — large CC0 sound-effects discovery library
+- Website: https://sfxfree.com/
+- YouTube discovery channel: https://www.youtube.com/@sfxfreeaudio
+- The channel describes the site as a library of 180,000+ CC0 sound effects/music tracks, with no attribution and game use allowed. Treat this as the provider's stated policy, not a substitute for checking the exact asset page and current terms.
+- Useful searches: animal calls, birds, frogs, insects, horses, footsteps, vehicles, doors, impacts, UI, ocean, rain and ambience.
+- Do not download from a YouTube video/audio rip. Follow the creator's official download link and preserve the exact asset page and licence snapshot.
+
+#### Pixabay — sound effects, music, video, images and 3D assets
+- Library: https://pixabay.com/
+- FAQ: https://pixabay.com/service/faq/
+- Licence summary: https://pixabay.com/service/license-summary/
+- Pixabay states that content may be used, modified and adapted commercially without attribution, subject to prohibited uses. Standalone redistribution is prohibited. The full current Content License is legally controlling; some content may carry third-party trademark, privacy or publicity rights.
+- Good for missing natural ambience, birds, wind, rain, ocean, water, footsteps and selected environmental video references.
+- Record the individual item URL, contributor, download date and licence. Do not ship raw files as a sound pack or asset library.
+
+#### Mixkit — Sound Effects Free License only
+- SFX library: https://mixkit.co/free-sound-effects/
+- Exact SFX licence: https://mixkit.co/license/modal/sfxFree/
+- Mixkit's Sound Effects Free License expressly lists video games and permits use in commercial end products; attribution is not required. It prohibits standalone redistribution, stock/asset-pack resale and supplying the sound as a source file.
+- **Important distinction:** Mixkit's free Stock Music licence explicitly excludes video games. Do not use Mixkit free music in COX'S LAND under that licence. This registration is for sound effects only unless a separate licence expressly allows game use.
+
+#### Meta Open Sound — official open audio collection
+- Repository: https://github.com/facebookincubator/Meta-open-sound
+- Contains instrument sample libraries and game/VR sound effects in WAV/OGG.
+- The repository describes the instrument samples as CC0 1.0; the Oculus Audio Pack/game and VR SFX are CC BY 4.0 and require attribution. Preserve the exact folder-level licence and notices; do not apply CC0 to the whole repository.
+- Useful for interface/interaction/game feedback and audio prototyping. Not a substitute for recorded environmental Foley where realism matters.
+
+#### FilmCow — creator-published royalty-free sound library
+- Creator channel: https://www.youtube.com/watch?v=rR5Qc766QVg
+- Official library linked by creator: https://filmcow.com/
+- The creator's published video describes 4,000+ sounds as free for personal and commercial use. Confirm the current download-page terms and exact clip restrictions before importing; the video statement alone is not a complete licence record.
+- YouTube is a discovery route only: download from the creator's official library, not by extracting audio from the video.
+
+#### DailySounds — short game sound effects
+- Library: https://dailysounds.org/
+- A public creator post on itch.io describes downloadable MP3/WAV/OGG SFX for commercial games and prohibits raw sound-pack redistribution. Treat this as a promising source pending confirmation of the current first-party licence page and exact clip provenance.
+- Useful categories: UI clicks, coins, jumps, hits, whooshes, explosions and ambience loops. Verify the official terms before production use.
+
+#### Free SFX Library — curated GitHub collection
+- Repository: https://github.com/Robj1925/free-sfx-library
+- Repository describes 7,863 files sourced from 13 upstream collections, with CC0, public-domain or Unlicense terms and SHA-256 duplicate detection.
+- This is an aggregator, not a blanket licence. Preserve the upstream source and exact licence for every selected clip; reject any file whose origin/notice cannot be traced. Avoid copying the whole 2GB archive into COX'S LAND.
+- Useful for rapid discovery of UI, impacts, movement, foley and environmental clips after provenance review.
+
+#### YouTube Audio Library — video-only unless separately cleared
+- Official help: https://support.google.com/youtube/answer/3376882
+- YouTube describes its Audio Library as copyright-safe music and sound effects for YouTube videos. That statement does **not** grant a general game-engine/game-distribution licence.
+- Use for COX'S LAND promotional videos only within YouTube's stated terms. Do not put these files into the shipped game unless a separate licence explicitly grants video-game use.
+- YouTube creator channels such as SoundReality may point to a separately licensed Pixabay/download page. The actual linked asset licence controls, not the YouTube title/description or the phrase "no copyright".
+
+### B. Animation and motion capture
+
+#### Rokoko — free mocap animation collections
+- 263 mocap assets: https://www.rokoko.com/resources/download-263-rokoko-motion-capture-assets
+- 12 sports animations: https://www.rokoko.com/resources/rokoko-mocap-12-free-sports-animations
+- Rokoko states these collections may be used in games and commercial projects; the published packs include FBX files and Mixamo/Unreal/HumanIK skeleton variants. Confirm the download-specific licence and included notices.
+- Best candidates: humanoid locomotion, sports/movement, actions and animation-retargeting tests. These are not animal locomotion clips; horses, birds and wildlife need species-specific motion capture or authored rigs.
+- Retarget to the existing COX'S LAND skeleton and test foot sliding, root motion, hand/finger deformation, frame rate and file size. Do not import an entire pack before testing a representative clip.
+
+### C. 3D scans, VFX and asset discovery
+
+#### Babylon.js Assets — CC-licensed public asset collection
+- Repository: https://github.com/BabylonJS/Assets
+- Asset Librarian documentation: https://doc.babylonjs.com/features/featuresDeepDive/toolsAndResources/assetLibrarian/
+- The Asset Librarian documentation describes many built-in models, materials, particles, sounds and textures as CC0. However, the repository root states CC BY 4.0 unless an asset folder specifies otherwise. **Resolve the exact folder/file licence before reuse; do not assume the entire repository is CC0.**
+- Useful for particles, skyboxes, textures, sounds and sample models. Babylon-specific scene files/shaders may need conversion or recreation for Three.js.
+
+#### itch.io — free animated/VFX asset discovery
+- Free animated VFX: https://itch.io/game-assets/free/tag-animated/tag-vfx
+- Free CC0 VFX: https://itch.io/game-assets/free/tag-cc0/tag-vfx
+- This is a marketplace/discovery filter, not a blanket licence. The CC0 tag is a useful first filter, but inspect each creator's asset page and included files. Avoid non-commercial, no-derivatives or unclear licences for the commercial game.
+- Search targets: rain splashes, water impacts, fire, smoke, dust, muzzle flashes, explosions, hit sparks, blood alternatives, weather sprites, particle textures and UI transitions. Prefer shader/texture references that can be adapted to the game's 3D visual style.
+
+#### Mint — CC0 3D model catalogue
+- Library: https://mint.gg/free-cc0-3d-models
+- The catalogue describes its listed free models as CC0 1.0, including commercial use and modification. Verify that each selected model is in the CC0 collection and keep its item page and provenance.
+- Potential candidates: palm trees, terrain props, fish, ships, rocks and environmental objects. Inspect GLB size, triangle count, UVs, PBR maps, normals and mobile LOD needs before use.
+
+#### SceneCrate — photogrammetry scans and lightweight GLB assets
+- Library: https://scenecrate.com/
+- The catalogue describes selected plant, animal and prop scans as CC0 1.0, with standard and lightweight GLB variants and embedded PBR textures. Verify the exact model's CC0 label and included licence before use.
+- Particularly relevant candidates: mossy boulders, ferns and plants. Prefer lightweight GLB variants for mobile, then test alpha foliage overdraw and texture memory.
+
+#### GameDev Market — mixed free and paid creator assets
+- Marketplace: https://www.gamedevmarket.net/
+- Support/licence guidance: https://www.gamedevmarket.net/support
+- The marketplace states that hundreds of assets may be free and that creator credit is generally not required under its marketplace terms. Still inspect the exact asset licence, free/paid status, allowed platforms, source-file restrictions and redistribution rules.
+- Use as a discovery source for SFX, animation, VFX, UI and environment packs; never assume every listing is free or has identical rights.
+
+### D. Social-platform source and copyright rule
+
+- Facebook, Instagram, TikTok, YouTube and other social feeds are **discovery channels, not blanket asset licences**. A public post, Reel, Short, video description, "no copyright" label or creator upload does not automatically grant permission to download and ship its audio/video/model in a commercial game.
+- Save the creator's original asset-store/download URL and written licence/permission. Prefer CC0, MIT/Apache/BSD code, or a clearly worded commercial game asset licence. For CC-BY, preserve creator/title/source/licence/version and required credit. Reject NC/ND or unclear terms unless the rights holder grants written permission.
+- Never rip game sounds, music, animations, models, textures or VFX from PUBG, Free Fire, GTA, films, other games or social videos. Reuse only independently published assets and code with clear rights.
+- Do not bypass platform download controls or scrape private/restricted content.
+
+### E. COX'S LAND audio and VFX acquisition priorities
+
+1. **Highest audio priority:** monsoon rain layers (light/medium/heavy), wind gusts, distant thunder, rain-on-leaf/roof/soil, ocean surf, shoreline foam, river current, waterfall, wet footsteps/mud, dry grass/leaf footsteps, jungle insects, bird species calls, frog choruses, horse hoofbeats/breathing/neighs, vehicle engines/tyres/horns and aircraft/rotor sounds.
+2. **Combat audio:** weapon handling, reloads, dry fire, projectile pass-by, bullet impacts by material (soil/wood/metal/stone/water), suppressed and unsuppressed shots, ricochet, casing drops, hit reaction, armour/health feedback and distant combat tails. Use independently licensed recordings; do not extract from commercial games.
+3. **VFX:** rain surface splashes, puddle ripples, runoff, wet ground spray, waterfall mist, river foam, ocean spray, dust, sand kick-up, grass displacement, leaves, muzzle flash, smoke, impact decals, debris and restrained lightning.
+4. **Animation:** humanoid locomotion/combat/interaction, hand IK and foot IK references; species-specific horse/deer/boar/bird/fish movement; vehicle suspension/wheel rotation; doors, ladders, harvesting and item handling.
+5. **Mobile audio:** use short/streamed loops appropriately, avoid decoding many long WAVs at once, pool one-shots, use positional attenuation and priority limits, and test browser audio unlock/resume on Android.
+
