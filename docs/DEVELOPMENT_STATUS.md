@@ -343,3 +343,11 @@ Verification:
 - Source and regression tests are committed to the working branch.
 - CI must be checked for type-check, unit-test and production-build results.
 - No live Preview or Android visual inspection has been performed; actual visual realism and device performance remain PENDING.
+
+### 2026-12-29 — Road-aware micro grass and entrance clearance
+- Added a unified grass exclusion query covering existing road, bridge, river and building masks, actual paved-road polylines with a clean shoulder margin, and precomputed pedestrian corridors from enterable building doors to the nearest paved road within 55m.
+- Updated grass placement to use the unified exclusion query, preventing blades from spawning on road surfaces or across generated door-to-road access corridors.
+- Improved individual curved blade segmentation and edge curvature. The tuft geometry now contains 18 irregularly spaced blades; the layered jungle clump contains 16 staggered blades.
+- Added regression tests for road/bridge/door-path exclusion and grass geometry detail.
+- Permanent handoff/specification: `docs/REALISTIC_GRASS_AND_ROAD_INTEGRATION_MASTER.md`.
+- Status: source implementation and tests authored; automated CI and actual rendered/device verification must be checked for the latest commit. Visible blade-footprint coverage, prone-camera appearance and Android performance remain unverified until Preview/device inspection.
