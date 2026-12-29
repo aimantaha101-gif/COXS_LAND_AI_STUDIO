@@ -255,7 +255,7 @@ test('main island is approximately 1km wide and Saint Martin is separated by a 5
   assert.equal(world.radius, 500);
 
   const centerDistance = Math.hypot(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z);
-  const nominalSeaGap = centerDistance - world.radius - OFFSHORE_ISLET.radius;
+  const nominalSeaGap = OFFSHORE_ISLET.x - OFFSHORE_ISLET.radius - ISLAND_LINK_BRIDGE.startX;
   assert.ok(nominalSeaGap >= 450 && nominalSeaGap <= 550,
     `Saint Martin should sit about 500m beyond the main island coast, got ${nominalSeaGap}m`);
 
