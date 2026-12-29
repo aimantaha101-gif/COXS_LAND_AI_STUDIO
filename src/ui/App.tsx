@@ -193,10 +193,9 @@ export function App() {
 
   const handleScope = useCallback((): void => {
     const next = !scopeActive;
-    const zoom = next ? 1.28 : 1.0;
-    const updated = { ...savedSettings, camera: { ...savedSettings.camera, zoom } };
-    setScopeActive(next); setSavedSettings(updated); setDraftSettings(updated); saveGameSettings(updated); app.current?.applySettings(updated);
-  }, [scopeActive, savedSettings]);
+    setScopeActive(next);
+    app.current?.setAim(next);
+  }, [scopeActive]);
   const handleZoom = useCallback((): void => {
     const nextZoom = savedSettings.camera.zoom >= 1.18 ? 1 : 1.18;
     const updated = { ...savedSettings, camera: { ...savedSettings.camera, zoom: nextZoom } };
