@@ -398,3 +398,37 @@ These are **5 additional source entries**, bringing the catalogue to 26 distinct
 4. **Animation:** humanoid locomotion/combat/interaction, hand IK and foot IK references; species-specific horse/deer/boar/bird/fish movement; vehicle suspension/wheel rotation; doors, ladders, harvesting and item handling.
 5. **Mobile audio:** use short/streamed loops appropriately, avoid decoding many long WAVs at once, pool one-shots, use positional attenuation and priority limits, and test browser audio unlock/resume on Android.
 
+
+
+## 14. Additional sound, mocap and VFX sources — second sweep 2026-12-29
+
+Five further entries were researched after the initial audio/VFX/animation catalogue. These remain reference-only; no binaries were downloaded or integrated.
+
+### 99Sounds — royalty-free sound design packs
+- Website: https://99sounds.org/
+- About/licence statement: https://99sounds.org/about/
+- The publisher describes its sound libraries as 100% royalty-free for commercial and non-commercial use. Check the exact release page, included licence/readme and any creator-specific notices before import.
+- Useful for cinematic impacts, whooshes, braams, field recordings, rain and designed ambience. Do not assume all sounds are suitable as realistic field Foley; audition individually.
+
+### KinemIQ — game animation and mocap library
+- 35-animation CC0 pack: https://github.com/Kinemiq/free-game-animations
+- 460-clip catalogue: https://kinemiq.app/free-game-animations/
+- The 35-animation FBX/GLB pack is labelled CC0 1.0, including commercial use without attribution. The broader 460-clip catalogue mixes 175 CC0 handmade clips with 170 CC BY 4.0 clips and 115 CC BY 3.0 clips; attribution must follow each clip's embedded/source metadata.
+- Particularly useful because GLB exports can be tested directly in Three.js. Use humanoid clips only after skeleton/retarget, root-motion, foot-slide and transition QA. It does not provide species-correct animal motion.
+
+### CMU Graphics Lab Motion Capture Database
+- Database: https://mocap.cs.cmu.edu/
+- The database says its motion data may be included in commercially sold products, but may not be resold directly, even in converted form; its FAQ and per-recording notes must be followed.
+- Research/animation reference and possible motion source for humanoid locomotion/combat. Preserve source/citation and verify each motion file's terms before redistribution inside a game build. Do not crawl the site.
+
+### Brackeys VFX Bundle — particle textures and flipbooks
+- Asset page: https://getassetpack.com/asset/brackeys-vfx-bundle
+- The listing labels the bundle CC0, allowing commercial use and modification without attribution. It is a repack/remix of work by Kenney, Picster, Thomas Iché and CodeManu; inspect the included files and original creator notices before using.
+- Contains particle textures, flipbooks and sprite sheets. Potential reference/use for hit sparks, smoke, fire, dust and transitions. Its pixel/sprite style may not match the realistic world directly; use only suitable textures or as a reference for original 3D particle effects.
+
+### ThreeJS Water — advanced water rendering reference (licence pending)
+- Repository: https://github.com/jeantimex/threejs-water
+- Demonstrates water displacement, reflections/refractions, caustics and interactive geometry using Three.js.
+- The repository page reviewed in this pass did not establish a licence clearly enough to approve code reuse. **Reference/demo only; do not copy code or ship assets until the repository's current LICENSE and upstream Evan Wallace terms are verified.**
+- Evaluate only the relevant water shading/simulation ideas; this is not a drop-in solution for the current ocean/river system and may be too expensive for low-end Android.
+
