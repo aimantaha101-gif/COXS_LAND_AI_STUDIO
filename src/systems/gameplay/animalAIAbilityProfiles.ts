@@ -14,7 +14,7 @@ export type WildlifeSpecies =
 export type WildlifeAIState =
   | 'idle' | 'wander' | 'graze' | 'forage' | 'drink' | 'perch' | 'hop'
   | 'patrol' | 'stalk' | 'alert' | 'flee' | 'hide' | 'climb' | 'hang'
-  | 'swim' | 'school' | 'crawl' | 'burrow' | 'investigate' | 'chase'
+  | 'swim' | 'school' | 'crawl' | 'burrow' | 'investigate' | 'chase' | 'follow' | 'glide'
   | 'attack' | 'defend' | 'call-for-help' | 'return-to-habitat' | 'rest';
 
 export type WildlifeAbility =
@@ -23,7 +23,7 @@ export type WildlifeAbility =
   | 'trunk-grab' | 'trunk-spray' | 'herd-protect' | 'heavy-charge'
   | 'pack-hunt' | 'corpse-investigation' | 'stealth-stalk' | 'ambush'
   | 'powerful-pounce' | 'high-durability' | 'territorial-defence'
-  | 'mountable' | 'bonding' | 'wing-flight' | 'thermal-glide'
+  | 'mountable' | 'bonding' | 'wing-flight' | 'thermal-glide' | 'keen-vision'
   | 'ground-peck' | 'flock-alert' | 'schooling' | 'predator-evasion'
   | 'shoreline-crawl' | 'sideways-scuttle' | 'burrow-hide' | 'slow-crawl';
 
@@ -73,7 +73,7 @@ export const WILDLIFE_AI_PROFILES: readonly WildlifeAIProfile[] = [
   profile('monkey',['dense-forest','mountain-forest','tree-rich-hills'],['climb','hang','forage','wander','alert','defend','return-to-habitat'],['branch-climb','branch-grip','tail-balance','banana-forage','keen-hearing'],['ambient','idle','alert','call','attack','hurt','footstep','feeding'],0.9,0.45,0.62,34,120,['Use branch contact targets and hand/foot IK; transition naturally between canopy and ground.','Approach and interact with bananas; threatened individuals may shout, flee or defend.']),
   profile('elephant-adult',['forest','deep-jungle','forest-clearing','waterhole'],['wander','forage','drink','alert','defend','chase','return-to-habitat'],['trunk-grab','trunk-spray','herd-protect','heavy-charge','keen-smell'],['ambient','idle','call','warning','attack','hurt','death','footstep','trunk','feeding'],8.5,0.9,0.92,58,220,['Forest habitat only; adults protect calves and may charge if threatened.','Large mass and slow acceleration; trunk and ears animate independently.']),
   profile('elephant-medium',['forest','deep-jungle','forest-clearing'],['wander','forage','drink','alert','flee','defend'],['trunk-grab','trunk-spray','herd-protect','keen-smell'],['ambient','idle','call','warning','footstep','trunk','feeding'],5.8,0.65,0.9,48,220,['Stay near adult herd; avoid separating calves from adults.']),
-  profile('elephant-calf',['forest','deep-jungle','forest-clearing'],['follow','alert','flee','forage','rest'] as WildlifeAIState[],['herd-protect','keen-hearing'],['idle','call','hurt','footstep','trunk'],2.8,0.25,0.98,30,220,['Prioritise staying close to adults; adults react when calf is threatened.']),
+  profile('elephant-calf',['forest','deep-jungle','forest-clearing'],['follow','alert','flee','forage','rest'],['herd-protect','keen-hearing'],['idle','call','hurt','footstep','trunk'],2.8,0.25,0.98,30,220,['Prioritise staying close to adults; adults react when calf is threatened.']),
   profile('fox',['forest','jungle-edge','rocky-hills'],['wander','forage','investigate','alert','flee','hide'],['keen-hearing','keen-smell'],['ambient','idle','alert','call','footstep','feeding'],1.1,0.25,0.12,32,100,['Solitary cautious animal; investigate food scents then retreat when outmatched.']),
   profile('hyena',['deep-dense-jungle','forest-interior','remote-clearing'],['patrol','investigate','chase','attack','call-for-help','return-to-habitat'],['pack-hunt','keen-smell','corpse-investigation','high-durability'],['ambient','idle','alert','call','warning','attack','hurt','death','footstep','feeding'],5.5,0.95,0.88,62,260,['Pack investigates unburied animal corpses left by the player; use scent investigation before chase.','Very tough opponent; pack members coordinate but do not all attack on the same frame.']),
   profile('bear',['deep-forest','mountain-forest','remote-waterway'],['forage','wander','investigate','alert','defend','chase'],['keen-smell','high-durability','territorial-defence'],['ambient','idle','alert','warning','attack','hurt','death','footstep','feeding'],6.5,0.82,0.12,52,220,['Avoid urban areas; can investigate food and defend territory.']),
@@ -83,7 +83,7 @@ export const WILDLIFE_AI_PROFILES: readonly WildlifeAIProfile[] = [
   profile('parrot',['forest-canopy','coastal-trees'],['perch','hop','forage','alert','flee','return-to-habitat'],['wing-flight','flock-alert'],['ambient','idle','call','alert','wing-flap','feeding'],0.35,0.05,0.58,24,40,['Perch, hop, take off, fly and land; avoid endless circular flight.']),
   profile('shalik',['village-edge-trees','grassland','forest-edge'],['perch','hop','forage','alert','flee'],['wing-flight','ground-peck','flock-alert'],['ambient','idle','call','alert','wing-flap','feeding'],0.25,0.03,0.45,18,25,['Ground pecking and short hops; keep flocks small on mobile.']),
   profile('crow',['forest-edge','coast','town-edge'],['perch','hop','forage','investigate','alert','flee'],['wing-flight','ground-peck','flock-alert'],['ambient','idle','call','alert','wing-flap','feeding'],0.3,0.04,0.4,24,0,['Can scavenge safely at a distance; avoid spawning deep inside buildings.']),
-  profile('kite',['coast','forest-canopy','open-sky','cliff'],['thermal-glide','patrol','investigate','flee'],['wing-flight','thermal-glide','keen-vision'] as WildlifeAbility[],['ambient','call','alert','wing-flap'],0.4,0.08,0.08,55,0,['Glide most of the time; flap in bursts and bank while circling thermals.']),
+  profile('kite',['coast','forest-canopy','open-sky','cliff'],['thermal-glide','patrol','investigate','flee'],['wing-flight','thermal-glide','keen-vision'],['ambient','call','alert','wing-flap'],0.4,0.08,0.08,55,0,['Glide most of the time; flap in bursts and bank while circling thermals.']),
   profile('elai-moyna',['forest-edge','coastal-trees','village-edge-trees'],['perch','hop','forage','alert','flee'],['wing-flight','ground-peck','flock-alert'],['ambient','idle','call','alert','wing-flap','feeding'],0.25,0.03,0.5,18,25,['Exact species/model identity must be verified before production use.']),
   profile('reef-fish',['reef','shallow-water','open-water'],['school','swim','flee','return-to-habitat'],['schooling','predator-evasion'],['ambient','water-movement','feeding'],0.2,0.01,0.92,12,0,['Use underwater steering and schooling offsets; do not use terrestrial pathfinding.']),
   profile('sea-turtle',['reef','shallow-water','open-water','sandy-beach'],['swim','crawl','rest','flee','return-to-habitat'],['predator-evasion'],['ambient','water-movement','alert'],1.8,0.08,0.08,18,0,['Swim with flipper strokes; beach crawl only in shoreline zones.']),
