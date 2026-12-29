@@ -94,6 +94,31 @@ test('player smoothly turns to face the manually steered joystick direction', as
   assert.ok(Math.abs(player.yaw + Math.PI / 2) < 0.12, 'stopping should not snap the player back to the default heading');
 });
 
+test('crouch and prone commands change movement speed and restore standing movement', async () => {
+  const game = new Game(new MemoryStore(), noopReport);
+  const system = new PlayerSystem(game, flatWorld);
+  game.add(system);
+  await game.start();
+  const player = system.ensureLocalPlayer();
+
+  game.commands.send({ type: 'stance', player: player.id, stance: 'crouch' });
+  game.commands.send({ type: 'move', player: player.id, x: 0, z: -1, run: true });
+  for (let i = 0; i < 30; i++) game.tick(STEP);
+  assert.equal(player.stance, 'crouch');
+  assert.ok(Math.abs(player.velocity.z) <= 2.3, 'crouch must limit movement to a careful walk');
+
+  game.commands.send({ type: 'stance', player: player.id, stance: 'prone' });
+  for (let i = 0; i < 30; i++) game.tick(STEP);
+  assert.equal(player.stance, 'prone');
+  assert.ok(Math.abs(player.velocity.z) <= 1.1, 'prone movement must be slower than crouch');
+
+  game.commands.send({ type: 'stance', player: player.id, stance: 'stand' });
+  game.commands.send({ type: 'move', player: player.id, x: 0, z: -1, run: true });
+  for (let i = 0; i < 30; i++) game.tick(STEP);
+  assert.equal(player.stance, 'stand');
+  assert.ok(Math.abs(player.velocity.z) > 7.5, 'standing restores sprint speed');
+});
+
 test('player jumps, falls, lands on world height, and swims in water', async () => {
   const terrain: WorldQuery = {
     heightAt: () => 2,
