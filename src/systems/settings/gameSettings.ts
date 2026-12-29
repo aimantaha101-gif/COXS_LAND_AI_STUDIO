@@ -47,8 +47,8 @@ export type CharacterVisorId = 'obsidian' | 'amber' | 'cyan' | 'orange';
 export type CharacterSettings = {
   suitId: CharacterSuitId;
   visorId: CharacterVisorId;
-  /** Subtle safe cosmetic scale; never alters collision hitbox or physics. */
-  visualScale: number; // 0.94 .. 1.06
+  /** Visual-only scale; movement and collision remain unchanged. */
+  visualScale: number; // 1.05 .. 1.35
 };
 
 export type DisplaySettings = { showFps: boolean; quality: QualityName };
@@ -126,8 +126,8 @@ export const CONTROL_IDS: readonly ControlId[] = ['joystick', 'run', 'jump', 'us
 
 export const DEFAULT_CAMERA_SETTINGS: CameraSettings = {
   zoom: 1.0,
-  followDistance: 10.6,
-  heightOffset: 1.65,
+  followDistance: 7.6,
+  heightOffset: 1.9,
   verticalAngle: 0.48,
   shoulderOffset: 0.38,
 };
@@ -162,7 +162,7 @@ export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = { showFps: true, qualit
 export const DEFAULT_CHARACTER_SETTINGS: CharacterSettings = {
   suitId: 'jungle',
   visorId: 'obsidian',
-  visualScale: 1.0,
+  visualScale: 1.2,
 };
 
 export function createDefaultSettings(): GameSettings {
@@ -284,7 +284,7 @@ export function sanitizeCharacterSettings(input?: Partial<CharacterSettings>): C
   return {
     suitId: validSuit,
     visorId: validVisor,
-    visualScale: clamp(input?.visualScale ?? DEFAULT_CHARACTER_SETTINGS.visualScale, 0.94, 1.06, 1.0),
+    visualScale: clamp(input?.visualScale ?? DEFAULT_CHARACTER_SETTINGS.visualScale, 1.05, 1.35, DEFAULT_CHARACTER_SETTINGS.visualScale),
   };
 }
 
