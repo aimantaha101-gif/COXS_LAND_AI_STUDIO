@@ -245,10 +245,12 @@ function buildTerrainMesh(
   const riverBed = new THREE.Color(0x887756);
   const roadShoulder = new THREE.Color(0x7c7465);
   const campPad = new THREE.Color(0x76746c);
-  const coastGrass = new THREE.Color(0x638e43);
-  const lushGrass = new THREE.Color(0x3a6f31);
-  const forestFloor = new THREE.Color(0x2a4e23);
-  const mountainMoss = new THREE.Color(0x425e33);
+  // Natural exposed island earth is warm ochre/laterite, not a uniform green carpet.
+  // Vegetation meshes provide the visible green; terrain remains soil with irregular organic cover.
+  const coastGrass = new THREE.Color(0xb79a65);
+  const lushGrass = new THREE.Color(0x9a8052);
+  const forestFloor = new THREE.Color(0x59432d);
+  const mountainMoss = new THREE.Color(0x786044);
   const rockGray = new THREE.Color(0x726b5f);
   const rockDark = new THREE.Color(0x4e4a43);
 
@@ -280,9 +282,16 @@ function buildTerrainMesh(
     else if (surface === 'rock' || y > 26) {
       const strata = (Math.sin(y * 1.4) * 0.5 + 0.5) * 0.35;
       c.lerpColors(rockGray, rockDark, THREE.MathUtils.clamp((y - 20) / 18 + strata, 0, 1));
-    } else if (surface === 'hill') c.lerpColors(lushGrass, mountainMoss, THREE.MathUtils.clamp((y - 12) / 14, 0, 1));
-    else if (surface === 'forest') c.lerpColors(lushGrass, forestFloor, 0.58);
-    else c.lerpColors(coastGrass, lushGrass, THREE.MathUtils.clamp((y - 2.6) / 9.5, 0, 1));
+    } else if (surface === 'hill') {
+      // Exposed upper slopes show ochre mineral soil with darker weathered bands.
+      c.lerpColors(lushGrass, mountainMoss, THREE.MathUtils.clamp((y - 12) / 42, 0, 1));
+    } else if (surface === 'forest') {
+      // Forest floor is dark humus/leaf litter; canopy and ground plants supply the green.
+      c.copy(forestFloor).lerp(new THREE.Color(0x80603d), 0.18 + macro * 0.6);
+    } else {
+      // Dry tropical grassland: yellow-brown sandy loam, not green-painted terrain.
+      c.lerpColors(coastGrass, lushGrass, THREE.MathUtils.clamp((y - 2.6) / 18.0, 0, 1));
+    }
 
     if (slope > 0.28 && y > 2.0 && surface !== 'road' && surface !== 'campPad') {
       // Exposed convex slopes reveal mineral soil/rock; sheltered slopes retain more vegetation.
