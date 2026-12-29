@@ -15,6 +15,7 @@ import type { LightingSnapshot } from '../../systems/match/matchClock.ts';
 import {
   ARMY_CAMP_POI,
   BRIDGE_DEF,
+  OFFSHORE_ROAD_BRIDGE_DEF,
   RIVER_LEVEL,
   SEA_LEVEL,
   riverCenterX,
@@ -226,10 +227,10 @@ function buildTerrainMesh(
   maxAnisotropy: number,
   track: <T extends { dispose: () => void }>(item: T) => T,
 ): THREE.Mesh {
-  const size = 1040;
-  // 256 subdivisions provide ~4.06m terrain cells (vs 5.42m at 192),
-  // materially improving ridge silhouettes and foot-contact visual fidelity without an excessive mobile vertex budget.
-  const segments = 256;
+  const size = 2048;
+  // 384 subdivisions retain ~5.33m terrain cells while covering the expanded mainland,
+  // both offshore islands and the full sea-bridge approach without an excessive mobile vertex budget.
+  const segments = 384;
   const geo = track(new THREE.PlaneGeometry(size, size, segments, segments));
   geo.rotateX(-Math.PI / 2);
 
@@ -582,6 +583,71 @@ function buildBridgeGroup(track: <T extends { dispose: () => void }>(item: T) =>
       const pier = new THREE.Mesh(pierGeo, stoneMat);
       pier.position.set(cx + ox, deckY - 3.0, cz + oz);
       group.add(pier);
+    }
+  }
+  return group;
+}
+
+function buildOffshoreRoadBridge(
+  roadMaterial: THREE.Material,
+  track: <T extends { dispose: () => void }>(item: T) => T,
+): THREE.Group {
+  const def = OFFSHORE_ROAD_BRIDGE_DEF;
+  const group = new THREE.Group();
+  group.name = 'paved-offshore-sea-bridge';
+  const concrete = track(new THREE.MeshStandardMaterial({ color: 0x858982, roughness: 0.88 }));
+  const rail = track(new THREE.MeshStandardMaterial({ color: 0x626a6c, roughness: 0.72, metalness: 0.28 }));
+  const marking = track(new THREE.MeshStandardMaterial({ color: 0xe9e2c9, roughness: 0.78 }));
+  const deck = new THREE.Mesh(track(new THREE.BoxGeometry(def.widthX, 0.52, def.lengthZ)), roadMaterial);
+  deck.position.set(def.centerX, def.deckY - 0.26, def.centerZ);
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  group.add(deck);
+
+  // Reinforced concrete edge beams and continuous safety parapets.
+  for (const side of [-1, 1]) {
+    const x = def.centerX + side * (def.widthX * 0.5 - 0.28);
+    const beam = new THREE.Mesh(track(new THREE.BoxGeometry(0.56, 0.62, def.lengthZ)), concrete);
+    beam.position.set(x, def.deckY - 0.18, def.centerZ);
+    beam.castShadow = true;
+    beam.receiveShadow = true;
+    group.add(beam);
+    const parapet = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.92, def.lengthZ)), rail);
+    parapet.position.set(x - side * 0.42, def.deckY + 0.46, def.centerZ);
+    group.add(parapet);
+    const postGeo = track(new THREE.BoxGeometry(0.24, 1.05, 0.24));
+    for (let z = -def.lengthZ * 0.5 + 3; z <= def.lengthZ * 0.5 - 3; z += 8) {
+      const post = new THREE.Mesh(postGeo, rail);
+      post.position.set(x - side * 0.42, def.deckY + 0.48, def.centerZ + z);
+      group.add(post);
+    }
+  }
+
+  // Short dashed centre line and restrained edge lines make it read as a real paved road.
+  const edgeLineGeo = track(new THREE.BoxGeometry(0.12, 0.025, def.lengthZ - 3));
+  for (const side of [-1, 1]) {
+    const line = new THREE.Mesh(edgeLineGeo, marking);
+    line.position.set(def.centerX + side * 4.65, def.deckY + 0.015, def.centerZ);
+    group.add(line);
+  }
+  const dashGeo = track(new THREE.BoxGeometry(0.14, 0.028, 3.1));
+  for (let z = -def.lengthZ * 0.5 + 5; z < def.lengthZ * 0.5 - 3; z += 8) {
+    const dash = new THREE.Mesh(dashGeo, marking);
+    dash.position.set(def.centerX, def.deckY + 0.018, def.centerZ + z);
+    group.add(dash);
+  }
+
+  // Deep-water reinforced piers, placed below the deck and clear of the vehicle lane.
+  const pierGeo = track(new THREE.CylinderGeometry(0.92, 1.18, 13.8, 10));
+  for (const side of [-1, 1]) {
+    for (const z of [-43, -22, 0, 22, 43]) {
+      const pier = new THREE.Mesh(pierGeo, concrete);
+      pier.position.set(def.centerX + side * 4.15, def.deckY - 7.05, def.centerZ + z);
+      pier.castShadow = true;
+      group.add(pier);
+      const cap = new THREE.Mesh(track(new THREE.BoxGeometry(2.5, 0.7, 2.5)), concrete);
+      cap.position.set(def.centerX + side * 4.15, def.deckY - 0.6, def.centerZ + z);
+      group.add(cap);
     }
   }
   return group;
@@ -1187,13 +1253,15 @@ function buildSoftCloudCanopy(track: <T extends { dispose: () => void }>(item: T
   };
 }
 
+export const RAIN_STREAK_COUNT = 1_000;
+
 function buildRainSystem(track: <T extends { dispose: () => void }>(item: T) => T): {
   points: THREE.Group;
   update: (timeSec: number, rainIntensity: number) => void;
 } {
   // Two complementary layers: fine distant droplets and short streaks close to camera.
   // A fixed seed makes particle placement stable between launches and avoids visual popping.
-  const count = 720;
+  const count = RAIN_STREAK_COUNT;
   let seed = 0x51f15e;
   const random = (): number => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -1510,6 +1578,7 @@ export function createIslandScene(
   const river = buildRiverRibbon(track);
   group.add(river.mesh);
   group.add(buildBridgeGroup(track));
+  group.add(buildOffshoreRoadBridge(roadSurface.material, track));
 
   // Army Camp open gate perimeter + buildings + Saint Martin jetty.
   const armyPerimeter = buildArmyPerimeter(world, track);
