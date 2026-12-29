@@ -227,8 +227,8 @@ export function mountainForestDensityAt(x: number, z: number): number {
 
 /**
  * Deterministic macro grass-patch mask. Exactly 43% target coverage over eligible
- * 8m ground cells; roads, structures, water, beach sand and exposed rock are excluded
- * by the placement pass. Fine blade density is handled by the renderer's instanced clumps.
+ * 8m ground cells; roads, structures, water and exposed rock are excluded
+ * by the placement pass. Eligible coastal sand may use the beach vegetation catalog. Fine blade density is handled by the renderer's instanced clumps.
  */
 export function grassCoverageAt(x: number, z: number): number {
   const cellX = Math.floor(x / 8);
@@ -920,11 +920,9 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       // receive grass, while each selected cell is populated with dense multi-blade tufts.
       if (surface === 'rock' || grassCoverageAt(x, z) === 0) continue;
       const forestDensity = mountainForestDensityAt(x, z);
-      // Bias the doubled population toward the two mountain faces and connecting valley.
-      // Open coastal/roadside areas still retain vegetation, but the northern jungle gets
-      // much denser layered ground cover and naturally irregular hunting/traversal gaps.
-      const mountainCoverageChance = 0.42 + forestDensity * 0.58;
-      if (rand() > mountainCoverageChance) continue;
+      // The 43% macro mask is the island-wide coverage gate. Do not apply a second
+      // mountain-density rejection here: that would reduce total coverage below the user's
+      // 40–45% target. Forest density still selects the richer jungle vegetation biome.
       const nearRiver = Math.abs(x - riverCenterX(z)) < 24 && z > -165 && z < 265;
       const biome: VegetationBiome =
         surface === 'beach' ? 'beach' : surface === 'forest' || nearRiver || forestDensity > 0.24 ? 'jungle' : 'roadside';
