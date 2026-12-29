@@ -11,7 +11,7 @@ import { createHumanoidRig } from '../src/engine/render/humanoidMesh.ts';
 import { createMedicalLootVisual, createLootBoxVisual, disposeSurvivalItemVisual } from '../src/engine/render/survivalItemProps.ts';
 import { getItemPresentation } from '../src/systems/gameplay/itemPresentation.ts';
 import { createLootBox, createStandardLootBox, openLootBox, pickupWorldLoot, validateLootCatalog } from '../src/systems/gameplay/worldLootSystem.ts';
-import { createSurvivalMaterial, disposeSurvivalMaterialSet } from '../src/engine/render/survivalMaterials.ts';
+import { createSurvivalMaterial } from '../src/engine/render/survivalMaterials.ts';
 import { choosePerformanceTier } from '../src/engine/performancePolicy.ts';
 test('survival item catalog has unique, valid definitions',()=>{assert.deepEqual(validateItemCatalog(),[]);assert.ok(ITEM_CATALOG.length>=15);});
 test('inventory enforces stack and weight limits without losing overflow',()=>{const i=createInventory(1);const r=addItem(i,'medical.bandage',20);assert.equal(r.added,10);assert.equal(r.remainder,10);assert.equal(getItemCount(i,'medical.bandage'),10);});
