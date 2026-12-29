@@ -153,3 +153,10 @@ Latest known code commit: `4ec12e2c5e2314c67bddda3d54d091498cdc4c3e`.
 CI run `52401050953` for code commit `4ec12e2c5e2314c67bddda3d54d091498cdc4c3e` passed Type Check, Unit Tests and Production Build. Later documentation commits have separate Actions runs and must be checked independently.
 
 Next: complete Phase 4 runtime integration, then phases 5–10 in order. Only after Phase 10, implement the saved audio/menu/TESLA AIR BANGLADESH aircraft/rear-ramp/jump/altitude/manual Bangladesh-flag parachute/no-auto-deploy hard-landing specification in SESSION_HANDOFF.md.
+
+
+## Consolidated combat resume record — 2026-12-29
+
+Read `docs/COMBAT_MASTER_STATUS_AND_RESUME_PLAN.md` before any further weapon/combat/VFX work. It compares the two separate lines `feature/body-hit-reaction` and `feature/combat-architecture-foundation`, records the verified Phase 1–4 foundations, the newer anatomical hitscan/ADS/recoil integration, the 37-file audio manifest plus 9 missing sounds, and the exact ordered integration plan.
+
+**Do not assume the branches are merged.** Preserve both backups and compare branch heads before selecting an integration branch. The Phase 4 code commit on `feature/body-hit-reaction` has a recorded passing CI run; the latest changes on `feature/combat-architecture-foundation` have no returned CI status and remain unverified. Runtime hit-reaction, blood and impact VFX consumers, directional death, grenade runtime, footsteps, weapon VFX, loot/inventory/ammo, real weapon assets/audio and Preview/Android checks remain pending.
