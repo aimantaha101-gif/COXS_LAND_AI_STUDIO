@@ -188,13 +188,14 @@ export class GameplayManager implements GameSystem {
     return true;
   }
 
-  reloadActiveWeapon(): void {
+  reloadActiveWeapon(): boolean {
     const item = this.loadout[this.activeSlot];
-    if (!item || item.reloadingSec > 0) return;
+    if (!item || item.reloadingSec > 0) return false;
     const def = findWeapon(item.defId);
-    if (!def || def.magazineSize <= 0 || item.reserve <= 0 || item.magazine >= def.magazineSize) return;
+    if (!def || def.magazineSize <= 0 || item.reserve <= 0 || item.magazine >= def.magazineSize) return false;
     item.reloadingSec = def.reloadSec;
     this.setFeedback(`Reloading ${def.name}…`);
+    return true;
   }
 
   getVehicleVisualStates(): VehicleVisualState[] {
