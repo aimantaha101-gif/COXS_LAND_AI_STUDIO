@@ -23,6 +23,7 @@ import { loadGameSettings } from './systems/settings/settingsStorage.ts';
 import { footstepKeyForSurface, type SurfaceAudioType } from './data/audioRegistry.ts';
 import { getEssentialAudioAssets, getPresentAudioUrl } from './data/audioAssetMap.ts';
 import { findWeapon } from './systems/gameplay/weaponCatalog.ts';
+import { getWeaponHandlingProfile } from './systems/gameplay/weaponHandlingProfiles.ts';
 import { PlayerSystem } from './systems/player/playerSystem.ts';
 import { TeamSurvivalSystem } from './systems/teamwar/teamSurvivalSystem.ts';
 import { ARMY_CAMP_POI, IslandWorld, RIVER_LEVEL, SEA_LEVEL, riverCenterX } from './systems/world/islandWorld.ts';
@@ -144,6 +145,17 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
   const renderer = createRenderer(canvas, QUALITY[hud.get().quality], (contextLost) => hud.set({ contextLost }), world);
   renderer.setCameraSettings(initialSettings.camera);
   renderer.setCharacterAppearance(initialSettings.character);
+  let cameraSettings = { ...initialSettings.camera };
+  let aimActive = false;
+  let recoilYaw = 0;
+  let recoilPitch = 0;
+  let recoilRecoverySeconds = 0.28;
+  const applyWeaponAimCamera = (): void => {
+    const active = gameplay.getActiveWeapon();
+    const profile = active ? getWeaponHandlingProfile(active.state.defId) : undefined;
+    const zoom = aimActive && profile ? 60 / profile.adsFov : cameraSettings.zoom;
+    renderer.setCameraSettings({ ...cameraSettings, zoom });
+  };
   const perf = new PerfMonitor();
   let frame = 0;
   let last = 0;
@@ -415,7 +427,10 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
           v.speedNorm = g.speedNorm;
         }
 
-        renderer.render(player, cameraYaw, cameraPitch, elapsed, gameplay.getLighting(), guardVisuals, playerFlashTimer > 0);
+        const recoilDecay = Math.exp(-elapsed / Math.max(0.12, recoilRecoverySeconds));
+        recoilYaw *= recoilDecay;
+        recoilPitch *= recoilDecay;
+        renderer.render(player, cameraYaw + recoilYaw, cameraPitch + recoilPitch, elapsed, gameplay.getLighting(), guardVisuals, playerFlashTimer > 0);
       } catch (error) {
         cancelAnimationFrame(frame);
         reportError('frame', error);
@@ -573,6 +588,10 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
         return;
       }
       if (gameplay.fireActiveWeapon() && def) {
+        const handling = getWeaponHandlingProfile(def.id);
+        recoilRecoverySeconds = handling?.recoilRecoverySec ?? 0.28;
+        recoilPitch -= (handling?.recoilVertical ?? 0.6) * (aimActive ? 0.0021 : 0.0032);
+        recoilYaw += Math.sin((combatSequence + 1) * 1.71) * (handling?.recoilHorizontal ?? 0.2) * 0.0016;
         playerFlashTimer = 0.11;
         const key =
           def.weaponClass === 'pistol'
@@ -703,6 +722,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
     },
     cycleWeapon(): void {
       gameplay.cycleWeapon();
+      applyWeaponAimCamera();
       audio.playEvent('interact.loot', { allowSynthFallback: true });
       pushHud(false);
     },
@@ -721,8 +741,13 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       audio.playEvent('interact.loot', { allowSynthFallback: true });
       pushHud(false);
     },
+    setAim(active: boolean): void {
+      aimActive = active;
+      applyWeaponAimCamera();
+    },
     applySettings(next: GameSettings): void {
-      renderer.setCameraSettings(next.camera);
+      cameraSettings = { ...next.camera };
+      applyWeaponAimCamera();
       cameraPitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, next.camera.verticalAngle));
       renderer.setCharacterAppearance(next.character);
       audio.applySettings(next.audio);
