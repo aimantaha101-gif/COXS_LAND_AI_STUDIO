@@ -71,9 +71,9 @@ However, the owner's requested mountain-temple-waterfall environment correction 
 ## 4. World proportions and island/bridge
 
 Current world constants in `src/systems/world/islandWorld.ts`:
-- Mainland radius: 380 m.
-- Large offshore landform: radius 90 m; current plan comment calculates about 5.6% of the current mainland footprint.
-- Small offshore islet: radius 22 m.
+- Mainland radius: 500 m (updated owner-approved target).
+- Large offshore landform: radius 150 m; owner-approved nominal radius.
+- Small offshore islet: radius 25 m.
 - Ocean swim bound: 540 m.
 
 The owner-approved target is:
@@ -82,7 +82,7 @@ The owner-approved target is:
 - Preserve the existing tiny islet.
 - Proper bridge connecting mainland to the large offshore island.
 
-The current central bridge in `BRIDGE_DEF` crosses the mainland river; it does **not** connect the offshore island. The offshore structure is currently a wooden jetty. Do not confuse these two structures.
+The current central bridge in `BRIDGE_DEF` crosses the mainland river; it does **not** connect the offshore island. The wooden jetty remains a separate island prop; a new paved offshore sea-bridge system is now implemented in source. Do not confuse these two structures.
 
 A 2× land-area expansion is not the same as doubling the radius: for a roughly circular footprint, doubling area requires radius × √2. Final dimensions must be derived from the chosen island silhouette, not by scaling only the render mesh. The offshore island radius must then be recalculated against the expanded mainland area so the 7% target remains meaningful.
 
@@ -230,3 +230,18 @@ The initial audit above was written at the previous HEAD. The following two vege
 No other major environment gap in Sections 3–8 is closed by these commits. In particular, both temple compounds, the full two-stage waterfall, snow/ice, conifer/bear habitat, offshore island bridge, measured 2× vegetation-density increase, complete forest-floor leaf litter, rain-impact system and full earphone spatial audio remain pending or partial as described above.
 
 The successful CI run validates source compilation, automated tests and production build only. It does not validate visual realism, scene placement, Android FPS, audio asset playback or earphone output.
+
+
+## 11. Owner-approved island, sea bridge and rain update — 2026-12-29
+
+The following source changes have now been committed to this branch after the original audit:
+
+- Main island nominal radius: **500 m** (was 380 m).
+- Large offshore island nominal radius: **150 m** (was 90 m), repositioned to the north/east offshore approach at world coordinate (0, 728).
+- Small offshore islet radius: **25 m** (was 22 m), repositioned to (-650, 400) so it remains offshore after the mainland expansion.
+- Paved offshore bridge: new 110 m rendered deck/road corridor with a 90 m clear-sea-gap design target, 12 m road width, 5.2 m deck elevation, concrete/metal safety edges, lane markings and 10 deep-water pier supports. World road classification, walkable deck height, water exclusion and side-rail collision proxies are wired to the same bridge definition.
+- Rain: the player-relative rain system now allocates 1,000 droplets and 1,000 streak segments (previously 720 of each).
+- Terrain renderer: expanded to a 2,048 m square coverage with 384 subdivisions so the enlarged mainland and both offshore islands fit within the generated terrain surface.
+- Audio lifecycle: `AudioManager.dispose()` now explicitly stops and disconnects procedural ambience nodes as well as loaded audio loops, avoiding retained Web Audio nodes on scene teardown.
+
+**Verification boundary:** these are source-level changes and regression assertions, not a visual/device sign-off. In particular, inspect both bridge landings, the actual shore-to-shore water gap, island silhouettes, ocean coverage, vehicle clearance, and the 1,000-streak rain density on low/medium/high quality profiles. Audio disposal has source-level correction; imported WAV delivery, spatial occlusion/HRTF and real headphone listening tests remain outstanding. Do not mark those items complete until the relevant CI, preview and device checks pass.
