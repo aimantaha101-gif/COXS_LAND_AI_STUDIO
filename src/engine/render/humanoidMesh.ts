@@ -45,7 +45,8 @@ export function createHumanoidRig(opts: {
     own(new THREE.MeshStandardMaterial({ color, roughness, metalness }));
   const suit = material(opts.suitHex, 0.82, 0.04);
   const vest = material(opts.vestHex, 0.7, 0.12);
-  const skin = material(opts.skinHex, 0.76);
+  const skin = material(opts.skinHex, 0.88);
+  skin.color.multiplyScalar(0.96);
   const boot = material(0x24272b, 0.84, 0.08);
   const rubber = material(0x171a1d, 0.92);
   const helmet = material(opts.helmetHex, 0.58, 0.2);
@@ -112,7 +113,27 @@ export function createHumanoidRig(opts: {
   const defaultVestShell = mesh(group, new THREE.LatheGeometry(vestProfile, 32), vest, [0, 1.19, -0.012]);
   defaultVestShell.scale.z = 0.79;
   defaultVestShell.name = 'defaultVestShell';
-  box(group, [0.25, 0.07, 0.28], clothDark, [0, 1.0, -0.012]);
+  // Anatomical pelvis/hip transition under the belt; avoids a square avatar waist.
+  const pelvisProfile = [
+    new THREE.Vector2(0.105, 0.78), new THREE.Vector2(0.145, 0.81),
+    new THREE.Vector2(0.158, 0.87), new THREE.Vector2(0.15, 0.94),
+    new THREE.Vector2(0.125, 0.985),
+  ];
+  const pelvis = mesh(group, new THREE.LatheGeometry(pelvisProfile, 28), suit, [0, 0, 0]);
+  pelvis.scale.z = 0.78;
+  pelvis.name = 'anatomicalPelvis';
+  // Soft hip contours beneath the belt.
+  for (const side of [-1, 1]) {
+    sphere(group, 0.095, suit, [side * 0.115, 0.855, 0.002], 0.88, 0.72, 0.76);
+  }
+  // Natural trapezius and clavicle transition beneath the collar/straps.
+  for (const side of [-1, 1]) {
+    tube(group, [
+      new THREE.Vector3(0, 1.405, -0.108),
+      new THREE.Vector3(side * 0.09, 1.39, -0.115),
+      new THREE.Vector3(side * 0.19, 1.365, -0.075),
+    ], 0.012, suit, 9);
+  }
   // Plate panels, stitching strips, radio and magazine pouches.
   for (const side of [-1, 1]) {
     // MOLLE-style front pouches with flap seams and retention tabs.
@@ -162,8 +183,6 @@ export function createHumanoidRig(opts: {
   headPivot.position.set(0, 1.48, 0);
   group.add(headPivot);
   capsule(headPivot, 0.065, 0.075, skin, [0, 0, 0]);
-  sphere(headPivot, 0.132, skin, [0, 0.14, 0], 0.9, 1.08, 0.88);
-
   // Anatomical facial forms: brow ridge, orbital sockets, eyeballs, iris, pupils,
   // eyelids/lashes, nose bridge/tip/nostrils, lips, cheek planes and ear anatomy.
   const hair = material(0x24201b, 0.94);
@@ -282,7 +301,7 @@ export function createHumanoidRig(opts: {
     const palm = new THREE.Group();
     palm.position.set(0, -0.285, -0.005);
     wrist.add(palm);
-    box(palm, [0.115, 0.145, 0.052], skin, [0, -0.045, -0.012]);
+    sphere(palm, 0.071, skin, [0, -0.047, -0.014], 0.82, 1.02, 0.43);
     // Fine palm creases and raised knuckle pads.
     for (let knuckle = 0; knuckle < 4; knuckle++) {
       sphere(palm, 0.013, skin, [-0.033 + knuckle * 0.022, -0.105, -0.025], 1.0, 0.8, 0.65);
@@ -337,23 +356,30 @@ export function createHumanoidRig(opts: {
     hip.name = side < 0 ? 'leftHip' : 'rightHip';
     hip.position.set(side * 0.12, 0.88, 0);
     group.add(hip);
-    // Upper leg volume and layered knee articulation.
+    // Rounded thigh volume with a shaped outer quadriceps/hamstring silhouette.
     capsule(hip, 0.083, 0.29, suit, [0, -0.19, 0]);
-    sphere(hip, 0.079, vest, [0, -0.365, -0.004], 1.02, 0.76, 1.0);
-    box(hip, [0.12, 0.11, 0.045], boot, [0, -0.37, -0.045]);
+    sphere(hip, 0.071, suit, [side * 0.022, -0.205, -0.012], 0.92, 1.42, 0.9);
+    // Fabric tension folds around the upper thigh and hip seam.
+    line(hip, [-0.052, -0.11, -0.061], [-0.032, -0.16, -0.066], 0.002, highlight);
+    line(hip, [0.052, -0.11, -0.061], [0.032, -0.16, -0.066], 0.002, highlight);
     const knee = new THREE.Group();
     knee.position.set(0, -0.39, 0);
     hip.add(knee);
     sphere(knee, 0.067, suit, [0, -0.005, 0]);
-    box(knee, [0.105, 0.085, 0.05], vest, [0, -0.012, -0.046]);
-    // Calf muscle + shin guard + boot cuff.
+    // Contoured low-profile knee pad, not a square block.
+    sphere(knee, 0.055, vest, [0, -0.018, -0.046], 1.08, 0.78, 0.38);
+    // Natural calf taper and shin volume.
     capsule(knee, 0.061, 0.30, suit, [0, -0.19, 0.012]);
+    sphere(knee, 0.047, suit, [side * 0.006, -0.205, 0.016], 0.94, 1.34, 0.94);
     capsule(knee, 0.043, 0.25, boot, [0, -0.205, -0.045]);
+    line(knee, [-0.035, -0.09, -0.051], [-0.029, -0.25, -0.052], 0.0018, highlight);
+    line(knee, [0.035, -0.09, -0.051], [0.029, -0.25, -0.052], 0.0018, highlight);
     const ankle = new THREE.Group();
     ankle.position.set(0, -0.385, 0.005);
     knee.add(ankle);
     capsule(ankle, 0.048, 0.08, boot, [0, -0.045, 0]);
-    box(ankle, [0.105, 0.11, 0.205], boot, [0, -0.105, -0.045]);
+    capsule(ankle, 0.057, 0.105, boot, [0, -0.095, -0.035]);
+    sphere(ankle, 0.058, boot, [0, -0.12, -0.105], 0.98, 0.72, 1.55);
     box(ankle, [0.11, 0.035, 0.13], rubber, [0, -0.163, -0.07]);
     // Boot tongue, lace bars and reinforced toe cap.
     box(ankle, [0.052, 0.065, 0.018], canvas, [0, -0.055, -0.145]);
@@ -395,7 +421,11 @@ export function createHumanoidRig(opts: {
     shoulder.position.set(side * 0.255, 1.38, 0);
     group.add(shoulder);
     sphere(shoulder, 0.078, vest, [0, 0, 0], 1.0, 1.0, 1.05);
+    // Rounded deltoid and bicep volume beneath a fitted sleeve.
+    sphere(shoulder, 0.061, suit, [side * 0.012, -0.095, 0.004], 1.0, 1.48, 1.0);
     capsule(shoulder, 0.059, 0.20, suit, [0, -0.145, 0]);
+    line(shoulder, [-0.039, -0.075, -0.045], [-0.034, -0.205, -0.047], 0.002, highlight);
+    line(shoulder, [0.039, -0.075, -0.045], [0.034, -0.205, -0.047], 0.002, highlight);
     // Reinforced sleeve cuff and forearm guard.
     capsule(shoulder, 0.064, 0.045, canvas, [0, -0.245, -0.006]);
     const elbow = new THREE.Group();
@@ -403,6 +433,7 @@ export function createHumanoidRig(opts: {
     shoulder.add(elbow);
     sphere(elbow, 0.05, suit, [0, 0, 0]);
     capsule(elbow, 0.047, 0.20, suit, [0, -0.13, -0.012]);
+    sphere(elbow, 0.043, suit, [side * 0.006, -0.13, -0.012], 0.96, 1.55, 0.96);
     line(elbow, [-0.025, -0.045, -0.047], [-0.018, -0.19, -0.047], 0.0025, highlight);
     line(elbow, [0.025, -0.045, -0.047], [0.018, -0.19, -0.047], 0.0025, highlight);
     const wrist = new THREE.Group();
