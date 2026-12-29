@@ -61,11 +61,14 @@ function addTemple(
   const columnR = 0.19 * s;
 
   // Broad stepped stone footing, with the floor slab as a clean, continuous datum.
-  addBox(root, track, materials.stone, [width + 2.0 * s, 0.34 * s, depth + 2.0 * s], [0, 0.17 * s, 0]);
+  const foundation = addBox(root, track, materials.stone, [width + 2.0 * s, 0.34 * s, depth + 2.0 * s], [0, 0.17 * s, 0]);
+  foundation.name = 'temple-foundation-footing';
   // The raised plinth fills the full interval between the footing top and the slab underside.
   const plinthRise = floorY - 0.34 * s;
-  addBox(root, track, materials.trim, [width + 1.2 * s, plinthRise, depth + 1.2 * s], [0, 0.34 * s + plinthRise * 0.5, 0]);
-  addBox(root, track, materials.stone, [width, slabT, depth], [0, floorY + slabT * 0.5, 0]);
+  const plinth = addBox(root, track, materials.trim, [width + 1.2 * s, plinthRise, depth + 1.2 * s], [0, 0.34 * s + plinthRise * 0.5, 0]);
+  plinth.name = 'temple-raised-plinth';
+  const floorSlab = addBox(root, track, materials.stone, [width, slabT, depth], [0, floorY + slabT * 0.5, 0]);
+  floorSlab.name = 'temple-floor-slab';
 
   // Rear sanctum walls sit on the slab, leaving a readable open pillared veranda.
   const wallH = columnH * 0.82;
@@ -86,14 +89,17 @@ function addTemple(
       track(new THREE.CylinderGeometry(columnR * 0.82, columnR * 1.12, columnH, 12, 1)),
       materials.trim,
     );
+    column.name = 'temple-veranda-column';
     column.position.set(x, floorY + slabT + columnH * 0.5, z);
     column.castShadow = true;
     column.receiveShadow = true;
     root.add(column);
     const foot = new THREE.Mesh(track(new THREE.CylinderGeometry(columnR * 1.5, columnR * 1.65, 0.16 * s, 12)), materials.stone);
+    foot.name = 'temple-veranda-column-foot';
     foot.position.set(x, floorY + slabT + 0.08 * s, z);
     root.add(foot);
     const capital = new THREE.Mesh(track(new THREE.BoxGeometry(columnR * 3.0, 0.16 * s, columnR * 3.0)), materials.trim);
+    capital.name = 'temple-veranda-column-capital';
     capital.position.set(x, roofBeamY - 0.08 * s, z);
     root.add(capital);
   }
@@ -430,11 +436,15 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
   group.add(sourceSpring);
 
   const upperPool = createPool(track, middle.x + 1.6, midY - 0.12, middle.z, 7.8, 5.4);
+  upperPool.name = 'waterfall-intermediate-pool';
   const lowerPool = createPool(track, lower.x + 2.0, lowY - 0.12, lower.z, 10.4, 7.2);
+  lowerPool.name = 'waterfall-plunge-pool';
   group.add(upperPool, lowerPool);
 
   const upperSheet = createCascadeSheet(track, source, new THREE.Vector3(middle.x, midY + 0.25, middle.z), wf.width, 1.7);
+  upperSheet.name = 'waterfall-upper-cascade-sheet';
   const lowerSheet = createCascadeSheet(track, new THREE.Vector3(middle.x + 3.5, midY + 0.18, middle.z + 0.15), new THREE.Vector3(lower.x, lowY + 0.22, lower.z), wf.width * 0.86, 4.9);
+  lowerSheet.name = 'waterfall-lower-cascade-sheet';
   group.add(upperSheet, lowerSheet);
 
   // A shallow rock-lined runout visually carries the lower pool toward the existing upper river.
