@@ -107,7 +107,7 @@ Whenever a new source is found, append it once and update the counts. When an ac
 | 39 | SceneCrate | Photogrammetry GLB scans | Selected models CC0 1.0; verify each model | Mossy rocks, ferns, plants, animals |
 | 40 | GameDev Market | Mixed creator assets | Per listing; marketplace has free and paid assets | Audio, animation, VFX, UI, props |
 
-**Cumulative catalogue:** 40 distinct provider/project entries (10 original + 16 previous expansion + 14 audio/VFX/animation expansion). The prior 16-entry expansion count remains unchanged. This is a source catalogue count, not a downloaded-file count.
+**Cumulative catalogue after first sweep:** 40 distinct provider/project entries (10 original + 16 previous expansion + 14 audio/VFX/animation expansion). The prior 16-entry expansion count remains unchanged. This is a source catalogue count, not a downloaded-file count.
 
 ## Audio/VFX/animation expansion — import status
 
@@ -129,7 +129,7 @@ Whenever a new source is found, append it once and update the counts. When an ac
 
 ## Corrected cumulative totals after audio/VFX/animation expansion
 
-The cumulative source count is now **40**: 10 initial entries + 16 previous expansion entries + 14 entries added in this audio/VFX/animation expansion. The source catalogue includes 12 code/tool groups and 28 asset/provider groups. The 14 new entries are numbered 27–40 in the table above.
+The cumulative source count after the first audio/VFX/animation sweep was **40**: 10 initial entries + 16 previous expansion entries + 14 entries added in that sweep. A second sweep added 5 more entries, bringing the current total to **45**. The source catalogue now includes 12 code/tool groups and 33 asset/provider groups. The first audio/VFX/animation sweep added entries 27–40; the second sweep added entries 41–45.
 
 For this latest expansion specifically:
 - New source entries: 14.
@@ -153,3 +153,18 @@ For this latest expansion specifically:
 | 45 | ThreeJS Water | Three.js water demo/code | Licence not confirmed in this review; reference only, no copying | Water shader/simulation research |
 
 **Updated cumulative source catalogue: 45 entries** (10 initial + 16 previous + 14 first audio/VFX expansion + 5 second sweep). These five additions are source references only; they do not change binary-download or runtime-integration counts.
+
+
+## Final accounting after the second sweep
+
+- Cumulative source/provider/project entries: **45**.
+- Initial catalogue: 10.
+- Previous expansion: 16.
+- First audio/VFX/animation sweep: 14.
+- Second sound/mocap/VFX sweep: 5.
+- Code/tool groups: 12.
+- Asset/model/texture/animation/audio source groups: 33.
+- New binaries downloaded in both sweeps: 0.
+- New assets integrated into runtime in both sweeps: 0.
+- New runtime code dependencies added: 0.
+- The latest sweep updated four documentation files; no game source code or runtime asset files were modified.
