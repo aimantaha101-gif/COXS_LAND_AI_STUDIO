@@ -298,3 +298,13 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Improve rain streaks and tiny irregular ground splashes; remove exaggerated perfect round plastic-looking ground spots. Wet soil, grass, leaves and rocks need physically plausible albedo/roughness response, not uniform glossy plastic.
 - Headphone/earphone audio must build on the existing AudioManager with clear stereo positioning, left/right direction, distance and source-following cues, plus occlusion where supported. Keep swimming splashes distinct from river-current ambience. Every sound candidate must be auditioned and previewed before approval.
 - Do not claim any of these visual/audio corrections are complete until typecheck, tests, build, live preview visual review and relevant Android/headphone device checks are actually completed. Keep this standard project-wide and preserve this file.
+
+## COX'S LAND waterfall spring, mountain ground cover and manual sprint — 2026-12-29
+
+- The upper waterfall source must read as a high-altitude spring emerging from beneath a layered, irregular natural boulder lip. Preserve a visible water path from the shadowed rock gaps into the upper cascade; do not make water appear from empty air or inside a solid cliff.
+- The spring mouth is a restricted rock barrier. Keep the boulders visually grounded and collision-aware so enemies cannot pass through the source opening. Preserve the downstream cascade and pool visibility.
+- Upgrade shrubs from generic/cartoon-looking clumps to species-inspired natural woody branching and layered leaves. Use mixed broad and narrow leaf shapes, varied sizes, natural green/olive/yellow-green and restrained seasonal tones, plus realistic roughness and wind response. Avoid a uniform all-green leaf palette.
+- Increase ground vegetation population to approximately 2× the prior baseline, emphasizing dense layered jungle across both mountain faces and the connecting valley. Preserve readable human-scale hunting/traversal corridors and small natural clearings; do not turn the playable routes into invisible walls.
+- Add a distinct flower meadow around the smaller green-mountain temple, with many individually readable flowers, varied natural petal colours and a clear approach to the temple.
+- RUN is a manual sprint modifier, not auto-run. It must never generate forward movement by itself. The joystick/keyboard supplies direction; the character turns toward the live movement direction; releasing the joystick stops movement while RUN mode may remain selected.
+- Maintain mobile performance with instancing, shared geometry/materials, LOD and culling. Never claim visual/device validation without inspecting the running Preview or device.
