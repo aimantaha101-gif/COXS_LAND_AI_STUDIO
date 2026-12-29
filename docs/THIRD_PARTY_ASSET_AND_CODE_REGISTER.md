@@ -60,7 +60,7 @@
 - Do NOT redistribute the raw sound collection as a standalone pack, library or SDK. Bundle sounds only as part of COX'S LAND.
 - Keep the licence version, download date, source filename and asset hash with every imported clip.
 
-### Fre esound
+### Freesound
 - Official FAQ: https://freesound.org/help/faq/
 - Every sound has its own licence. Prefer CC0. CC-BY is acceptable only when the exact creator, sound URL and attribution are recorded. Reject CC-BY-NC for a commercial/monetized game unless separate written permission exists.
 - Do not assume all uploads are lawful or correctly labelled; inspect each sound's page and content.
