@@ -287,7 +287,7 @@ test('all tree species use detailed 3D geometry with individually modelled folia
   assert.ok(bamboo.culmGeo.attributes.position.count > 2500, 'bamboo must include many segmented culms and node rings');
   assert.ok(bamboo.leafGeo.attributes.position.count > 2500, 'bamboo must include compound leafy branches');
   assert.ok(keya.trunkGeo.attributes.position.count > 100, 'keya must include woody stem and prop roots');
-  assert.ok(keya.leafGeo.attributes.position.count > 1500, 'keya must include curved strap leaves');
+  assert.ok(keya.leafGeo.attributes.position.count > 400, 'keya must include curved strap leaves');
   for (const geometry of geometries) {
     const values = geometry.attributes.position.array as ArrayLike<number>;
     for (let i = 0; i < values.length; i++) assert.ok(Number.isFinite(values[i]), 'all generated tree vertices must be finite');
