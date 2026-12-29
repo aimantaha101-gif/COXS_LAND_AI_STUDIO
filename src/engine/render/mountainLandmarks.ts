@@ -46,14 +46,11 @@ function addSmallTempleMeadowFlowers(parent: THREE.Group, track: Track): void {
   const petalGeo = track(new THREE.SphereGeometry(0.064, 7, 5));
   const centerGeo = track(new THREE.SphereGeometry(0.036, 7, 5));
   const stemMat = makeStandard(track, 0x426b35, 0.94);
-  const petalMats = [
-    makeStandard(track, 0xe9d9a7, 0.88),
-    makeStandard(track, 0xe8a9a0, 0.88),
-    makeStandard(track, 0xf0e7d0, 0.9),
-  ];
+  const petalMat = makeStandard(track, 0xffffff, 0.88);
+  const petalPalette = [0xe9d9a7, 0xe8a9a0, 0xf0e7d0];
   const centerMat = makeStandard(track, 0xd5a83e, 0.78);
   const stems = new THREE.InstancedMesh(stemGeo, stemMat, flowerCount);
-  const petals = petalMats.map((mat) => new THREE.InstancedMesh(petalGeo, mat, flowerCount * petalsPerFlower));
+  const petals = new THREE.InstancedMesh(petalGeo, petalMat, flowerCount * petalsPerFlower);
   const centers = new THREE.InstancedMesh(centerGeo, centerMat, flowerCount);
   const dummy = new THREE.Object3D();
   let petalIndex = 0;
@@ -76,7 +73,8 @@ function addSmallTempleMeadowFlowers(parent: THREE.Group, track: Track): void {
       dummy.rotation.set(0.12, -a, 0.18 * Math.sin(a));
       dummy.scale.set(1.0, 0.48, 0.72);
       dummy.updateMatrix();
-      petals[i % petalMats.length].setMatrixAt(petalIndex, dummy.matrix);
+      petals.setMatrixAt(petalIndex, dummy.matrix);
+      petals.setColorAt(petalIndex, new THREE.Color(petalPalette[i % petalPalette.length]));
       petalIndex++;
     }
     dummy.position.set(x, height + 0.02, z);
@@ -88,10 +86,11 @@ function addSmallTempleMeadowFlowers(parent: THREE.Group, track: Track): void {
 
   stems.instanceMatrix.needsUpdate = true;
   centers.instanceMatrix.needsUpdate = true;
-  petals.forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; });
+  petals.instanceMatrix.needsUpdate = true;
+  if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
   const patch = new THREE.Group();
   patch.name = 'small-temple-meadow-flower-cluster';
-  patch.add(stems, ...petals, centers);
+  patch.add(stems, petals, centers);
   parent.add(patch);
 }
 
