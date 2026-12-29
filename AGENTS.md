@@ -327,3 +327,14 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Use muted natural greens and olive tones; avoid neon, plastic yellow-green and uniform spherical crowns.
 - Keep shrub rendering instanced/shared and mobile-scalable. Do not change grass coverage or grass species to compensate for shrub quality.
 - Read `docs/SHRUB_REALISM_MASTER_SPEC.md` before modifying shrub geometry, placement or materials. Do not mark shrubs visually complete until close, medium and gameplay-distance rendered inspection has been performed.
+
+## COX'S LAND realistic grass and road integration
+
+- Build grass from many individually curved 3D blades grouped into small natural tufts; never use green-painted terrain as a substitute.
+- Preserve visible natural soil between blades and clumps. Vary blade height, width, curvature, orientation, tint and spacing; avoid uniform carpets and repeated radial/flower patterns.
+- Grass placement must use `IslandWorld.isGrassExcludedAt(x, z)` so hard-coded roads, paved-road polylines, bridge decks, water, building footprints and precomputed door-to-nearest-road pedestrian corridors remain grass-free.
+- When adding roads or enterable buildings, update the road/access exclusion system and add regression tests. Keep the door-to-road corridor connected and walkable; do not add arbitrary disconnected clear patches.
+- Preserve all six ground vegetation forms and biome-specific placement. Keep the existing 43% macro mask described only as a placement-mask target, not a claim of visible blade coverage.
+- Close/prone camera views must show individual blades, tufts and soil gaps without unnaturally obscuring the character. Preserve wind/player-proximity bending.
+- Actual rendered coverage, camera appearance and Android performance require Preview/device evidence; never claim visual verification from code or unit tests alone.
+- Read `docs/REALISTIC_GRASS_AND_ROAD_INTEGRATION_MASTER.md` before modifying grass or road integration.
