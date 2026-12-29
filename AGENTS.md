@@ -317,3 +317,13 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Wind must visibly bend the upper blades while keeping roots pinned. Add player-foot proximity displacement so nearby grass parts/bends away and exposes the underlying soil; keep it GPU-driven and quality-scaled.
 - Do not claim that 40–45% of the visible surface is physically covered until close/medium/far Preview captures and a measured coverage check confirm actual blade footprint. The macro mask ratio is only a placement target, not proof of rendered coverage.
 - Validate deterministic mask ratio, generated placement count, shader compilation, mobile GPU performance, and visual ground/grass separation. Check LOW/MEDIUM/HIGH/ULTRA and compare the 3–5 GB RAM mobile target; avoid uncontrolled draw calls or per-frame CPU vertex edits.
+
+
+## Mandatory realistic shrub and bush standard
+- Treat shrubs/bushes as leafy woody plants, never as grass tufts, flower heads, smooth spheres or generic cartoon blobs.
+- Preserve four distinct natural shrub silhouettes: layered rounded broadleaf, low spreading coastal, compact palm/pandanus-like strap-leaf and irregular multi-stem jungle understory.
+- Use individual pointed/oval leaves with tapered ends, subtle cupping, raised midribs, natural overlap and visible woody branch structure. Keep foliage dense but irregular, with dark interior depth and readable leaf silhouettes.
+- Vary shrub height, width and density naturally; some must be small, others medium and large. Keep all instances grounded and species/biome appropriate.
+- Use muted natural greens and olive tones; avoid neon, plastic yellow-green and uniform spherical crowns.
+- Keep shrub rendering instanced/shared and mobile-scalable. Do not change grass coverage or grass species to compensate for shrub quality.
+- Read `docs/SHRUB_REALISM_MASTER_SPEC.md` before modifying shrub geometry, placement or materials. Do not mark shrubs visually complete until close, medium and gameplay-distance rendered inspection has been performed.
