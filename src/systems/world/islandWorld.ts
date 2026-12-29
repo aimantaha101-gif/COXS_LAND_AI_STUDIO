@@ -321,6 +321,19 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
         deckY: BRIDGE_DEF.deckY,
       },
     );
+    // Solid AABB barrier matches the waterfall spring boulder lip and is exposed through
+    // getActiveCollisionBoxes() for player/world obstruction and compatible enemy navigation.
+    const springBarrierY = this.terrainHeightAt(252, -205);
+    this.structures.collisionBoxes.push({
+      id: 'waterfall-spring-boulder-barrier',
+      minX: 249.7,
+      maxX: 254.8,
+      minZ: -212.0,
+      maxZ: -198.0,
+      minY: springBarrierY - 1.0,
+      maxY: springBarrierY + 3.2,
+      tag: 'prop',
+    });
 
     const generated = this.generatePropsAndObstacles();
     this.props = generated.props;
