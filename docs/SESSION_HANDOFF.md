@@ -399,3 +399,8 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 Continue on `feature/grass-rain-offshore-corrections-2026-12-29`, not Main. Read `docs/GRASS_RAIN_OFFSHORE_CORRECTIONS_PHASE_1.md` and `AGENTS.md` first. This branch is based on `feature/tree-detailing-correction-2026-12-29` and contains initial source changes for checklist 50–67: 21-blade variable grass tufts, 18 instanced flowers near the small temple, reduced plastic gloss on wet soil/rocks, irregular rain impact rings and splash droplets, 138m offshore island radius, retained small islet, and an oriented bridge deck with supports/rails and world traversal/approach queries.
 
 Next actions: inspect the latest commit and CI; fix typecheck/test/build failures; complete rain streak/puddle/ripple details; verify the bridge deck and approaches with actual player traversal and collision; inspect grass/flowers/rain/bridge in Google AI Studio Preview at close, mid and far views; then run Android FPS/memory/thermal/draw-call measurements. Do not claim visual completion from tests alone. Do not merge to Main. Preserve the full GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md.
+
+
+### CI checkpoint — grass/rain/offshore correction
+- Verified CI run `52484175489` passed Type-check, 166/166 unit tests and production build on commit `1c619c7e32826b3465bb4c50acd3e34e7e6de83b`.
+- The latest branch head has newer bridge-board instancing and puddle-ripple shader changes; re-check CI for the latest head before declaring the branch validated.
