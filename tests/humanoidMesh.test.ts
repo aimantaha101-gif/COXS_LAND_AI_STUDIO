@@ -69,3 +69,24 @@ test('local survivor materials include subtle procedural skin and fabric micro-s
   assert.ok(torso.material.roughnessMap instanceof THREE.DataTexture);
   rig.dispose();
 });
+
+test('local survivor face uses a high-resolution sculpted continuous head surface', () => {
+  const rig = createHumanoidRig({
+    suitHex: 0x2f6f4e,
+    vestHex: 0x3b4437,
+    skinHex: 0xb98263,
+    helmetHex: 0x343b32,
+    visorHex: 0x1e293b,
+    withRifle: true,
+    withBackpack: true,
+  });
+  const face = rig.headPivot.getObjectByName('faceBase') as THREE.Mesh;
+  assert.ok(face.geometry instanceof THREE.SphereGeometry);
+  assert.ok(face.geometry.getAttribute('position').count >= 3000);
+  assert.ok(face.geometry.getAttribute('normal').count >= 3000);
+  assert.ok(face.material instanceof THREE.MeshStandardMaterial);
+  assert.ok(face.material.map instanceof THREE.DataTexture);
+  assert.ok(face.material.bumpMap instanceof THREE.DataTexture);
+  assert.ok(face.material.bumpScale > 0 && face.material.bumpScale <= 0.003);
+  rig.dispose();
+});
