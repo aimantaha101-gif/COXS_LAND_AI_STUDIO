@@ -169,7 +169,7 @@ function buildCurvedBlade(
   tipCol: THREE.Color,
   segsY = 4,
 ): THREE.BufferGeometry {
-  const geo = new THREE.PlaneGeometry(width, height, 2, segsY);
+  const geo = new THREE.PlaneGeometry(width, height, 4, Math.max(segsY, 5));
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const tmp = new THREE.Color();
@@ -182,7 +182,8 @@ function buildCurvedBlade(
     const xNorm = width > 0 ? Math.abs(lx) / (width * 0.5) : 0;
     // Central vein keel crease folds edges slightly back/up for true 3D thickness.
     const keelZ = (1 - xNorm) * keelDepth * (1 - t * 0.7);
-    const archZ = t * t * bend + keelZ;
+    const edgeCurl = xNorm * xNorm * 0.012 * Math.sin(t * Math.PI);
+    const archZ = t * t * bend + keelZ + edgeCurl;
     const archY = ly * (1 - t * t * Math.min(0.32, bend * 0.25));
     const tx = lx * taper;
     const cs = Math.cos(twist * t);
@@ -209,15 +210,16 @@ export function createGroundSpeciesGeometries(): Record<VegetationForm, THREE.Bu
   const fernRoot = new THREE.Color(0x21441b);
   const fernTip = new THREE.Color(0x5f943c);
 
-  // 1. tuft — asymmetric coastal/roadside grass tuft (15 narrow curved blades)
+  // 1. tuft — dense micro-tuft with individually curved, irregularly spaced blades (18 blades)
   const tuftParts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 15; i++) {
-    const h = 0.55 + ((i * 29) % 10) * 0.06;
-    const w = 0.038 + (i % 3) * 0.011;
-    const bend = 0.16 + ((i * 17) % 7) * 0.048;
-    const b = buildCurvedBlade(w, h, bend, ((i % 2 === 0 ? 1 : -1) * 0.28), 0.012, darkRoot, warmTip, 4);
-    const a = (i / 15) * Math.PI * 2 + (i % 3) * 0.19;
-    const r = (i % 4) * 0.048;
+  for (let i = 0; i < 18; i++) {
+    const h = 0.48 + ((i * 29) % 11) * 0.055;
+    const w = 0.031 + (i % 4) * 0.009;
+    const bend = 0.14 + ((i * 17) % 8) * 0.043;
+    const b = buildCurvedBlade(w, h, bend, ((i % 2 === 0 ? 1 : -1) * 0.28), 0.014, darkRoot, warmTip, 5);
+    // Golden-angle spacing avoids the artificial daisy/radial pattern of evenly spaced blades.
+    const a = i * 2.399963229728653 + ((i * 13) % 5) * 0.11;
+    const r = 0.018 + ((i * 7) % 6) * 0.024;
     b.rotateX(0.08 + (i % 3) * 0.11);
     b.rotateY(a);
     b.translate(Math.cos(a) * r, 0, Math.sin(a) * r);
@@ -240,16 +242,16 @@ export function createGroundSpeciesGeometries(): Record<VegetationForm, THREE.Bu
     }
   }
 
-  // 3. clump — dense layered jungle understory clump (broad curved arching leaves)
+  // 3. clump — dense multi-layer micro-clump with staggered inner and outer blades (16 blades)
   const clumpParts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 12; i++) {
-    const inner = i < 5;
-    const h = inner ? 0.85 + (i % 3) * 0.14 : 0.62 + (i % 4) * 0.12;
-    const w = inner ? 0.075 : 0.095;
-    const bend = inner ? 0.24 : 0.42;
-    const b = buildCurvedBlade(w, h, bend, (i % 2 === 0 ? 1 : -1) * 0.24, 0.02, darkRoot, midGreen, 4);
-    const a = (i / 12) * Math.PI * 2 + (inner ? 0.2 : 0.55);
-    const r = inner ? 0.04 : 0.11;
+  for (let i = 0; i < 16; i++) {
+    const inner = i < 6;
+    const h = inner ? 0.78 + (i % 4) * 0.12 : 0.56 + (i % 5) * 0.11;
+    const w = inner ? 0.064 + (i % 3) * 0.008 : 0.078 + (i % 4) * 0.009;
+    const bend = inner ? 0.22 : 0.38;
+    const b = buildCurvedBlade(w, h, bend, (i % 2 === 0 ? 1 : -1) * 0.24, 0.022, darkRoot, midGreen, 5);
+    const a = i * 2.399963229728653 + (inner ? 0.17 : 0.53);
+    const r = inner ? 0.025 + (i % 3) * 0.018 : 0.085 + (i % 4) * 0.022;
     b.rotateX(inner ? 0.08 : 0.28);
     b.rotateY(a);
     b.translate(Math.cos(a) * r, 0, Math.sin(a) * r);
