@@ -1778,7 +1778,7 @@ export function createIslandScene(
     applyWindSway(
       new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.82 }),
       wind,
-      { heightRef: 1.05, amplitude: 0.14, speed: 2.35, key: 'coxs-grass-wind-v1' },
+      { heightRef: 1.05, amplitude: 0.22, speed: 2.05, key: 'coxs-grass-wind-player-v2', playerInteraction: true },
     ),
   );
 
@@ -1898,6 +1898,12 @@ export function createIslandScene(
       wind.uWindTime.value = timeSec;
       wind.uWindPower.value = lighting.windStrength;
       wind.uFoliageWetness.value = Math.max(weatherSurface.uniforms.uRainWetness.value, weatherSurface.uniforms.uGroundSaturation.value * 0.72);
+      if (playerPos) {
+        wind.uPlayerXZ.value.set(playerPos.x, playerPos.z);
+        wind.uPlayerStrength.value = 1;
+      } else {
+        wind.uPlayerStrength.value = 0;
+      }
 
       clouds.update(timeSec, lighting);
       mountainLandmarks.update(timeSec);
