@@ -418,3 +418,13 @@ Important verification boundary:
 - The 42.52% deterministic result validates the macro patch mask only, not the actual rendered blade footprint. The 40–45% visible coverage goal is NOT yet visually verified.
 - Typecheck, unit tests, shader compilation and production build remain unverified because no GitHub Actions run/status is available for the latest commit.
 - Preview and Android checks are required for actual grass density, exposed soil between blades, player foot displacement, wind response, and FPS/RAM at LOW/MEDIUM/HIGH/ULTRA. Do not mark this feature complete until those checks pass.
+
+
+## Shrub realism correction — 2026-12-29
+- Updated `src/engine/render/realisticVegetation.ts` with four distinct natural shrub forms: rounded broadleaf, low-spreading coastal, compact palm/pandanus-like strap-leaf and irregular jungle understory.
+- Replaced the previous narrow flat-blade leaf substitutes with pointed, cupped individual leaf geometry, subtle central midrib shading and visible woody branching.
+- Updated `src/engine/render/islandScene.ts` to use a restrained natural green/olive instance tint palette for all shrub instances.
+- Added `tests/shrub-geometry.test.ts` to check finite geometry, foliage color attributes, plausible bounds and distinct variant signatures.
+- Full requirements and the Gemini follow-up instruction are in `docs/SHRUB_REALISM_MASTER_SPEC.md`.
+- Existing biome placement filters, 3,000-instance ceiling and per-instance scale variation are preserved.
+- **Verification boundary:** code and regression tests have been committed; do not call visual realism verified until Preview close/medium/gameplay-distance inspection is completed. Check CI on the latest commit.
