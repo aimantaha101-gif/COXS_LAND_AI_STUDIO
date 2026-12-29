@@ -710,7 +710,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 4. Broadleaf tropical trees (Mango, Jackfruit, Rain Tree, Koroi, Arjun).
-    for (let i = 0; i < 16800 && broadleaf.length < 720; i++) {
+    for (let i = 0; i < 33600 && broadleaf.length < 1440; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -818,8 +818,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 9. Biome-accurate Bangladesh 54-species ground vegetation (denser grass blades, runners, sedges, ferns).
-    const targetVeg = 10800;
-    for (let i = 0; i < 72000 && vegetation.length < targetVeg; i++) {
+    const targetVeg = 21600;
+    for (let i = 144000; i > 0 && vegetation.length < targetVeg; i--) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (this.isRoad(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) continue;
