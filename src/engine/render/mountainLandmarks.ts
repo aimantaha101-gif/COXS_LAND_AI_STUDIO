@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { IslandWorld } from '../../systems/world/islandWorld.ts';
+import { RIVER_LEVEL, riverCenterX, type IslandWorld } from '../../systems/world/islandWorld.ts';
 
 /**
  * First-22 environment pass.
@@ -147,7 +147,7 @@ function createSnowPatch(
       const wobble = 1 + 0.055 * Math.sin(a * 5 + seed) + 0.032 * Math.cos(a * 9 - seed * 0.7);
       const x = centerX + Math.cos(a) * radiusX * r * wobble;
       const z = centerZ + Math.sin(a) * radiusZ * r * wobble;
-      const y = world.terrainHeightAt(x, z) + 0.16 + 0.08 * Math.sin(a * 3 + seed) * (1 - r);
+      const y = world.terrainHeightAt(x, z) + 0.16 + 0.04 * Math.sin(a * 3 + seed) * r;
       positions.push(x, y, z);
     }
   }
@@ -187,7 +187,6 @@ function createCascadeSheet(
   const uvs: number[] = [];
   const indices: number[] = [];
   const direction = end.clone().sub(start);
-  const side = new THREE.Vector3(0, 0, 1);
   for (let i = 0; i <= along; i++) {
     const t = i / along;
     const center = start.clone().lerp(end, t);
@@ -228,6 +227,59 @@ function createCascadeSheet(
   mesh.castShadow = false;
   mesh.receiveShadow = true;
   mesh.renderOrder = 3;
+  return mesh;
+}
+
+function createStreamRibbon(
+  world: IslandWorld,
+  track: Track,
+  points: THREE.Vector3[],
+  width: number,
+): THREE.Mesh {
+  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.35);
+  const segments = 96;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const p = curve.getPointAt(t);
+    const tangent = curve.getTangentAt(t);
+    const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+    for (let edge = 0; edge <= 1; edge++) {
+      const offset = (edge - 0.5) * width * (0.94 + 0.06 * Math.sin(t * 31 + edge));
+      const x = p.x + side.x * offset;
+      const z = p.z + side.z * offset;
+      const y = Math.max(p.y, world.terrainHeightAt(x, z) + 0.19);
+      positions.push(x, y, z);
+      uvs.push(edge, t * 12);
+    }
+  }
+  for (let i = 0; i < segments; i++) {
+    const a = i * 2;
+    indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+  const geometry = track(new THREE.BufferGeometry());
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const material = track(new THREE.MeshPhysicalMaterial({
+    color: 0x4eabb4,
+    roughness: 0.2,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0.78,
+    transmission: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.16,
+  }));
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'waterfall-to-river-surface-ribbon';
+  mesh.receiveShadow = true;
+  mesh.renderOrder = 2;
   return mesh;
 }
 
@@ -332,20 +384,15 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
   group.add(upperSheet, lowerSheet);
 
   // A shallow rock-lined runout visually carries the lower pool toward the existing upper river.
-  const runoutMat = track(new THREE.MeshPhysicalMaterial({
-    color: 0x4eabb4, roughness: 0.22, transparent: true, opacity: 0.76,
-    transmission: 0.14, side: THREE.DoubleSide, depthWrite: false,
-  }));
-  const runoutCurve = new THREE.CatmullRomCurve3([
+  const riverJoinX = riverCenterX(-140);
+  const runout = createStreamRibbon(world, track, [
     new THREE.Vector3(lower.x + 7, lowY + 0.12, lower.z + 1.2),
     new THREE.Vector3(210, lowY - 3.8, -185),
     new THREE.Vector3(150, lowY - 8.0, -166),
     new THREE.Vector3(78, lowY - 12.2, -151),
-    new THREE.Vector3(18, 1.05, -143),
-    new THREE.Vector3(-8, 0.82, -140),
-  ]);
-  const runoutGeo = track(new THREE.TubeGeometry(runoutCurve, 72, 1.1, 8, false));
-  const runout = new THREE.Mesh(runoutGeo, runoutMat);
+    new THREE.Vector3(18, RIVER_LEVEL + 0.22, -143),
+    new THREE.Vector3(riverJoinX, RIVER_LEVEL + 0.16, -140),
+  ], 3.6);
   runout.name = 'waterfall-river-runout';
   group.add(runout);
 
@@ -361,20 +408,14 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
     }
   }
 
-  let lastPulse = 0;
   return {
     group,
     update(timeSec): void {
       const pulse = 0.5 + 0.5 * Math.sin(timeSec * 1.8);
       upperPool.scale.setScalar(1 + pulse * 0.006);
       lowerPool.scale.setScalar(1 + Math.sin(timeSec * 1.35 + 0.7) * 0.008);
-      upperSheet.material instanceof THREE.MeshPhysicalMaterial && (upperSheet.material.opacity = 0.72 + pulse * 0.06);
-      lowerSheet.material instanceof THREE.MeshPhysicalMaterial && (lowerSheet.material.opacity = 0.72 + (1 - pulse) * 0.06);
-      if (Math.abs(pulse - lastPulse) > 0.025) {
-        upperSheet.geometry.attributes.position.needsUpdate = false;
-        lowerSheet.geometry.attributes.position.needsUpdate = false;
-        lastPulse = pulse;
-      }
+      if (upperSheet.material instanceof THREE.MeshPhysicalMaterial) upperSheet.material.opacity = 0.72 + pulse * 0.06;
+      if (lowerSheet.material instanceof THREE.MeshPhysicalMaterial) lowerSheet.material.opacity = 0.72 + (1 - pulse) * 0.06;
     },
   };
 }
