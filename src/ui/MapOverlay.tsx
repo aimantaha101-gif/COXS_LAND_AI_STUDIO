@@ -25,7 +25,8 @@ function riverPolygon(): string {
   const left: Array<{ x: number; z: number }> = [];
   const right: Array<{ x: number; z: number }> = [];
   for (let z = -175; z <= 385; z += 8) {
-    const flare = z > 190 ? Math.max(0, Math.min(1, (z - 190) / 150)) : 0;
+    const flareT = Math.max(0, Math.min(1, (z - 190) / 150));
+    const flare = flareT * flareT * (3 - 2 * flareT);
     const halfWidth = 9.2 + Math.sin(z * 0.04) * 1.1 + flare * 20.5;
     const cx = riverCenterX(z);
     left.push({ x: cx - halfWidth, z });
