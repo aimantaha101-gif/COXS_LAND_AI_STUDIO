@@ -193,3 +193,10 @@ Preserve and save the project's GLOBAL ULTRA-DETAIL STANDARD in its persistent p
 ## 15-item implementation update — 2026-12-29
 
 The 15 source-level environment tasks listed in the audit follow-up are now implemented: two temple structures with veranda/pillars/stairs; two waterfall tiers, snowmelt spring, intermediate and plunge pools and river outlet; high-altitude snow/ice; conifer grove; bear habitat den; and doubled broadleaf/ground-cover population targets. Regression tests cover the landmark group structure and vegetation baseline. Visual preview, collision walk-through, dynamic waterfall appearance, animal AI and Android performance are still QA/follow-up work; source implementation must not be confused with visual sign-off.
+
+
+## 2026-12-29 — Vegetation and bird-life source implementation status
+
+Source implementation added for the eleven vegetation/bird audit items: mature palm dead fronds; mango and jackfruit species-correct foliage/fruit; separate rain-tree, koroi and arjun canopy builders; expanded shrubs; 34-culm bamboo clumps; doubled ground vegetation with seed heads; forest-floor leaves/twigs/moss/roots/stones; native flowering meadow around the small shrine; and 55 habitat-local birds with flight/perch cycles.
+
+Automated regression tests cover tree geometry, ground-cover layers, density targets and bird population definitions. Visual Preview/Android QA remains pending. Full mammal wildlife AI and horse riding/bonding/locomotion remain a separate pending package.
