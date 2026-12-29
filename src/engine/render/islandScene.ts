@@ -226,10 +226,10 @@ function buildTerrainMesh(
   maxAnisotropy: number,
   track: <T extends { dispose: () => void }>(item: T) => T,
 ): THREE.Mesh {
-  const size = 1280;
-  // 320 subdivisions retain ~4m terrain cells after the island footprint expansion,
+  const size = 1600;
+  // 400 subdivisions retain ~4m terrain cells after the island footprint expansion,
   // materially improving ridge silhouettes and foot-contact visual fidelity without an excessive mobile vertex budget.
-  const segments = 320;
+  const segments = 400;
   const geo = track(new THREE.PlaneGeometry(size, size, segments, segments));
   geo.rotateX(-Math.PI / 2);
 
