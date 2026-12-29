@@ -69,7 +69,12 @@ export function App() {
       dragPointerRef.current = null;
       autoRunRef.current.reset();
       setAutoRunActive(false);
+      setScopeActive(false);
+      setCrouchActive(false);
+      setProneActive(false);
       setResetToken((n) => n + 1);
+      app.current?.setAim(false);
+      app.current?.setStance('stand');
       app.current?.clearInput();
     };
 
