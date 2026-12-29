@@ -30,7 +30,7 @@ const VALID_FOLDERS = new Set<AudioFolder>([
   'medical',
 ]);
 
-test('AUDIO_REGISTRY defines 86 unique events with valid metadata and honest missing status', () => {
+test('AUDIO_REGISTRY defines 86 unique events with valid metadata and all assets honestly marked missing', () => {
   assert.equal(AUDIO_REGISTRY.length, 86);
   const seen = new Set<string>();
   for (const entry of AUDIO_REGISTRY) {
