@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateCombatHitDamage, isHitscanObstructed, resolveHitscanTarget } from '../src/systems/combat/combatResolver.ts';
+import { calculateCombatHitDamage, isHitscanObstructed, resolveHitscanOccluder, resolveHitscanTarget } from '../src/systems/combat/combatResolver.ts';
 import { findWeapon } from '../src/systems/gameplay/weaponCatalog.ts';
 
 test('3D hitscan selects the nearest anatomical body zone', () => {
@@ -52,6 +52,23 @@ test('solid world AABBs block shots before the hit point, not behind it', () => 
   assert.equal(isHitscanObstructed(origin, point, wall), true);
   assert.equal(isHitscanObstructed(origin, point, [{ ...wall[0], minZ: -12, maxZ: -11 }]), false);
   assert.equal(isHitscanObstructed(origin, point, []), false);
+});
+
+test('structure raycast reports the nearest surface, normal and material family', () => {
+  const hit = resolveHitscanOccluder(
+    { x: 0, y: 1.2, z: 0 },
+    { x: 0, y: 0, z: -1 },
+    60,
+    [
+      { id: 'far-wall', tag: 'armyBuilding', minX: -2, maxX: 2, minY: 0, maxY: 3, minZ: -12, maxZ: -11 },
+      { id: 'near-gate', tag: 'armyGate', minX: -2, maxX: 2, minY: 0, maxY: 3, minZ: -6, maxZ: -5 },
+    ],
+  );
+  assert.ok(hit);
+  assert.equal(hit.id, 'near-gate');
+  assert.equal(hit.materialFamily, 'metal');
+  assert.ok(hit.distanceMeters > 4.9 && hit.distanceMeters < 5.1);
+  assert.equal(hit.normal.z, 1);
 });
 
 test('body-zone damage applies existing weapon range falloff', () => {
