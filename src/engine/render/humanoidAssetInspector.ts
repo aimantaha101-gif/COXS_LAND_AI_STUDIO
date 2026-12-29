@@ -5,6 +5,8 @@ export type HumanoidAssetReport = {
   skinnedMeshCount: number;
   boneCount: number;
   vertexCount: number;
+  weightedVertexCount: number;
+  invalidSkinWeightVertexCount: number;
   triangleCount: number;
   materialCount: number;
   textureCount: number;
@@ -51,6 +53,8 @@ export function inspectHumanoidAsset(
   let skinnedMeshCount = 0;
   let vertexCount = 0;
   let triangleCount = 0;
+  let weightedVertexCount = 0;
+  let invalidSkinWeightVertexCount = 0;
   let materialCount = 0;
   let textureCount = 0;
   const bones = new Map<string, THREE.Bone>();
@@ -61,6 +65,26 @@ export function inspectHumanoidAsset(
     if (node instanceof THREE.SkinnedMesh) {
       skinnedMeshCount += 1;
       for (const bone of node.skeleton.bones) bones.set(bone.uuid, bone);
+      const skinIndex = node.geometry.getAttribute('skinIndex');
+      const skinWeight = node.geometry.getAttribute('skinWeight');
+      const positions = node.geometry.getAttribute('position');
+      if (!skinIndex || !skinWeight || !positions || skinIndex.count !== positions.count || skinWeight.count !== positions.count || skinIndex.itemSize < 4 || skinWeight.itemSize < 4) {
+        invalidSkinWeightVertexCount += positions?.count ?? 1;
+      } else {
+        for (let i = 0; i < positions.count; i++) {
+          let totalWeight = 0;
+          let validBoneReferences = true;
+          for (let influence = 0; influence < 4; influence++) {
+            const weight = skinWeight.getComponent(i, influence);
+            const boneIndex = skinIndex.getComponent(i, influence);
+            if (!Number.isFinite(weight) || weight < 0) validBoneReferences = false;
+            if (weight > 0 && (!Number.isInteger(boneIndex) || boneIndex < 0 || boneIndex >= node.skeleton.bones.length)) validBoneReferences = false;
+            totalWeight += weight;
+          }
+          if (validBoneReferences && totalWeight > 0.0001 && Math.abs(totalWeight - 1) < 0.05) weightedVertexCount++;
+          else invalidSkinWeightVertexCount++;
+        }
+      }
     }
     const mesh = node as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -100,6 +124,8 @@ export function inspectHumanoidAsset(
   if (skinnedMeshCount === 0) errors.push('No SkinnedMesh found; this is not a weighted skeletal character.');
   if (bones.size < 25) errors.push(`Only ${bones.size} skeleton bones found; expected at least 25 for a full humanoid rig.`);
   if (vertexCount === 0) errors.push('No renderable mesh vertices found.');
+  if (weightedVertexCount === 0) errors.push('No vertices have valid normalized skin weights referencing the loaded skeleton.');
+  if (invalidSkinWeightVertexCount > 0) warnings.push(`${invalidSkinWeightVertexCount} vertices have missing, invalid, or non-normalized skin weights.`);
   if (!anchors.rightHand || !anchors.leftHand || !anchors.head || !anchors.hips) {
     warnings.push('One or more standard equipment/animation bone anchors are missing or use unsupported names.');
   }
@@ -116,6 +142,8 @@ export function inspectHumanoidAsset(
     skinnedMeshCount,
     boneCount: bones.size,
     vertexCount,
+    weightedVertexCount,
+    invalidSkinWeightVertexCount,
     triangleCount,
     materialCount,
     textureCount,
