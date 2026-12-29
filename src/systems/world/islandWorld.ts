@@ -404,7 +404,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     const dz = z - OFFSHORE_BRIDGE_DEF.centerZ;
     const along = dx * OFFSHORE_BRIDGE_DEF.cos + dz * OFFSHORE_BRIDGE_DEF.sin;
     const across = -dx * OFFSHORE_BRIDGE_DEF.sin + dz * OFFSHORE_BRIDGE_DEF.cos;
-    return Math.abs(along) <= OFFSHORE_BRIDGE_DEF.length * 0.5 &&
+    return Math.abs(along) <= OFFSHORE_BRIDGE_DEF.length * 0.5 + 12 &&
       Math.abs(across) <= OFFSHORE_BRIDGE_DEF.width * 0.5;
   }
 
@@ -614,7 +614,15 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       return Math.max(BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
     }
     if (this.isOnOffshoreBridge(x, z)) {
-      return Math.max(OFFSHORE_BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
+      const dx = x - OFFSHORE_BRIDGE_DEF.centerX;
+      const dz = z - OFFSHORE_BRIDGE_DEF.centerZ;
+      const along = dx * OFFSHORE_BRIDGE_DEF.cos + dz * OFFSHORE_BRIDGE_DEF.sin;
+      const half = OFFSHORE_BRIDGE_DEF.length * 0.5;
+      const rampIn = smoothstep(-half - 12, -half, along);
+      const rampOut = 1 - smoothstep(half, half + 12, along);
+      const deckBlend = Math.min(rampIn, rampOut);
+      const terrain = this.terrainHeightAt(x, z);
+      return terrain * (1 - deckBlend) + Math.max(OFFSHORE_BRIDGE_DEF.deckY, terrain) * deckBlend;
     }
     return this.terrainHeightAt(x, z);
   }
