@@ -308,3 +308,11 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Tree population reporting must count the authoritative generated arrays exactly once: palms, casuarinas, broadleaf, banyans, bamboo and keya. Do not add the legacy combined `trees` array to the total because it overlaps other categories.
 - Preserve all approved high-detail tree species. New tree species must meet or exceed their species-specific detail standard; never add placeholder trees that look like rice grains, dots or smooth blobs.
 - This correction is not visually verified until the running Google AI Studio preview has been inspected close, medium and far, and representative Android performance has been checked.
+
+
+### Bangladesh broadleaf species detail
+- Keep Mango and Jackfruit as separate fruit-bearing species with distinct foliage, crown structure and fruit.
+- Rain Tree should have a broad spreading crown, visible primary limbs and fine compound leaflets arranged along branchlets.
+- Koroi should have a layered, rounded/spreading crown with compound leaf sprays; do not reuse the Rain Tree mesh unchanged.
+- Arjun should have a more upright oval crown, stronger trunk/branch structure and broader simple elliptic leaves.
+- Keep the deterministic five-species assignment and its species-count reporting synchronized. Never silently label a generic broadleaf mesh as all five species.
