@@ -50,7 +50,6 @@ export function createWeaponVisual(def: WeaponDef): WeaponVisual {
   const barrelLength = isPistol ? 0.19 : isShotgun ? 0.54 : isSniper ? 0.72 : isSupport ? 0.55 : 0.43;
   const barrelRadius = isShotgun ? 0.021 : isPistol ? 0.012 : 0.016;
   const muzzleZ = -(bodyLength * 0.5 + barrelLength);
-  const forwardZ = -1;
 
   if (isMelee) {
     const bladeLength = def.id === 'wpn-c2' ? 0.58 : def.id === 'wpn-c1' ? 0.28 : 0.38;
