@@ -8,11 +8,11 @@ This is the running, dated count of external game-development resources research
 
 | Metric | Total |
 | --- | ---: |
-| Distinct source/library entries catalogued | 21 |
-| New source entries added on 2026-12-29 in this expansion | 11 |
+| Distinct source/library entries catalogued | 26 |
+| New source entries added on 2026-12-29 in this expansion | 16 |
 | Previously catalogued source entries carried forward | 10 |
-| Code/tool source groups in the catalogue | 9 |
-| Asset/model/texture/animation/audio source groups | 12 |
+| Code/tool source groups in the catalogue | 12 |
+| Asset/model/texture/animation/audio source groups | 14 |
 | New third-party binary assets downloaded into this repository in this expansion | 0 |
 | New third-party assets integrated into the live game in this expansion | 0 |
 | New documentation files created in this expansion | 1 |
@@ -34,7 +34,7 @@ This is the running, dated count of external game-development resources research
 9. Unity HDRP Terrain Sample Project — Unity Asset Store terms; study/reference.
 10. Unity URP Terrain Sample Project — Unity Asset Store terms; study/reference.
 
-## New entries added on 2026-12-29 (11)
+## New entries added on 2026-12-29 (16)
 
 | # | Resource | Type | Licence / condition | COX'S LAND use |
 | ---: | --- | --- | --- | --- |
@@ -49,6 +49,12 @@ This is the running, dated count of external game-development resources research
 | 19 | glTF Transform | GLB processing/optimization | MIT | Offline asset pipeline |
 | 20 | Howler.js | Web audio playback | MIT | Evaluate only if existing audio layer lacks a needed feature |
 | 21 | Basis Universal / KTX Software | GPU texture compression | Apache-2.0 core with third-party notices/components to inspect | KTX2/Basis mobile texture pipeline |
+
+| 22 | Blendkit | PBR materials and 3D models | Royalty Free or CC0 per item; royalty-free forbids standalone resale | Selected material/model export |
+| 23 | ZapSplat | Sound effects/music | Free Basic commercial use requires attribution; MP3/download limits | Secondary sound source |
+| 24 | Yuka | JavaScript game AI | MIT | Wildlife/NPC steering and perception experiments |
+| 25 | cannon-es | JavaScript 3D physics | MIT | Alternative physics benchmark |
+| 26 | three-pathfinding | Three.js navmesh pathfinding | MIT | NPC/wildlife navigation on baked navmeshes |
 
 ## Earlier work recorded before this expansion
 
@@ -74,6 +80,7 @@ That first pass created the source register and materials import instructions. T
 3. Select a small number of realistic models from Sketchfab/Quaternius only after licence, topology, UV, PBR and rig inspection.
 4. Obtain Sonniss GDC bundle and select only useful game-ready clips; preserve its current licence version and filenames.
 5. Evaluate Rapier, BVH, glTF Transform, meshoptimizer and KTX2 against current systems before adding packages.
+7. Evaluate Yuka and three-pathfinding separately for wildlife/NPC navigation; compare cannon-es against Rapier and current physics before selecting one.
 6. Record every downloaded file with creator, exact page URL, licence, version/date, file hash, size, and runtime use.
 
 ## Future update rule
