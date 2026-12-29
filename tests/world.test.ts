@@ -323,6 +323,6 @@ test('mountain completion pack contains both temples, waterfall, snow, conifers 
 
 test('mountain forest population targets are doubled from the previous audit baseline', () => {
   const world = new IslandWorld('coxs-land');
-  assert.ok(world.props.broadleaf.length >= 720, 'broadleaf tree population should reach at least the previous 720-tree target');
-  assert.ok(world.props.grass.length >= 10800, 'ground vegetation should reach at least the previous 10,800 target');
+  assert.ok(world.props.broadleaf.length >= 1440, `broadleaf tree population should reach the doubled 1,440 target, got ${world.props.broadleaf.length}`);
+  assert.ok(world.props.grass.length >= 21600, `ground vegetation should reach the doubled 21,600 target, got ${world.props.grass.length}`);
 });
