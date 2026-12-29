@@ -8,7 +8,11 @@ import { useSurvivalConsumable } from '../src/systems/gameplay/survivalConsumabl
 import { GameplayManager } from '../src/systems/gameplay/gameplayManager.ts';
 import { attachBackpackToBody, attachVestToBody } from '../src/engine/render/humanoidEquipment.ts';
 import { createHumanoidRig } from '../src/engine/render/humanoidMesh.ts';
-import { createMedicalLootVisual, disposeSurvivalItemVisual } from '../src/engine/render/survivalItemProps.ts';
+import { createMedicalLootVisual, createLootBoxVisual, disposeSurvivalItemVisual } from '../src/engine/render/survivalItemProps.ts';
+import { getItemPresentation } from '../src/systems/gameplay/itemPresentation.ts';
+import { createLootBox, createStandardLootBox, openLootBox, pickupWorldLoot, validateLootCatalog } from '../src/systems/gameplay/worldLootSystem.ts';
+import { createSurvivalMaterial, disposeSurvivalMaterialSet } from '../src/engine/render/survivalMaterials.ts';
+import { choosePerformanceTier } from '../src/engine/performancePolicy.ts';
 test('survival item catalog has unique, valid definitions',()=>{assert.deepEqual(validateItemCatalog(),[]);assert.ok(ITEM_CATALOG.length>=15);});
 test('inventory enforces stack and weight limits without losing overflow',()=>{const i=createInventory(1);const r=addItem(i,'medical.bandage',20);assert.equal(r.added,10);assert.equal(r.remainder,10);assert.equal(getItemCount(i,'medical.bandage'),10);});
 test('inventory uses the requested capacity instead of silently resetting it',()=>{assert.equal(createInventory(12).maxWeight,12);});
@@ -67,4 +71,64 @@ test('medical loot factories create separately disposable syringe, antidote and 
   const model=createMedicalLootVisual(kind);assert.equal(model.userData.itemId,`medical.${kind}`);assert.equal(model.userData.assetStatus,'procedural-fallback');
   assert.ok(model.children.length>=3);disposeSurvivalItemVisual(model);
  }
+});
+
+test('every catalog item has a readable icon presentation',()=>{
+ for(const item of ITEM_CATALOG){const presentation=getItemPresentation(item.id,item.category);assert.ok(presentation.icon.length>0);assert.ok(presentation.shortLabel.length>0);}
+ assert.deepEqual(validateLootCatalog(),[]);
+});
+
+test('seeded loot boxes are deterministic and reject invalid contents',()=>{
+ const a=createStandardLootBox('crate-a',{x:2,y:0,z:3},1234);
+ const b=createStandardLootBox('crate-b',{x:2,y:0,z:3},1234);
+ assert.deepEqual(a.contents,b.contents);
+ const filtered=createLootBox('filtered',{x:0,y:0,z:0},[{itemId:'unknown',quantity:3},{itemId:'medical.bandage',quantity:2},{itemId:'medical.medkit',quantity:0}]);
+ assert.deepEqual(filtered.contents,[{itemId:'medical.bandage',quantity:2}]);
+});
+
+test('loot box partial pickup preserves remaining contents until capacity is available',()=>{
+ const inventory=createInventory(0.2);
+ const box=createLootBox('partial',{x:0,y:0,z:0},[{itemId:'medical.bandage',quantity:5},{itemId:'medical.bandage',quantity:2}]);
+ const first=openLootBox(box,inventory);
+ assert.equal(first.results[0].result.added,7);
+ assert.equal(box.opened,false);
+ assert.deepEqual(box.contents,[{itemId:'medical.bandage',quantity:5}]);
+ inventory.maxWeight=1;
+ const second=openLootBox(box,inventory);
+ assert.equal(second.results[0].result.added,5);
+ assert.equal(box.opened,true);
+ assert.deepEqual(box.contents,[]);
+ assert.equal(openLootBox(box,inventory).opened,false);
+});
+
+test('world loot pickup supports partial collection and prevents duplicates',()=>{
+ const inventory=createInventory(0.16);
+ const drop={id:'world-bandage',itemId:'medical.bandage',quantity:5,x:0,y:0,z:0,collected:false};
+ assert.equal(pickupWorldLoot(inventory,drop).added,2);
+ assert.equal(drop.quantity,3);
+ inventory.maxWeight=1;
+ assert.equal(pickupWorldLoot(inventory,drop).added,3);
+ assert.equal(drop.collected,true);
+ assert.equal(pickupWorldLoot(inventory,drop).added,0);
+});
+
+test('loot crate visual and survival material profiles are disposable',()=>{
+ const crate=createLootBoxVisual();
+ assert.equal(crate.userData.kind,'world-loot-box');
+ assert.ok(crate.children.length>=5);
+ disposeSurvivalItemVisual(crate);
+ const material=createSurvivalMaterial('fieldFabric','low');
+ assert.equal(material.flatShading,true);
+ material.dispose();
+});
+
+test('performance policy degrades under load and upgrades only with headroom',()=>{
+ const low=choosePerformanceTier('high',{fps:18,worstMs:62,drawCalls:1200,triangles:900000});
+ assert.equal(low.tier,'medium');
+ assert.equal(low.changed,true);
+ const up=choosePerformanceTier('medium',{fps:60,worstMs:16,drawCalls:300,triangles:200000});
+ assert.equal(up.tier,'high');
+ const steady=choosePerformanceTier('medium',{fps:38,worstMs:32,drawCalls:600,triangles:500000});
+ assert.equal(steady.tier,'medium');
+ assert.equal(steady.changed,false);
 });
