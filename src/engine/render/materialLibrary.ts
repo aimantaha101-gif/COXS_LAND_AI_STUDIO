@@ -82,15 +82,19 @@ export function createBeachSandPBRTextures(maxAnisotropy: number, repeat = 48): 
       // Subtle wind-formed ripples (seamless periodic sine warped by low-freq noise).
       const warp = tileableNoise(u * 6, v * 6, 6) * 0.9;
       const ripple = Math.sin((u * 10 + v * 3 + warp) * Math.PI * 2) * 0.5 + 0.5;
-      const fine = hash2(x * 1.13, y * 1.71);
       const med = tileableNoise(u * 18, v * 18, 18);
+      const fine = tileableNoise(u * 72, v * 72, 72);
+      const micro = tileableNoise(u * 144, v * 144, 144);
+      const grain = tileableNoise(u * 224, v * 224, 224);
       const quartz = fine > 0.955 ? 0.14 : 0;
 
-      const h = ripple * 0.36 + med * 0.34 + fine * 0.3;
+      // Combine beach-scale wind ripples with smaller tileable mineral grains.
+      // Every frequency wraps cleanly so the normal map cannot reveal a hard tile seam.
+      const h = ripple * 0.28 + med * 0.27 + fine * 0.24 + micro * 0.14 + grain * 0.07;
       height[y * size + x] = h;
 
       // Subtle warm neutral multiplicative micro-albedo so terrain vertex colors stay accurate.
-      const lum = Math.min(255, Math.max(0, Math.round((0.8 + med * 0.12 + fine * 0.08 + ripple * 0.05 + quartz) * 255)));
+      const lum = Math.min(255, Math.max(0, Math.round((0.8 + med * 0.11 + fine * 0.07 + ripple * 0.045 + micro * 0.025 + grain * 0.015 + quartz) * 255)));
       const i = (y * size + x) * 4;
       albedo[i] = lum;
       albedo[i + 1] = Math.min(255, Math.round(lum * 0.985));
@@ -98,7 +102,7 @@ export function createBeachSandPBRTextures(maxAnisotropy: number, repeat = 48): 
       albedo[i + 3] = 255;
 
       // Slightly smoother on ripple crests & bright quartz grains; rougher in troughs.
-      const rVal = Math.min(255, Math.max(0, Math.round((0.94 - ripple * 0.09 - quartz * 0.55 - (fine - 0.5) * 0.06) * 255)));
+      const rVal = Math.min(255, Math.max(0, Math.round((0.95 - ripple * 0.07 - quartz * 0.45 - (fine - 0.5) * 0.05 - (micro - 0.5) * 0.035) * 255)));
       rough[i] = rVal;
       rough[i + 1] = rVal;
       rough[i + 2] = rVal;
@@ -135,51 +139,6 @@ export function createBeachSandPBRTextures(maxAnisotropy: number, repeat = 48): 
       roughnessMap.dispose();
     },
   };
-}
-
-/**
- * Fine, tileable terrain micro-relief shared by soil, grass, rock and sand.
- * Kept separate from the beach ripple normal so inland ground does not inherit
- * oversized wave-like surface patterns. A small bump amplitude adds close-range
- * light response without increasing terrain polygon count.
- */
-export function createTerrainMicroBumpTexture(maxAnisotropy: number, repeat = 360): THREE.DataTexture {
-  const size = 256;
-  const pixels = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    const v = y / size;
-    for (let x = 0; x < size; x++) {
-      const u = x / size;
-      const broad = tileableNoise(u * 4, v * 4, 4);
-      const medium = tileableNoise(u * 18, v * 18, 18);
-      const fine = tileableNoise(u * 72, v * 72, 72);
-      const grain = tileableNoise(u * 144, v * 144, 144);
-      const height = THREE.MathUtils.clamp(
-        0.5 + (broad - 0.5) * 0.28 + (medium - 0.5) * 0.22
-          + (fine - 0.5) * 0.16 + (grain - 0.5) * 0.10,
-        0,
-        1,
-      );
-      const value = Math.round(height * 255);
-      const index = (y * size + x) * 4;
-      pixels[index] = value;
-      pixels[index + 1] = value;
-      pixels[index + 2] = value;
-      pixels[index + 3] = 255;
-    }
-  }
-
-  const texture = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(repeat, repeat);
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.anisotropy = maxAnisotropy;
-  texture.colorSpace = THREE.NoColorSpace;
-  texture.needsUpdate = true;
-  return texture;
 }
 
 /**
@@ -257,15 +216,12 @@ export function createTerrainWetSandMaterial(
   shoreline: ShorelineSystem,
   sandTextures: PBRTextureSet,
   weather: { uniforms: { uRainWetness: { value: number }; uGroundSaturation: { value: number }; uWeatherTime: { value: number }; uWeatherWind: { value: number } } },
-  microBump?: THREE.DataTexture,
 ): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     map: sandTextures.map,
     normalMap: sandTextures.normalMap,
     normalScale: new THREE.Vector2(0.85, 0.85),
-    bumpMap: microBump,
-    bumpScale: microBump ? 0.045 : 0,
     roughnessMap: sandTextures.roughnessMap,
     roughness: 1.0,
     metalness: 0.02,
