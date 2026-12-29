@@ -182,7 +182,6 @@ export function createHumanoidRig(opts: {
   headPivot.name = 'headHitReactionPivot';
   headPivot.position.set(0, 1.48, 0);
   group.add(headPivot);
-  capsule(headPivot, 0.065, 0.075, skin, [0, 0, 0]);
   // Anatomical facial forms: brow ridge, orbital sockets, eyeballs, iris, pupils,
   // eyelids/lashes, nose bridge/tip/nostrils, lips, cheek planes and ear anatomy.
   const hair = material(0x24201b, 0.94);
