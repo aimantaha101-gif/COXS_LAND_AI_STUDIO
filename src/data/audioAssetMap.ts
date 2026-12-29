@@ -10,7 +10,7 @@ export type AudioAssetStatus = 'awaiting_file' | 'present' | 'missing';
 export type LocalAudioAsset = {
   readonly id: string;
   readonly filename: string;
-  readonly archive: 'Part_1.zip' | 'Part_2.zip' | 'Part_3.zip' | 'Part_4.zip';
+  readonly archive: 'Part_1.zip' | 'Part_2.zip' | 'Part_3.zip' | 'Part_4.zip' | 'Generated';
   readonly folder: AudioFolder;
   readonly localPath: string;
   readonly eventKey: AudioEventKey;
@@ -93,6 +93,45 @@ export const LOCAL_AUDIO_ASSETS: readonly LocalAudioAsset[] = [
 
   // Explosions (1 file)
   a('outdoor_explosion_01', 'outdoor_explosion_01.wav', 'Part_2.zip', 'explosions', 'explosion.default', 'outdoor explosion', false),
+
+
+  // Original combat and medical audio production pack (35 additional one-shots).
+  // Files are not present until real WAV output is generated, imported and verified.
+  a('smg_fire_family_01', 'smg_fire_family_01.wav', 'Generated', 'combat', 'combat.smgFire', 'SMG and automatic pistol fire family', false, true),
+  a('dmr_fire_family_01', 'dmr_fire_family_01.wav', 'Generated', 'combat', 'combat.dmrFire', 'semi-auto marksman fire', false, true),
+  a('sniper_fire_family_01', 'sniper_fire_family_01.wav', 'Generated', 'combat', 'combat.sniperFire', 'bolt-action precision fire', false, true),
+  a('lmg_fire_family_01', 'lmg_fire_family_01.wav', 'Generated', 'combat', 'combat.lmgFire', 'light machine gun fire', false, true),
+  a('crossbow_release_01', 'crossbow_release_01.wav', 'Generated', 'combat', 'combat.crossbowRelease', 'crossbow string release', false),
+  a('reload_magazine_out_01', 'reload_magazine_out_01.wav', 'Generated', 'combat', 'combat.reloadMagazineOut', 'magazine release and removal', false, true),
+  a('reload_magazine_in_01', 'reload_magazine_in_01.wav', 'Generated', 'combat', 'combat.reloadMagazineIn', 'fresh magazine insertion', false, true),
+  a('reload_chamber_01', 'reload_chamber_01.wav', 'Generated', 'combat', 'combat.reloadChamber', 'chambering / action ready click', false, true),
+  a('reload_action_open_01', 'reload_action_open_01.wav', 'Generated', 'combat', 'combat.reloadActionOpen', 'double-barrel action opening', false),
+  a('reload_action_close_01', 'reload_action_close_01.wav', 'Generated', 'combat', 'combat.reloadActionClose', 'double-barrel action closing and locking', false),
+  a('reload_shell_insert_01', 'reload_shell_insert_01.wav', 'Generated', 'combat', 'combat.reloadShellInsert', 'single shotgun shell insertion', false),
+  a('shell_eject_01', 'shell_eject_01.wav', 'Generated', 'combat', 'combat.shellEject', 'spent casing ejection and spin', false),
+  a('shell_impact_01', 'shell_impact_01.wav', 'Generated', 'combat', 'combat.shellImpact', 'spent casing landing and settling', false),
+  a('hit_flesh_soft_01', 'hit_flesh_soft_01.wav', 'Generated', 'combat', 'combat.hitFlesh', 'non-graphic soft character hit', false),
+  a('hit_armor_plate_01', 'hit_armor_plate_01.wav', 'Generated', 'combat', 'combat.hitArmor', 'armor plate impact', false),
+  a('hit_helmet_metal_01', 'hit_helmet_metal_01.wav', 'Generated', 'combat', 'combat.hitHelmet', 'helmet metal impact', false),
+  a('hit_wood_01', 'hit_wood_01.wav', 'Generated', 'combat', 'combat.hitWood', 'bullet impact on wood', false),
+  a('hit_metal_01', 'hit_metal_01.wav', 'Generated', 'combat', 'combat.hitMetal', 'bullet impact on metal', false),
+  a('hit_concrete_01', 'hit_concrete_01.wav', 'Generated', 'combat', 'combat.hitConcrete', 'bullet impact on concrete', false),
+  a('hit_glass_01', 'hit_glass_01.wav', 'Generated', 'combat', 'combat.hitGlass', 'bullet impact on glass', false),
+  a('hit_deployable_shield_01', 'hit_deployable_shield_01.wav', 'Generated', 'combat', 'combat.hitShield', 'bullet impact on round deployable shield', false),
+  a('deployable_shield_land_lock_01', 'deployable_shield_land_lock_01.wav', 'Generated', 'combat', 'combat.shieldDeploy', 'round shield landing and ground lock', false),
+  a('deployable_shield_break_01', 'deployable_shield_break_01.wav', 'Generated', 'combat', 'combat.shieldBreak', 'round shield structural break', false),
+  a('bomb_throw_land_01', 'bomb_throw_land_01.wav', 'Generated', 'combat', 'combat.bombThrow', 'fictional throwable release and landing', false),
+  a('bomb_explosion_outdoor_01', 'bomb_explosion_outdoor_01.wav', 'Generated', 'explosions', 'explosion.bomb', 'fictional outdoor game explosion', false),
+  a('bomb_fuse_warning_01', 'bomb_fuse_warning_01.wav', 'Generated', 'explosions', 'explosion.bombFuse', 'fictional short fuse warning texture', false),
+  a('medical_glass_bottle_handle_01', 'medical_glass_bottle_handle_01.wav', 'Generated', 'medical', 'medical.bottleHandle', 'intact glass medicine vial handling', false),
+  a('medical_syringe_uncap_01', 'medical_syringe_uncap_01.wav', 'Generated', 'medical', 'medical.syringeUncap', 'prefilled syringe cap removal', false),
+  a('medical_syringe_withdraw_01', 'medical_syringe_withdraw_01.wav', 'Generated', 'medical', 'medical.syringeWithdraw', 'syringe withdrawn from rubber stopper', false),
+  a('medical_rubber_stopper_open_01', 'medical_rubber_stopper_open_01.wav', 'Generated', 'medical', 'medical.stopperOpen', 'rubber vial stopper opening', false),
+  a('medical_syringe_pierce_stopper_01', 'medical_syringe_pierce_stopper_01.wav', 'Generated', 'medical', 'medical.syringePierceStopper', 'needle hub entering rubber stopper', false),
+  a('medical_draw_medicine_01', 'medical_draw_medicine_01.wav', 'Generated', 'medical', 'medical.drawMedicine', 'medicine drawn into syringe', false),
+  a('medical_injection_01', 'medical_injection_01.wav', 'Generated', 'medical', 'medical.injection', 'non-graphic injection and plunger push', false),
+  a('medical_normal_use_complete_01', 'medical_normal_use_complete_01.wav', 'Generated', 'medical', 'medical.normalUse', 'normal syringe use completion', false),
+  a('medical_super_medi_complete_01', 'medical_super_medi_complete_01.wav', 'Generated', 'medical', 'medical.superMediUse', 'Super Medi completion cue', false),
 
   // Vehicles (5 files)
   a('jeep_engine_01', 'jeep_engine_01.wav', 'Part_1.zip', 'vehicles', 'vehicle.jeep', 'jeep engine', true),
