@@ -384,3 +384,11 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 4. Inspect the live preview at close, medium and far distance: banyan leaf silhouette, aerial roots and branches; bamboo culm nodes and narrow leaf sprays; existing palm/Jhau/mango/jackfruit quality must remain unchanged.
 5. Check LOW/MEDIUM/HIGH/ULTRA vegetation density and target Android FPS/memory. Report measured values only.
 6. Preserve the GLOBAL ULTRA-DETAIL STANDARD and tree-specific rules in `AGENTS.md`.
+
+
+### Five-species tree handoff — 2026-12-29
+- The broadleaf renderer now assigns Mango, Jackfruit, Rain Tree, Koroi and Arjun by stable placement index modulo five.
+- Each of Rain Tree, Koroi and Arjun has its own branch/leaf geometry; Mango and Jackfruit retain their fruit geometry. Check the final CI log for `TREE_POPULATION_COUNTS`.
+- Current seeded population observed before this last renderer expansion: 1,063 placements/clumps = 95 palms + 87 Casuarina + 733 broadleaf + 20 banyan + 84 bamboo clumps + 44 keya. Expected broadleaf species split: 147/147/147/146/146 in the order Mango/Jackfruit/Rain Tree/Koroi/Arjun.
+- Bamboo clump count is 84; each modeled clump has 9 culms, giving 756 culms if all clumps are rendered.
+- Do not claim visual correctness or Android FPS until actual preview/device checks are completed.
