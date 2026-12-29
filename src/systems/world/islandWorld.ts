@@ -128,6 +128,11 @@ export type TreePopulationBreakdown = {
   banyans: number;
   bamboo: number;
   keya: number;
+  mango: number;
+  jackfruit: number;
+  rainTree: number;
+  koroi: number;
+  arjun: number;
   total: number;
 };
 
@@ -139,7 +144,11 @@ export function getTreePopulationBreakdown(props: IslandProps): TreePopulationBr
   const banyans = props.banyans.length;
   const bamboo = props.bamboo.length;
   const keya = props.keya.length;
-  return { palms, casuarinas, broadleaf, banyans, bamboo, keya, total: palms + casuarinas + broadleaf + banyans + bamboo + keya };
+  // Broadleaf renderer uses a stable five-species cycle; count each placement by the same rule.
+  const broadleafSpecies = [0, 0, 0, 0, 0];
+  props.broadleaf.forEach((_, index) => { broadleafSpecies[index % 5] += 1; });
+  const [mango, jackfruit, rainTree, koroi, arjun] = broadleafSpecies;
+  return { palms, casuarinas, broadleaf, banyans, bamboo, keya, mango, jackfruit, rainTree, koroi, arjun, total: palms + casuarinas + broadleaf + banyans + bamboo + keya };
 }
 
 function clamp(v: number, min: number, max: number): number {
