@@ -3,6 +3,7 @@
 // This is a game-ready procedural proxy; replace with a weighted GLB for close-up realism.
 import * as THREE from 'three';
 import { sampleHitReactionEnvelope, type HitReactionProfile } from '../../systems/combat/hitReactionProfiles.ts';
+import type { CombatDeathStyle, CombatVector3 } from '../../core/combatContracts.ts';
 
 export type HumanoidRig = {
   group: THREE.Group;
@@ -15,6 +16,7 @@ export type HumanoidRig = {
   rightArm: THREE.Group;
   headPivot: THREE.Group;
   setHitReaction: (profile: HitReactionProfile | null, elapsedSeconds: number) => void;
+  setDeathPose: (direction: CombatVector3, yaw: number, elapsedSeconds: number, durationSeconds: number, style: CombatDeathStyle) => void;
   setStride: (timeSec: number, speedNorm: number, aimRaised?: boolean) => void;
   setMuzzleFlash: (visible: boolean) => void;
   dispose: () => void;
@@ -267,6 +269,21 @@ export function createHumanoidRig(opts: {
       rightLeg.rotation.x += profile ? profile.rightLegPitch * weight : 0;
       group.rotation.x = profile ? profile.torsoPitch * weight : 0;
       group.rotation.z += profile ? profile.torsoRoll * weight : 0;
+    },
+    setDeathPose(direction: CombatVector3, yaw: number, elapsedSeconds: number, durationSeconds: number, style: CombatDeathStyle): void {
+      const horizontal = Math.hypot(direction.x, direction.z);
+      const worldX = horizontal > 1e-6 ? direction.x / horizontal : 0;
+      const worldZ = horizontal > 1e-6 ? direction.z / horizontal : -1;
+      const localX = worldX * Math.cos(yaw) - worldZ * Math.sin(yaw);
+      const localZ = worldX * Math.sin(yaw) + worldZ * Math.cos(yaw);
+      const t = THREE.MathUtils.clamp(elapsedSeconds / Math.max(0.1, durationSeconds), 0, 1);
+      const eased = t * t * (3 - 2 * t);
+      const maxAngle = style === 'headshotFall' ? 1.48 : style === 'heavyCollapse' ? 1.2 : 1.36;
+      const angle = maxAngle * eased;
+      group.rotation.x = localZ * angle;
+      group.rotation.z = -localX * angle;
+      group.position.y -= Math.sin(eased * Math.PI * 0.5) * 0.16;
+      headPivot.rotation.x = 0.12 * eased;
     },
     setStride(timeSec: number, speedNorm: number, aimRaised = false): void {
       const speed = THREE.MathUtils.clamp(speedNorm, 0, 1);
