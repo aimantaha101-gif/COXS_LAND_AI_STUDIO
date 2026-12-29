@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as THREE from 'three';
 import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
@@ -380,7 +381,7 @@ test('Bangladesh bird roster preserves the requested five species populations', 
 
 test('wildlife scene instantiates the complete 55-bird population and updates flight/perch cycles', () => {
   const world = new IslandWorld('coxs-land');
-  const parent = new (require('three').Group)();
+  const parent = new THREE.Group();
   const wildlife = createWildlifeAndWreck(parent, world);
   const birds = parent.children.filter((child) => child.name.startsWith('wildlife-bird-'));
   assert.equal(birds.length, 55);
