@@ -219,7 +219,7 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
 
   const game = new Game(new MemoryStore(), noopReport);
   const playerSystem = new PlayerSystem(game, world, [], {
-    position: { x: 880, y: 0, z: 100 },
+    position: { x: 900, y: 0, z: 60 },
     worldBound: world.oceanBound,
   });
   game.add(world);
