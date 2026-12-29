@@ -14,6 +14,7 @@ import { ammoFamilyForWeaponClass, ammoItemId, reloadWeaponFromInventory } from 
 import { dropWeaponFromLoadout, pickupWorldWeapon, type WorldWeaponDrop } from './weaponLootSystem.ts';
 import { createArmorLoadout, createArmorPiece, resolveArmorDamage, type ArmorZone } from './armorSystem.ts';
 import { useSurvivalConsumable, type SurvivalStatusEffects } from './survivalConsumables.ts';
+import { createStandardLootBox, openLootBox, type LootBox } from './worldLootSystem.ts';
 
 
 export type LocalVitals = {
@@ -62,6 +63,7 @@ export class GameplayManager implements GameSystem {
   loadout: WeaponInstanceState[] = [];
   readonly inventory: InventoryState = createInventory(80);
   readonly worldWeaponDrops: WorldWeaponDrop[] = [];
+  readonly worldLootBoxes: LootBox[] = [];
   private weaponDropSequence = 0;
   /** Seeded match-specific firearm selection; loot systems must spawn only from this pool. */
   readonly matchWeaponPool: readonly WeaponDef[];
@@ -82,6 +84,11 @@ export class GameplayManager implements GameSystem {
     matchSeed: string | number = Date.now(),
   ) {
     this.env = env;
+    this.worldLootBoxes.push(
+      createStandardLootBox('island-supply-crate-a', { x: env.armyCampCenter.x + 7, y: 0, z: env.armyCampCenter.z + 6 }, Number(matchSeed) || 17),
+      createStandardLootBox('island-supply-crate-b', { x: env.armyCampCenter.x - 8, y: 0, z: env.armyCampCenter.z + 4 }, (Number(matchSeed) || 17) + 1),
+      createStandardLootBox('island-supply-crate-c', { x: env.armyCampCenter.x + 2, y: 0, z: env.armyCampCenter.z - 9 }, (Number(matchSeed) || 17) + 2),
+    );
     this.clock = new MatchClock(durationMinutes);
     this.tools = new SurvivalToolsSystem();
     this.armyCamp = new ArmyCampRaidSystem(env.armyCampCenter);
@@ -263,6 +270,19 @@ export class GameplayManager implements GameSystem {
     const info = this.getPlayerInfo();
     if (!info) return;
     const { x, z } = info.pos;
+
+    const nearbyLootBox = this.worldLootBoxes
+      .filter((box) => !box.opened)
+      .map((box) => ({ box, distance: Math.hypot(box.x - x, box.z - z) }))
+      .filter((entry) => entry.distance <= 3.4)
+      .sort((a, b) => a.distance - b.distance)[0]?.box;
+    if (nearbyLootBox) {
+      const result = openLootBox(nearbyLootBox, this.inventory);
+      const accepted = result.results.reduce((sum, entry) => sum + entry.result.added, 0);
+      const remaining = nearbyLootBox.contents.reduce((sum, entry) => sum + entry.quantity, 0);
+      this.setFeedback(accepted > 0 ? `Supply crate: collected ${accepted} item(s)${remaining ? ' — some loot remains' : ''}.` : 'Backpack full — crate contents remain.');
+      return;
+    }
 
     const vehicleAction = this.vehicles.interact(x, z);
     if (vehicleAction.handled) {
