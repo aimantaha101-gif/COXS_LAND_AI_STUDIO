@@ -290,3 +290,13 @@ Design to preserve:
 - New-account asset production should save versioned original/licensed weapon, ammo, gear, shield, animation, sound and icon files before integration.
 
 No new weapon/ammo/equipment gameplay code was implemented during this audit. It is a verified gap list and production plan only. See the audit document for detailed acceptance criteria and asset checklist.
+
+
+## 2026-12-29 — Procedural shield detailing and equipment prop foundation
+
+- Expanded `src/engine/render/deployableShield.ts` with restrained structural details: perimeter rivets, top/bottom reinforcement tabs, and subtle face ribs. Existing Bengali white-ink folk-art / vermilion centre treatment is retained.
+- Added `src/engine/render/equipmentProps.ts` with visual-only procedural constructors: `createVestVisual({ tier: 1|2|3 })`, `createHelmetVisual({ tier: 1|2|3 })`, `createKnifeVisual()`, `createFictionalBombVisual()`, and `createArmorTierSet()`.
+- Vest and helmet tiers are visual variants only. Armor protection, durability, backpack capacity, inventory, pickup/drop, knife combat, throwable trajectory, explosion, and shield throw/anchor/durability/blocking/HUD remain separate gameplay tasks and are NOT implemented by these render functions.
+- Knife and fictional throwable are visual-only game props; the throwable is intentionally non-realistic and has no fuse, wiring, chemistry, assembly, or activation mechanism.
+- No renderer/character attachment integration was made. No GLB assets were produced. No TypeScript build, unit tests, Preview, or Android verification has been run for these changes.
+- Preserve the existing active branch and all backup branches; do not merge to main without explicit approval.
