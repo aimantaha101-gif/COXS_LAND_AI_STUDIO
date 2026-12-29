@@ -188,3 +188,8 @@ Preserve and save the project's GLOBAL ULTRA-DETAIL STANDARD in its persistent p
 - Keep the old central river bridge as a separate structure. Do not confuse it with the new offshore road bridge.
 - Recalculate and test actual shoreline-to-shoreline clearance from generated terrain samples; do not treat nominal radius arithmetic as proof of the visible sea gap.
 - Recheck map bounds, ocean coverage, terrain coverage, spawn/navigation, vehicle pathing, streaming and mobile performance after the scale change.
+
+
+## 15-item implementation update — 2026-12-29
+
+The 15 source-level environment tasks listed in the audit follow-up are now implemented: two temple structures with veranda/pillars/stairs; two waterfall tiers, snowmelt spring, intermediate and plunge pools and river outlet; high-altitude snow/ice; conifer grove; bear habitat den; and doubled broadleaf/ground-cover population targets. Regression tests cover the landmark group structure and vegetation baseline. Visual preview, collision walk-through, dynamic waterfall appearance, animal AI and Android performance are still QA/follow-up work; source implementation must not be confused with visual sign-off.
