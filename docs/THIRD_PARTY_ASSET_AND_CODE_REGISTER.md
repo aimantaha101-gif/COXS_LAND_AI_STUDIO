@@ -243,3 +243,48 @@ See `docs/RESOURCE_ACQUISITION_LEDGER.md` for the dated cumulative count and exa
 - assets integrated into the runtime.
 
 Never count a link, licence note or sample catalogue as an imported game asset. Never count an imported binary as integrated until the runtime uses it and validation passes.
+
+
+## 11. Further developer resources found in the same 2026-12-29 review
+
+These are **5 additional source entries**, bringing the catalogue to 26 distinct source/library entries. They are candidates for selective use, not imported dependencies/assets.
+
+### Blendkit (formerly BlenderKit) — 3D materials and models
+- Website: https://www.blendkit.com/
+- Official licence explanation: https://www.blendkit.com/docs/licenses/
+- Official FAQ: https://www.blendkit.com/faq-frequently-asked-questions/
+- Its catalogue distinguishes Royalty Free and CC0. Both permit commercial use; Royalty Free does not allow reselling the asset itself as a model/asset pack, even if modified. Check the exact downloaded item and account/download terms.
+- Potential use: detailed surface materials and selected environment/prop models. Since the library targets Blender workflows, test exported textures/GLB and re-author materials for Three.js rather than importing Blender-only node graphs.
+
+### ZapSplat — professional sound-effect catalogue
+- Library: https://www.zapsplat.com/
+- Standard licence: https://www.zapsplat.com/license-type/standard-license/
+- Free Basic users may use sounds in commercial projects, but attribution to ZapSplat is required and free downloads are MP3 with account/download limits. Premium may change attribution/format rights; retain the licence snapshot matching the download.
+- Potential use: missing footsteps, cloth, doors, tools, wildlife and vehicle sounds. Do not use its clips without the correct credit in game credits/documentation. Check each clip's own licence; some are CC0 and others use the Standard Licence.
+
+### Yuka — JavaScript game AI toolkit
+- Repository: https://github.com/Mugen87/yuka
+- Documentation: https://mugen87.github.io/yuka/
+- Licence: MIT.
+- Includes steering behaviours, autonomous-agent design, navigation/pathfinding, perception, triggers and fuzzy logic.
+- Potential use: wildlife steering, herd/animal behaviour prototypes, NPC perception and navigation experiments. It is not a drop-in replacement for our current game AI; test update cost and deterministic behaviour before use.
+
+### cannon-es — lightweight JavaScript 3D physics
+- Repository: https://github.com/pmndrs/cannon-es
+- Licence: MIT (package metadata declares MIT).
+- Potential use: lightweight rigid-body prototypes and comparison baseline against Rapier or existing project physics.
+- Do not add it just because it is small; compare collision stability, feature coverage, mobile performance and current physics architecture. Avoid shipping both Rapier and cannon-es without a measured reason.
+
+### three-pathfinding — Three.js navigation mesh toolkit
+- Repository: https://github.com/donmccurdy/three-pathfinding
+- Licence: MIT.
+- Computes paths over 3D navigation meshes, supports multiple zones and movement clamping.
+- Potential use: NPC/wildlife navigation around buildings, obstacles and terrain zones. It requires a valid navmesh authoring/baking workflow; not suitable as a substitute for continuous off-road animal steering on its own.
+
+## 12. Additional source decision notes
+
+- Blendkit, Quaternius, Sketchfab and Mixamo are not blanket CC0 libraries. The downloaded item's licence must be recorded.
+- ZapSplat Basic is usable in commercial projects with attribution, but Sonniss's current GDC bundle is a stronger first choice when the required sound exists because its published bundle terms do not require attribution.
+- Yuka and three-pathfinding solve different problems: steering/agent AI versus navmesh pathfinding. They may complement each other, but should not both be added unless the gameplay needs both.
+- Rapier and cannon-es are alternative physics candidates, not a recommendation to install both.
+- Keep the existing project architecture first; benchmark alternatives in isolated tests before replacing anything.
