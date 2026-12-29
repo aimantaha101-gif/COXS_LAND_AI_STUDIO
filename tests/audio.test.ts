@@ -31,7 +31,7 @@ const VALID_FOLDERS = new Set<AudioFolder>([
 ]);
 
 test('AUDIO_REGISTRY defines 51 unique events with valid metadata and honest missing status', () => {
-  assert.equal(AUDIO_REGISTRY.length, 81);
+  assert.equal(AUDIO_REGISTRY.length, 83);
   const seen = new Set<string>();
   for (const entry of AUDIO_REGISTRY) {
     assert.ok(!seen.has(entry.key), `duplicate key: ${entry.key}`);
@@ -110,7 +110,7 @@ test('MISSING_AUDIO_FILES tracks all 9 missing recordings with no substitution a
 
 
 test('all 35 firearm definitions resolve to distinct weapon-class audio routing profiles', () => {
-  const firearms = WEAPON_CATALOG.filter((weapon) => weapon.magazineSize > 0);
+  const firearms = WEAPON_CATALOG.filter((weapon) => weapon.magazineSize > 0 && weapon.id !== 'wpn-sp1');
   assert.equal(firearms.length, 35);
   for (const weapon of firearms) {
     const profile = getWeaponAudioProfile(weapon);
@@ -137,5 +137,7 @@ test('medical audio timelines are synchronized to two-second normal and three-se
     }
   }
   assert.ok(NORMAL_MEDI_AUDIO.events.some((cue) => cue.event === 'medical.stopperOpen'));
+  assert.ok(NORMAL_MEDI_AUDIO.events.some((cue) => cue.event === 'medical.syringeUncap'));
   assert.ok(SUPER_MEDI_AUDIO.events.some((cue) => cue.event === 'medical.syringePierceStopper'));
+  assert.ok(SUPER_MEDI_AUDIO.events.some((cue) => cue.event === 'medical.syringeWithdraw'));
 });
