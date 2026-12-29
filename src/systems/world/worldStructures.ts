@@ -508,7 +508,7 @@ export function buildWorldStructures(
         { x: 178, z: 62 },
         { x: 268, z: 38 },
         { x: 360, z: 16 },
-        { x: 462, z: 0 },
+        { x: 397, z: 0 },
       ],
     },
     {
