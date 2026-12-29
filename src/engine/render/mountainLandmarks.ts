@@ -45,6 +45,7 @@ function buildTemple(
   const { x, z, scale, wall, roof, label } = options;
   const g = new THREE.Group();
   g.name = label;
+  g.position.set(x, 0, z);
   const stone = track(new THREE.MeshStandardMaterial({ color: wall, roughness: 0.9 }));
   const trim = track(new THREE.MeshStandardMaterial({ color: 0xc9b99a, roughness: 0.82 }));
   const roofMat = track(new THREE.MeshStandardMaterial({ color: roof, roughness: 0.88 }));
