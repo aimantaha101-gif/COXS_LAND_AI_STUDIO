@@ -5,7 +5,7 @@ import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
 import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, grassCoverageAt, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
-import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
+import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree, createGroundSpeciesGeometries } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 import { createMountainLandmarks, getWaterfallCascadeProfile, MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
 
@@ -55,7 +55,7 @@ test('island has surrounding ocean, dry beach spawn, hills, and rocky high groun
   assert.ok(world.getActiveCollisionBoxes().some((box) => box.id === 'waterfall-spring-boulder-barrier'));
 });
 
-test('macro grass patch mask targets 40–45 percent coverage across the island grid', () => {
+test('grass exclusion follows paved roads, bridge decks and building-to-road access paths', () => {\n  const world = new IslandWorld('coxs-land');\n  assert.equal(world.isGrassExcludedAt(-150, 135), true, 'main Kolatoli road must remain grass-free');\n  assert.equal(world.isGrassExcludedAt(0, 88), true, 'bridge deck must remain grass-free');\n  assert.equal(world.isGrassExcludedAt(-92, 126), true, 'clear path from the Dolphin Cafe entrance to the road must remain grass-free');\n  assert.equal(world.isGrassExcludedAt(-85, 126), false, 'nearby eligible ground outside the access corridor should retain grass eligibility');\n});\n\ntest('micro grass tuft geometry contains individually curved blade detail', () => {\n  const geometries = createGroundSpeciesGeometries();\n  try {\n    assert.ok(geometries.tuft.attributes.position.count >= 400, 'dense tuft should contain at least 18 segmented individual blades');\n    assert.ok(geometries.clump.attributes.position.count >= 350, 'layered clump should contain dense individually curved blades');\n    for (const [form, geometry] of Object.entries(geometries)) {\n      assert.ok(geometry.attributes.position.count > 0, form + ' geometry must not be empty');\n      assert.ok(geometry.attributes.normal, form + ' geometry must have computed normals');\n    }\n  } finally {\n    Object.values(geometries).forEach((geometry) => geometry.dispose());\n  }\n});\n\ntest('macro grass patch mask targets 40–45 percent coverage across the island grid', () => {
   let covered = 0;
   let samples = 0;
   for (let z = -480; z <= 480; z += 8) {
