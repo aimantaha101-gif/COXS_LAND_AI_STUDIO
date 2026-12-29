@@ -230,6 +230,45 @@ export function riverCenterX(z: number): number {
   return Math.sin(z * 0.014) * 26 + Math.cos(z * 0.008) * 10;
 }
 
+/** Fixed, deterministic alpine stream route from the lower waterfall pool into the main river. */
+const WATERFALL_STREAM_PATH = [
+  { x: 357, z: -203 },
+  { x: 300, z: -185 },
+  { x: 210, z: -166 },
+  { x: 110, z: -151 },
+  { x: 18, z: -143 },
+  { x: riverCenterX(-140), z: -140 },
+] as const;
+
+const WATERFALL_STREAM_SEGMENT_LENGTHS = WATERFALL_STREAM_PATH.slice(0, -1).map((point, index) => {
+  const next = WATERFALL_STREAM_PATH[index + 1];
+  return Math.hypot(next.x - point.x, next.z - point.z);
+});
+const WATERFALL_STREAM_TOTAL_LENGTH = WATERFALL_STREAM_SEGMENT_LENGTHS.reduce((sum, length) => sum + length, 0);
+
+function nearestWaterfallStreamPoint(x: number, z: number): { distance: number; progress: number } {
+  let bestDistance = Infinity;
+  let bestProgress = 0;
+  let traversed = 0;
+  for (let i = 0; i < WATERFALL_STREAM_SEGMENT_LENGTHS.length; i++) {
+    const a = WATERFALL_STREAM_PATH[i];
+    const b = WATERFALL_STREAM_PATH[i + 1];
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const length = WATERFALL_STREAM_SEGMENT_LENGTHS[i];
+    const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (length * length), 0, 1);
+    const px = a.x + dx * t;
+    const pz = a.z + dz * t;
+    const distance = Math.hypot(x - px, z - pz);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestProgress = (traversed + length * t) / WATERFALL_STREAM_TOTAL_LENGTH;
+    }
+    traversed += length;
+  }
+  return { distance: bestDistance, progress: bestProgress };
+}
+
 export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   readonly id = 'world.island';
   readonly seed: string;
@@ -242,6 +281,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   readonly structures: WorldStructures;
   readonly props: IslandProps;
   readonly obstacles: WorldObstacle[];
+  private readonly waterfallStreamStartY: number;
 
   private openGates = new Set<string>();
   private listeners = new Set<ChunkListener>();
@@ -255,6 +295,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     this.radius = radius;
     this.oceanBound = OCEAN_SWIM_BOUND;
     this.chunkSize = chunkSize;
+    // Sample the uncut stream head once; all subsequent terrain samples reuse this grade anchor.
+    this.waterfallStreamStartY = this.baseTerrainHeightAt(357, -203) + 0.25;
 
     const spawn = this.computeSafeSpawn();
     this.spawnPoint = spawn.position;
@@ -310,6 +352,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   /** True inside the carved central freshwater river channel & sea estuary (excluding bridge deck). */
   isRiverWater(x: number, z: number): boolean {
     if (this.isOnBridge(x, z)) return false;
+    if (this.isWaterfallStream(x, z)) return true;
     if (z < -175 || z > 385) return false;
     const dist = Math.abs(x - riverCenterX(z));
     const estuaryFlare = z > 190 ? smoothstep(190, 340, z) * 20.5 : 0;
@@ -347,8 +390,24 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     return false;
   }
 
-  /** Raw ground height WITHOUT bridge deck override (used for riverbed, piers, and terrain mesh). */
+  /** True within the narrow, terrain-carved alpine stream that joins the central river. */
+  isWaterfallStream(x: number, z: number): boolean {
+    return nearestWaterfallStreamPoint(x, z).distance <= 4.9;
+  }
+
+  /** Terrain height including the carved waterfall runout channel, but excluding bridge deck. */
   terrainHeightAt(x: number, z: number): number {
+    const baseHeight = this.baseTerrainHeightAt(x, z);
+    const nearest = nearestWaterfallStreamPoint(x, z);
+    if (nearest.distance > 8.5) return baseHeight;
+    const channelBlend = 1 - smoothstep(2.4, 8.5, nearest.distance);
+    const channelFloorY = this.waterfallStreamStartY +
+      (RIVER_LEVEL + 0.14 - this.waterfallStreamStartY) * nearest.progress;
+    return baseHeight * (1 - channelBlend) + channelFloorY * channelBlend;
+  }
+
+  /** Raw terrain before the waterfall runout channel is carved. */
+  private baseTerrainHeightAt(x: number, z: number): number {
     // Main island silhouette.
     const wx = x * 0.92;
     const wz = z * 0.86;
