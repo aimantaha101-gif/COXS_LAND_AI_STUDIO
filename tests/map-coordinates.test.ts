@@ -13,6 +13,7 @@ import {
   OFFSHORE_ROAD_BRIDGE_DEF,
   SMALL_OFFSHORE_ISLET,
   IslandWorld,
+  riverCenterX,
 } from '../src/systems/world/islandWorld.ts';
 
 const SIZE = 640;
@@ -62,7 +63,7 @@ test('canonical road data includes both offshore bridge landing tie-ins', () => 
 test('central bridge road meets both deck ends without a map-only gap', () => {
   const mainRoad = CURRENT_MAP_ROADS.find((road) => road.id === 'road-kolatoli-main')!;
   const eastRoad = CURRENT_MAP_ROADS.find((road) => road.id === 'road-bridge-east')!;
-  const actualBridgeCenterX = (await import('../src/systems/world/islandWorld.ts')).riverCenterX(BRIDGE_DEF.centerZ);
+  const actualBridgeCenterX = riverCenterX(BRIDGE_DEF.centerZ);
   assert.equal(mainRoad.points[mainRoad.points.length - 1]?.x, actualBridgeCenterX - BRIDGE_DEF.lengthX * 0.5);
   assert.equal(eastRoad.points[0]?.x, actualBridgeCenterX + BRIDGE_DEF.lengthX * 0.5);
 });
