@@ -45,11 +45,23 @@ export const BRIDGE_DEF = {
   deckY: 3.15,
 } as const;
 
+// The large offshore island is sized to ~7% of the expanded main-island land footprint.
 export const OFFSHORE_ISLET = {
   x: 620,
   z: 330,
-  // Preserved offshore island; the dedicated bridge/island correction is scheduled for a later pass.
-  radius: 90,
+  radius: 138,
+} as const;
+
+// A real traversable connection from the main-island coast to the large offshore island.
+// The local X axis follows the bridge bearing (about 28 degrees north of east).
+export const OFFSHORE_BRIDGE_DEF = {
+  centerX: 478.5,
+  centerZ: 254.7,
+  length: 46,
+  width: 6.4,
+  deckY: 1.35,
+  cos: 0.882,
+  sin: 0.469,
 } as const;
 
 export const SMALL_OFFSHORE_ISLET = {
@@ -386,6 +398,16 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     );
   }
 
+  /** Walkable oriented bridge deck connecting the main coast to the large offshore island. */
+  isOnOffshoreBridge(x: number, z: number): boolean {
+    const dx = x - OFFSHORE_BRIDGE_DEF.centerX;
+    const dz = z - OFFSHORE_BRIDGE_DEF.centerZ;
+    const along = dx * OFFSHORE_BRIDGE_DEF.cos + dz * OFFSHORE_BRIDGE_DEF.sin;
+    const across = -dx * OFFSHORE_BRIDGE_DEF.sin + dz * OFFSHORE_BRIDGE_DEF.cos;
+    return Math.abs(along) <= OFFSHORE_BRIDGE_DEF.length * 0.5 &&
+      Math.abs(across) <= OFFSHORE_BRIDGE_DEF.width * 0.5;
+  }
+
   /** True inside the carved central freshwater river channel & sea estuary (excluding bridge deck). */
   isRiverWater(x: number, z: number): boolean {
     if (this.isOnBridge(x, z)) return false;
@@ -591,6 +613,9 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     if (this.isOnBridge(x, z)) {
       return Math.max(BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
     }
+    if (this.isOnOffshoreBridge(x, z)) {
+      return Math.max(OFFSHORE_BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
+    }
     return this.terrainHeightAt(x, z);
   }
 
@@ -620,7 +645,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   }
 
   isWater(x: number, z: number): boolean {
-    if (this.isOnBridge(x, z)) return false;
+    if (this.isOnBridge(x, z) || this.isOnOffshoreBridge(x, z)) return false;
     if (this.isRiverWater(x, z)) return true;
     return this.terrainHeightAt(x, z) < SEA_LEVEL - 0.04;
   }
