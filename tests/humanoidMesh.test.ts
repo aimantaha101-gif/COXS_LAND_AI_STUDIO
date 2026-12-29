@@ -90,3 +90,30 @@ test('local survivor face uses a high-resolution sculpted continuous head surfac
   assert.ok(face.material.bumpScale > 0 && face.material.bumpScale <= 0.003);
   rig.dispose();
 });
+
+test('local survivor clothing contains raised 3D folds and individual thread stitches', () => {
+  const rig = createHumanoidRig({
+    suitHex: 0x2f6f4e,
+    vestHex: 0x3b4437,
+    skinHex: 0xb98263,
+    helmetHex: 0x343b32,
+    visorHex: 0x1e293b,
+    withRifle: true,
+    withBackpack: true,
+  });
+  const folds: THREE.Mesh[] = [];
+  const stitches: THREE.Mesh[] = [];
+  rig.group.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    if (node.name === 'raisedClothFold') folds.push(node);
+    if (node.name === 'individualThreadStitch') stitches.push(node);
+  });
+  assert.ok(folds.length >= 8, `expected raised fabric fold meshes, got ${folds.length}`);
+  assert.ok(stitches.length >= 30, `expected individual stitch geometry, got ${stitches.length}`);
+  for (const fold of folds) {
+    assert.ok(fold.geometry instanceof THREE.BufferGeometry);
+    assert.ok(fold.geometry.getAttribute('position').count >= 100);
+    assert.ok(fold.geometry.getAttribute('normal').count >= 100);
+  }
+  rig.dispose();
+});
