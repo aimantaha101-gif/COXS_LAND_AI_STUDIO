@@ -403,3 +403,18 @@ Verification status:
 - RUN now toggles sprint speed only; it does not move the player by itself. Joystick/keyboard direction controls movement, and releasing the joystick sends zero movement. Regression tests cover sprint semantics and player yaw response.
 - Latest known code/doc commit at the time of this note: `7d5a5ee54896d9ada99d99103e1f36c5c6ff6944`.
 - GitHub Actions run/status lookups for that latest commit returned no workflow runs or status checks. Typecheck, unit tests and production build are therefore unverified for this follow-up pass. No Preview or Android device verification has been performed.
+
+
+## 2026-12-29 — Whole-island grass coverage pass
+
+Implemented on `feature/environment-first-22-2026-12-29`:
+- Added deterministic `grassCoverageAt(x,z)` 8m macro patch mask with 43% threshold. A 120m-grid style deterministic unit test samples the island footprint and expects 40–46%; local deterministic calculation of the exact test grid yields approximately 42.52%.
+- Increased ground vegetation target from 21,600 to 48,000 placements and candidate budget to 600,000; removed the very sparse low-forest rejection and raised the minimum mountain coverage acceptance to 42%, while retaining stronger density in mountain interiors.
+- Terrain albedo for ordinary grassland, hills and forest floor changed from green-painted tones to natural coast soil, mineral soil and dark humus. Green should now come from actual vegetation geometry.
+- Grass wind amplitude/speed tuned for more visible natural sway. Added GPU player-proximity bending to the grass shader; roots stay pinned while nearby upper blades bend away from the player's position. This is a visual proximity response, not a persistent flattened trail.
+- Added tests for macro mask coverage and minimum generated vegetation population.
+
+Important verification boundary:
+- The 42.52% deterministic result validates the macro patch mask only, not the actual rendered blade footprint. The 40–45% visible coverage goal is NOT yet visually verified.
+- Typecheck, unit tests, shader compilation and production build remain unverified because no GitHub Actions run/status is available for the latest commit.
+- Preview and Android checks are required for actual grass density, exposed soil between blades, player foot displacement, wind response, and FPS/RAM at LOW/MEDIUM/HIGH/ULTRA. Do not mark this feature complete until those checks pass.
