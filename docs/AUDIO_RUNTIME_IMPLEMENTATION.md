@@ -2,10 +2,11 @@
 
 ## Current implementation
 - The existing AudioManager supports separate Music, SFX and Ambience buses, user volume controls, cooldowns, local WAV decoding, distance attenuation, stereo panning and loop cleanup.
-- The 37-item recorded WAV manifest remains **0/37 files present**. Do not mark an asset as loaded until its real file is in `public/audio/` and has been decoded successfully.
+- The original 37-item recorded WAV manifest remains **0/37 files present**. The newly specified combat/medical pack is also not generated or present yet; see `COMBAT_AUDIO_PRODUCTION_SPEC.md`. Do not mark an asset as loaded until its real file is in `public/audio/` and has been decoded successfully.
 - Procedural Web Audio ambience now supplies lightweight temporary layers for ocean wash, coastal wind, rain, foliage rustle, jungle texture and a nearby waterfall zone. These are original synthesized textures, not field recordings.
 - Intermittent synthesized bird chirps are scheduled while the player is near the current bird flight corridor.
 - Procedural weapon fire uses a broadband crack and low-frequency thump. Reload and empty-magazine cues are temporary mechanical placeholders.
+- Combat/medical event registry expanded to 86 keys; `combatAudioProfiles.ts` maps all 35 firearms to class-appropriate fire/reload styles and defines 2s normal-med / 3s Super-Medi sound timelines. These are routing specifications, not final WAVs or fully connected gameplay triggers.
 - Surface-aware footsteps already select grass, dry/wet sand, mud, gravel, road, rock and water registry events. Their current fallbacks are simple tones and must be replaced by the supplied recordings.
 
 ## Spatial mix
