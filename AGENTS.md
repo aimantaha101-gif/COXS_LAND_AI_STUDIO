@@ -343,3 +343,11 @@ Every implementation must be:
 5. Testable, maintainable and compatible with existing project architecture.
 
 Preserve this LOW-CLUTTER CODE STANDARD together with the GLOBAL ULTRA-DETAIL STANDARD in AGENTS.md and all persistent project instructions. Read and follow both standards in every future development session.
+
+
+## Research-backed realism and production quality standard (2026-12-29)
+
+- Before every task, read and preserve `docs/REALISM_AND_PRODUCTION_QUALITY_STANDARD.md` alongside this file. It defines the research foundation, Three.js/WebGL-specific technical principles, Android performance policy, production workflow and acceptance criteria for the entire game.
+- The current implementation baseline is React 19 + Three.js 0.180.0 + WebGL + Vite 7 + Capacitor 9. Do not apply Godot/Unity/Unreal APIs or migrate engines without explicit owner approval.
+- Use recognised references (Game Engine Architecture 4e, Physically Based Rendering 4e, Real-Time Rendering 4e, Game Programming Patterns, official Three.js/Khronos docs) as engineering guidance; verify every implementation against current project APIs and actual device constraints.
+- Preserve this project-wide standard in persistent agent instructions for all future sessions. Never claim visual, audio, performance or gameplay acceptance without the evidence required by the standard.
