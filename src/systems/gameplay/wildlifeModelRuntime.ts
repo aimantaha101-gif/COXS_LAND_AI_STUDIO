@@ -63,10 +63,12 @@ export async function loadWildlifeModel(
   const gltf = await new GLTFLoader().loadAsync(url);
   const root = cloneSkinnedModel(gltf.scene);
   const ownedMaterials: THREE.Material[] = [];
+  const ownedGeometries = new Set<THREE.BufferGeometry>();
 
   root.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh) return;
+    ownedGeometries.add(mesh.geometry);
     mesh.castShadow = options.castShadow ?? false;
     mesh.receiveShadow = options.receiveShadow ?? false;
     if (Array.isArray(mesh.material)) {
@@ -142,10 +144,10 @@ export async function loadWildlifeModel(
       mixer.uncacheRoot(root);
       parent.remove(root);
       root.traverse((object) => {
-        const mesh = object as THREE.Mesh;
-        if (mesh.isMesh && mesh.skeleton) mesh.skeleton.dispose();
+        if (object instanceof THREE.SkinnedMesh) object.skeleton.dispose();
       });
       ownedMaterials.forEach((material) => material.dispose());
+      ownedGeometries.forEach((geometry) => geometry.dispose());
     },
   };
 }
