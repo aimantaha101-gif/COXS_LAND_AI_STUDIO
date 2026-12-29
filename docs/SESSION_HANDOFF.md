@@ -311,3 +311,30 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - This is initial local gameplay wiring, not yet loot-spawn/pickup/drop integration, multiplayer-authoritative networking, medical use animations, hand attachment, audio/VFX, or a full teammate revive system. Visual props are procedural Three.js meshes, not final GLB assets.
 - Typecheck, automated tests, build, Preview and Android verification have not been run in this session; do not mark verified until those checks are completed.
 - Preserve the Global Ultra-Detail Standard in persistent project instructions (AGENTS.md); continue mobile performance constraints and do not merge to main without explicit approval.
+
+
+## 2026-12-29 — Approved helmet and medical balance + five equipment tasks
+### Owner decisions now canonical
+- Helmet max tier is Level 3. No Level 4 or higher-numbered helmet. Keep the approved game-lobby Level 3 helmet design with its crown camera/sensor module.
+- Syringe Injection alone restores +25 HP points.
+- Glass Antidote Bottle alone restores +40 EP.
+- Super Medi consumes one Syringe + one Antidote Bottle and fully restores HP=100 and EP=100, including EP 1 -> 100.
+- Medical items do not revive at HP 0; teammate revive remains separate.
+### Changes pushed to feature/combat-integration-2026-12-29
+- src/systems/gameplay/medicalItems.ts: updated pure rules to 25 HP / 40 EP / full HP+EP Super Medi.
+- src/systems/gameplay/gameplayManager.ts: updated runtime constants and Super Medi to set both vitals to 100.
+- tests/gameplay-ep.test.ts: updated syringe and Super Medi assertions and added EP=1 full restoration regression.
+- src/engine/render/equipmentProps.ts: clamps helmet tier to 1..3 and adds the approved L3 crown sensor.
+- src/engine/render/medicalProps.ts: adds a visible fine needle and hub to the syringe prop.
+- Persistent instructions AGENTS.md updated with approved progression, medical balance and the five equipment workstreams.
+### Five remaining equipment workstreams (do not mark complete from visuals alone)
+1. Deployable Shield: throw/deploy only within 10m, ground collision/anchor, fall on failed anchor, 50 durability, front-arc bullet blocking, impact marks/audio, HUD.
+2. Vest L1-L3: pickup/equip inventory, damage reduction, durability and breakage, HUD.
+3. Helmet L1-L3: pickup/equip inventory, headshot-only protection, durability and breakage, HUD; max L3 only.
+4. Knife: hand socket attachment, draw/use/holster animation, hit/damage/cooldown, equip/inventory.
+5. Fictional Bomb: throwable lifecycle, trajectory/fuse, blast/obstruction/damage/knockback, VFX/audio, inventory. Keep the prop fictional and do not add real-world construction detail.
+### Verification / resume order
+- Latest medical/equipment commits did not return a workflow run from GitHub Actions at the time of this handoff; run typecheck, unit tests, production build and verify before claiming success.
+- Next implementation must inspect the actual input, renderer, character rig, combat resolver, damage path and inventory contracts before connecting shield/armor/knife/bomb. Avoid isolated mock systems that are not wired to the real game.
+- Then connect one feature end-to-end at a time, add regression tests, verify in Preview, and benchmark on Android.
+- Preserve AGENTS.md GLOBAL ULTRA-DETAIL STANDARD and all backup branches; do not merge to main without explicit owner approval.
