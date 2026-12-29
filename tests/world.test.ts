@@ -4,7 +4,7 @@ import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
-import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
+import { IslandWorld, OFFSHORE_ISLET, OFFSHORE_BRIDGE_DEF, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 import { createMountainLandmarks, getWaterfallCascadeProfile, MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
@@ -246,6 +246,24 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
 });
 
 
+
+test('large offshore island is about seven percent of main-island footprint and its bridge deck is traversable', () => {
+  const world = new IslandWorld('coxs-land');
+  const areaRatio = (OFFSHORE_ISLET.radius * OFFSHORE_ISLET.radius) / (world.radius * world.radius);
+  assert.ok(areaRatio >= 0.068 && areaRatio <= 0.072, `offshore island footprint should be about 7%, got ${areaRatio}`);
+
+  const { centerX, centerZ, length, cos, sin, deckY } = OFFSHORE_BRIDGE_DEF;
+  for (const along of [-length * 0.42, 0, length * 0.42]) {
+    const x = centerX + cos * along;
+    const z = centerZ + sin * along;
+    assert.equal(world.isOnOffshoreBridge(x, z), true, 'bridge centerline should be walkable');
+    assert.equal(world.isWater(x, z), false, 'bridge deck must override ocean water');
+    assert.ok(world.heightAt(x, z) >= deckY, 'player height must resolve to bridge deck');
+  }
+  const besideX = centerX - sin * (OFFSHORE_BRIDGE_DEF.width * 0.7);
+  const besideZ = centerZ + cos * (OFFSHORE_BRIDGE_DEF.width * 0.7);
+  assert.equal(world.isOnOffshoreBridge(besideX, besideZ), false, 'water beside the bridge must remain water');
+});
 
 test('two offshore islands are generated within the playable ocean boundary', () => {
   const world = new IslandWorld('coxs-land');
