@@ -35,6 +35,7 @@ Scope: owner-requested items 1–22 only (world scale, mountain layout, temples,
 
 ## Regression coverage
 - Added tests for the expanded 520m radius, large/small mountain elevation relationship, lower separating valley, two waterfall stage ordering and temple-side placement.
+- Added a regression test for descending stream-bed heights and the waterfall-to-river water-query connection.
 - Updated legacy ocean/fishing/swimming test coordinates that assumed the previous 380m island radius and old offshore-islet position.
 
 ## Validation evidence and limitations
@@ -46,7 +47,7 @@ Scope: owner-requested items 1–22 only (world scale, mountain layout, temples,
 - Production build has not been verified on the latest branch head.
 - No Google AI Studio live Preview inspection, aerial/close/mid/far camera review, or Android target-device test has been performed.
 - Temple collision/navigation proxies have not yet been added.
-- The waterfall runout is a terrain-sampled surface ribbon, but the underlying ground has not yet been carved into a fully modelled stream channel. Visual continuity and possible terrain intersections still require Preview inspection.
+- The waterfall runout now has a deterministic carved terrain channel and a matching surface-water ribbon. Visual continuity, bank shape and possible intersections still require Preview inspection.
 - The cascade uses procedural static geometry with subtle pool/opacity modulation; it is not yet a fully simulated fluid system with animated UV flow, refraction validation, or particle-based spray.
 - Snow placement is procedural mesh geometry; no full temperature/aspect/weather accumulation simulation has been implemented yet.
 - No claim is made that the visual appearance has been approved or that all first-22 issues are finished.
