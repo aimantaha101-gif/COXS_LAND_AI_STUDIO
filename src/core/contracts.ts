@@ -56,6 +56,9 @@ export type GameEvents = {
   'inventory:changed': { player: EntityId };
   'item:collected': { player: EntityId; itemId: string; count: number };
   'game:saved': { at: number };
+  'combat:hit-resolved': import('./combatContracts.ts').CombatHitEvent;
+  'combat:death-started': import('./combatContracts.ts').CombatDeathEvent;
+  'combat:vfx-impact': import('./combatContracts.ts').CombatVfxImpactEvent;
 };
 
 /** Owner: 03. Package 01 ships a flat stand-in. */
