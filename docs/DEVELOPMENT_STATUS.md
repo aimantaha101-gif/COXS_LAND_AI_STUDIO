@@ -322,3 +322,9 @@ Pending verification:
 - Final source review found a second mountain-density rejection after the 43% macro mask. That reduced grass placement below the island-wide target, so it has been removed; the mask is now the single macro coverage gate, while forest density still selects the vegetation biome.
 - Updated the source comment to accurately include eligible coastal sand using the beach vegetation catalog.
 - The 42.52% sampled figure remains a macro-mask statistic only. Rendered blade-footprint coverage still requires Preview measurement. CI for the latest source commit is pending.
+
+
+### CI unit-test correction — RUN semantics (2026-12-29)
+- Latest CI reached Type-check successfully but Unit tests failed because `tests/expansion.test.ts` still imported the removed `AUTO_RUN_CANCEL_THRESHOLD` export and asserted the old auto-forward behavior.
+- Updated that stale test to match the implemented contract: RUN is a sprint modifier only; direction must come from joystick/keyboard; releasing direction stops movement; keyboard/Shift sprint remains supported.
+- Removed the obsolete constant import. New CI run is required to confirm the corrected suite and production build.
