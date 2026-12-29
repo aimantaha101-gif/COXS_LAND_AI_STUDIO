@@ -86,6 +86,13 @@ export function createHumanoidRig(opts: {
   const capsule = (p: THREE.Object3D, radius: number, length: number, mat: THREE.Material, at: [number, number, number]) =>
     mesh(p, new THREE.CapsuleGeometry(radius, length, 4, 8), mat, at);
 
+  const tube = (p: THREE.Object3D, points: THREE.Vector3[], radius: number, mat: THREE.Material, segments = 8) => {
+    const curve = new THREE.CatmullRomCurve3(points);
+    return mesh(p, new THREE.TubeGeometry(curve, Math.max(6, points.length * 3), radius, 5, false), mat, [0, 0, 0]);
+  };
+  const line = (p: THREE.Object3D, a: [number, number, number], b: [number, number, number], radius: number, mat: THREE.Material) =>
+    tube(p, [new THREE.Vector3(...a), new THREE.Vector3(...b)], radius, mat, 6);
+
   // Torso silhouette: rounded cloth volume under a layered tactical carrier.
   capsule(group, 0.18, 0.29, suit, [0, 1.18, 0]);
   box(group, [0.39, 0.17, 0.25], vest, [0, 0.91, 0]);
@@ -130,17 +137,93 @@ export function createHumanoidRig(opts: {
   group.add(headPivot);
   capsule(headPivot, 0.065, 0.075, skin, [0, 0, 0]);
   sphere(headPivot, 0.132, skin, [0, 0.14, 0], 0.9, 1.08, 0.88);
-  // Readable human face under the helmet: eyes, brows, nose, mouth and ears.
+
+  // Anatomical facial forms: brow ridge, orbital sockets, eyeballs, iris, pupils,
+  // eyelids/lashes, nose bridge/tip/nostrils, lips, cheek planes and ear anatomy.
+  const hair = material(0x24201b, 0.94);
+  const hairHighlight = material(0x3a3028, 0.92);
+  const eyeWhite = material(0xe5dfd2, 0.32);
+  const iris = material(0x76563a, 0.28);
+  const pupil = material(0x090d10, 0.12);
+  const lash = material(0x211b18, 0.78);
+  const lip = material(0x875b52, 0.72);
+  const lipShadow = material(0x5e3935, 0.82);
+  const nostril = material(0x342723, 0.92);
+  const skinShade = material(0x9b6c53, 0.88);
+  const head = sphere(headPivot, 0.132, skin, [0, 0.14, 0], 0.9, 1.08, 0.88);
+  head.name = 'faceBase';
+  // Neck tendons and a soft raised collar at the base of the neck.
+  capsule(headPivot, 0.066, 0.09, skin, [0, -0.006, 0.002]);
   for (const side of [-1, 1]) {
-    sphere(headPivot, 0.012, eyeMat, [side * 0.047, 0.158, -0.113], 1.0, 0.78, 0.55);
-    box(headPivot, [0.032, 0.008, 0.012], mouthMat, [side * 0.047, 0.181, -0.108], [0, 0, side * -0.08]);
+    capsule(headPivot, 0.009, 0.105, skinShade, [side * 0.032, -0.015, -0.052]);
     sphere(headPivot, 0.034, skin, [side * 0.119, 0.13, -0.002], 0.48, 0.82, 0.65);
+    sphere(headPivot, 0.017, skinShade, [side * 0.126, 0.13, -0.026], 0.45, 0.72, 0.35);
+    sphere(headPivot, 0.008, nostril, [side * 0.021, 0.104, -0.132], 0.8, 0.55, 0.45);
+    // Cheek and jaw definition.
+    sphere(headPivot, 0.047, skin, [side * 0.073, 0.09, -0.077], 0.88, 0.7, 0.46);
+    // Brow ridge and shaped eyebrow, following the eye socket arc.
+    sphere(headPivot, 0.025, skinShade, [side * 0.047, 0.193, -0.105], 1.2, 0.48, 0.55);
+    tube(headPivot, [
+      new THREE.Vector3(side * 0.018, 0.207, -0.119),
+      new THREE.Vector3(side * 0.043, 0.214, -0.122),
+      new THREE.Vector3(side * 0.069, 0.208, -0.113),
+    ], 0.0065, hair, 7);
+    // Eyeball with iris, dark pupil and a tiny catchlight.
+    sphere(headPivot, 0.021, eyeWhite, [side * 0.047, 0.166, -0.112], 1.0, 0.76, 0.55);
+    sphere(headPivot, 0.011, iris, [side * 0.047, 0.166, -0.129], 1.0, 1.0, 0.55);
+    sphere(headPivot, 0.0055, pupil, [side * 0.047, 0.166, -0.135], 1.0, 1.0, 0.5);
+    sphere(headPivot, 0.0028, eyeWhite, [side * 0.043, 0.171, -0.138], 1.0, 1.0, 0.5);
+    // Upper/lower eyelid rims and fine upper lashes.
+    tube(headPivot, [
+      new THREE.Vector3(side * 0.018, 0.166, -0.119),
+      new THREE.Vector3(side * 0.033, 0.181, -0.121),
+      new THREE.Vector3(side * 0.051, 0.184, -0.119),
+      new THREE.Vector3(side * 0.073, 0.169, -0.112),
+    ], 0.0038, skinShade, 8);
+    tube(headPivot, [
+      new THREE.Vector3(side * 0.019, 0.158, -0.118),
+      new THREE.Vector3(side * 0.047, 0.151, -0.121),
+      new THREE.Vector3(side * 0.071, 0.159, -0.113),
+    ], 0.0027, skinShade, 7);
+    for (let lashIndex = 0; lashIndex < 3; lashIndex++) {
+      const lx = side * (0.031 + lashIndex * 0.011);
+      line(headPivot, [lx, 0.181, -0.12], [lx + side * 0.003, 0.187, -0.117], 0.0017, lash);
+    }
+    // Fine ear helix and dark ear canal.
+    tube(headPivot, [
+      new THREE.Vector3(side * 0.128, 0.105, -0.018),
+      new THREE.Vector3(side * 0.143, 0.13, -0.018),
+      new THREE.Vector3(side * 0.137, 0.16, -0.015),
+      new THREE.Vector3(side * 0.124, 0.15, -0.022),
+    ], 0.0038, skinShade, 7);
+    sphere(headPivot, 0.006, nostril, [side * 0.132, 0.13, -0.027], 0.6, 1.0, 0.55);
   }
-  capsule(headPivot, 0.012, 0.035, skin, [0, 0.11, -0.126]);
-  box(headPivot, [0.045, 0.009, 0.008], mouthMat, [0, 0.065, -0.116]);
+  // Nose bridge, tip, alae and philtrum.
+  capsule(headPivot, 0.012, 0.045, skin, [0, 0.137, -0.119]);
+  sphere(headPivot, 0.019, skin, [0, 0.112, -0.133], 1.0, 0.72, 0.72);
+  sphere(headPivot, 0.011, skin, [-0.014, 0.108, -0.127], 0.9, 0.7, 0.7);
+  sphere(headPivot, 0.011, skin, [0.014, 0.108, -0.127], 0.9, 0.7, 0.7);
+  capsule(headPivot, 0.003, 0.018, skinShade, [0, 0.087, -0.119]);
+  // Upper/lower lip volumes with a defined mouth line.
+  sphere(headPivot, 0.019, lip, [0, 0.066, -0.113], 1.55, 0.42, 0.42);
+  sphere(headPivot, 0.018, lip, [0, 0.057, -0.112], 1.42, 0.34, 0.4);
+  line(headPivot, [-0.025, 0.062, -0.12], [0.025, 0.062, -0.12], 0.0018, lipShadow);
+  // Hairline, short textured crop, sideburns and nape strands remain visible under helmet.
+  sphere(headPivot, 0.126, hair, [0, 0.205, 0.018], 0.91, 0.48, 0.9);
+  for (const side of [-1, 1]) {
+    capsule(headPivot, 0.018, 0.075, hair, [side * 0.105, 0.095, 0.018]);
+    for (let strand = 0; strand < 5; strand++) {
+      const x = side * (0.083 + strand * 0.008);
+      line(headPivot, [x, 0.13, 0.075], [x * 0.98, 0.09, 0.078], 0.0018, hairHighlight);
+    }
+  }
+  for (let strand = 0; strand < 7; strand++) {
+    const x = (strand - 3) * 0.022;
+    line(headPivot, [x, 0.11, 0.106], [x * 0.94, 0.075, 0.108], 0.0017, hairHighlight);
+  }
   const defaultHelmetShell = sphere(headPivot, 0.151, helmet, [0, 0.185, 0.012], 1.02, 0.62, 0.98);
   defaultHelmetShell.name = 'defaultHelmetShell';
-  box(headPivot, [0.235, 0.068, 0.105], visorMat, [0, 0.14, -0.112]);
+  box(headPivot, [0.22, 0.018, 0.065], visorMat, [0, 0.222, -0.078]);
   box(headPivot, [0.15, 0.025, 0.035], boot, [0, 0.055, -0.118]);
   // Chin strap and side-mounted ear protection make the helmet sit naturally.
   box(headPivot, [0.025, 0.17, 0.018], webbing, [-0.112, 0.045, -0.018], [0.22, 0, -0.12]);
@@ -158,7 +241,11 @@ export function createHumanoidRig(opts: {
     const palm = new THREE.Group();
     palm.position.set(0, -0.285, -0.005);
     wrist.add(palm);
-    box(palm, [0.115, 0.145, 0.052], rubber, [0, -0.045, -0.012]);
+    box(palm, [0.115, 0.145, 0.052], skin, [0, -0.045, -0.012]);
+    // Fine palm creases and raised knuckle pads.
+    for (let knuckle = 0; knuckle < 4; knuckle++) {
+      sphere(palm, 0.013, skin, [-0.033 + knuckle * 0.022, -0.105, -0.025], 1.0, 0.8, 0.65);
+    }
     // Palm crease accents remain subtle at gameplay camera distance.
     box(palm, [0.078, 0.006, 0.004], seam, [0, -0.035, -0.041]);
     box(palm, [0.058, 0.005, 0.004], seam, [0.006, -0.067, -0.041]);
@@ -177,16 +264,16 @@ export function createHumanoidRig(opts: {
       root.position.set(fx, -0.105, -0.018);
       palm.add(root);
       const len = lengths[index];
-      capsule(root, 0.012, len, rubber, [0, -len * 0.5, 0]);
+      capsule(root, 0.012, len, skin, [0, -len * 0.5, 0]);
       const middle = new THREE.Group();
       middle.position.y = -len;
       root.add(middle);
-      capsule(middle, 0.0105, len * 0.72, rubber, [0, -len * 0.36, 0]);
+      capsule(middle, 0.0105, len * 0.72, skin, [0, -len * 0.36, 0]);
       const distal = new THREE.Group();
       distal.position.y = -len * 0.72;
       middle.add(distal);
-      capsule(distal, 0.009, len * 0.48, rubber, [0, -len * 0.24, 0]);
-      sphere(distal, 0.0095, rubber, [0, -len * 0.46, 0]);
+      capsule(distal, 0.009, len * 0.48, skin, [0, -len * 0.24, 0]);
+      sphere(distal, 0.0095, skin, [0, -len * 0.46, 0]);
       box(distal, [0.012, 0.014, 0.004], nail, [0, -len * 0.39, -0.009]);
       fingerChains.push({ root, middle, distal, thumb: false });
     });
@@ -195,11 +282,11 @@ export function createHumanoidRig(opts: {
     thumb.position.set(side * 0.057, -0.018, -0.012);
     thumb.rotation.z = side * -0.62;
     palm.add(thumb);
-    capsule(thumb, 0.014, 0.06, rubber, [side * 0.014, -0.03, 0]);
+    capsule(thumb, 0.014, 0.06, skin, [side * 0.014, -0.03, 0]);
     const thumbTip = new THREE.Group();
     thumbTip.position.set(side * 0.028, -0.058, 0);
     thumb.add(thumbTip);
-    capsule(thumbTip, 0.012, 0.045, rubber, [side * 0.006, -0.022, 0]);
+    capsule(thumbTip, 0.012, 0.045, skin, [side * 0.006, -0.022, 0]);
     box(thumbTip, [0.014, 0.016, 0.004], nail, [side * 0.006, -0.031, -0.01]);
     fingerChains.push({ root: thumb, middle: thumbTip, distal: thumbTip, thumb: true });
   };
@@ -229,9 +316,17 @@ export function createHumanoidRig(opts: {
     box(ankle, [0.11, 0.035, 0.13], rubber, [0, -0.163, -0.07]);
     // Boot tongue, lace bars and reinforced toe cap.
     box(ankle, [0.052, 0.065, 0.018], canvas, [0, -0.055, -0.145]);
-    for (let lace = 0; lace < 3; lace++) {
-      box(ankle, [0.052, 0.006, 0.008], highlight, [0, -0.065 - lace * 0.018, -0.157]);
+    for (let lace = 0; lace < 4; lace++) {
+      const ly = -0.058 - lace * 0.019;
+      box(ankle, [0.052, 0.006, 0.008], highlight, [0, ly, -0.157]);
+      sphere(ankle, 0.004, metal, [-0.027, ly, -0.15], 1, 1, 0.7);
+      sphere(ankle, 0.004, metal, [0.027, ly, -0.15], 1, 1, 0.7);
     }
+    for (let tread = 0; tread < 4; tread++) {
+      box(ankle, [0.07, 0.008, 0.018], rubber, [0, -0.178, -0.115 + tread * 0.035]);
+    }
+    line(ankle, [-0.048, -0.09, -0.11], [-0.048, -0.16, -0.11], 0.002, seam);
+    line(ankle, [0.048, -0.09, -0.11], [0.048, -0.16, -0.11], 0.002, seam);
     // Five toe bones/nail plates are reserved for the close local-player rig.
     if (opts.withBackpack) {
       const toeFan = new THREE.Group();
@@ -267,6 +362,8 @@ export function createHumanoidRig(opts: {
     shoulder.add(elbow);
     sphere(elbow, 0.05, suit, [0, 0, 0]);
     capsule(elbow, 0.047, 0.20, suit, [0, -0.13, -0.012]);
+    line(elbow, [-0.025, -0.045, -0.047], [-0.018, -0.19, -0.047], 0.0025, highlight);
+    line(elbow, [0.025, -0.045, -0.047], [0.018, -0.19, -0.047], 0.0025, highlight);
     const wrist = new THREE.Group();
     wrist.position.set(0, -0.255, -0.012);
     elbow.add(wrist);
