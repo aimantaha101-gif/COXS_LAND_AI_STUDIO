@@ -72,7 +72,8 @@ test('expanded world has a high snowy mountain, lower green mountain, separating
 test('waterfall runout is a carved descending channel and joins the central river', () => {
   const world = new IslandWorld('coxs-land');
   const streamSamples = [
-    [357, -203], [300, -185], [210, -166], [110, -151], [18, -143],
+    [357, -203], [410, -170], [430, -100], [430, -60], [350, -20],
+    [250, -20], [150, -20], [60, -30], [-20, -60], [-40, -90],
     [riverCenterX(-140), -140],
   ] as const;
   const heights = streamSamples.map(([x, z]) => world.terrainHeightAt(x, z));
