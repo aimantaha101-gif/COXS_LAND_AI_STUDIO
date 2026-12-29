@@ -907,7 +907,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
 
     // 9. Biome-accurate Bangladesh 54-species ground vegetation (denser grass blades, runners, sedges, ferns).
     const targetVeg = 48000;
-    for (let i = 0; i < 420000 && vegetation.length < targetVeg; i++) {
+    for (let i = 0; i < 600000 && vegetation.length < targetVeg; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (this.isRoad(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) continue;
@@ -923,8 +923,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       // Bias the doubled population toward the two mountain faces and connecting valley.
       // Open coastal/roadside areas still retain vegetation, but the northern jungle gets
       // much denser layered ground cover and naturally irregular hunting/traversal gaps.
-      if (forestDensity < 0.18 && rand() > 0.08) continue;
-      const mountainCoverageChance = 0.28 + forestDensity * 0.72;
+      const mountainCoverageChance = 0.42 + forestDensity * 0.58;
       if (rand() > mountainCoverageChance) continue;
       const nearRiver = Math.abs(x - riverCenterX(z)) < 24 && z > -165 && z < 265;
       const biome: VegetationBiome =
