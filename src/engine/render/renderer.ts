@@ -135,6 +135,24 @@ export function createRenderer(
     withBackpack: true,
   });
   scene.add(playerRig.group);
+
+  // A restrained expanding ground pulse confirms successful medical use without
+  // changing gameplay state or obscuring the player's aim.
+  const medicalRingGeometry = new THREE.RingGeometry(0.34, 0.48, 32);
+  const medicalRingMaterial = new THREE.MeshBasicMaterial({
+    color: 0x72e6a3,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const medicalRing = new THREE.Mesh(medicalRingGeometry, medicalRingMaterial);
+  medicalRing.name = 'player-medical-feedback-ring';
+  medicalRing.rotation.x = -Math.PI * 0.5;
+  medicalRing.position.y = 0.07;
+  medicalRing.visible = false;
+  playerRig.group.add(medicalRing);
+  let medicalFeedbackElapsed = 1;
   const combatParticles = new CombatParticlePool(scene, world, 240);
   const latestTargetPositions = new Map<string, CombatVector3>();
   let helmetAttachment: EquipmentAttachment | null = null;
@@ -225,6 +243,11 @@ export function createRenderer(
     spawnBloodHit(event: CombatHitEvent): void {
       combatParticles.spawnBloodHit(event);
       combatParticles.startBloodWound(event, latestTargetPositions.get(event.targetId) ?? event.hitPoint, simTime);
+    },
+    playMedicalFeedback(kind: 'heal' | 'antidote' | 'super'): void {
+      medicalRingMaterial.color.setHex(kind === 'antidote' ? 0x75dff0 : kind === 'super' ? 0xf1d36d : 0x72e6a3);
+      medicalFeedbackElapsed = 0;
+      medicalRing.visible = true;
     },
     setVehicleStates(states: readonly VehicleSceneState[]): void {
       islandScene.setVehicleStates(states);
@@ -346,6 +369,17 @@ export function createRenderer(
 
       playerRig.group.position.set(x, y, z);
       playerRig.group.rotation.y = player.yaw;
+      if (medicalFeedbackElapsed < 0.82) {
+        medicalFeedbackElapsed = Math.min(0.82, medicalFeedbackElapsed + dt);
+        const progress = medicalFeedbackElapsed / 0.82;
+        const expansion = 0.9 + progress * 1.9;
+        medicalRing.scale.setScalar(expansion);
+        medicalRingMaterial.opacity = 0.58 * (1 - progress);
+        medicalRing.visible = true;
+      } else {
+        medicalRing.visible = false;
+        medicalRingMaterial.opacity = 0;
+      }
       const speedNorm =
         player.moveState === 'run' ? 1.0 : player.moveState === 'walk' ? 0.55 : player.moveState === 'swim' ? 0.45 : 0;
       if (playerDeath) {
@@ -479,6 +513,9 @@ export function createRenderer(
       worldWeaponVisuals.clear();
       for (const visual of worldLootBoxVisuals.values()) { scene.remove(visual); visual.traverse((node) => { const mesh = node as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; mats.forEach((mat) => mat.dispose()); } }); }
       worldLootBoxVisuals.clear();
+      playerRig.group.remove(medicalRing);
+      medicalRingGeometry.dispose();
+      medicalRingMaterial.dispose();
       playerRig.dispose();
       envRT?.dispose();
       roomEnv?.dispose();
