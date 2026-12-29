@@ -124,3 +124,22 @@ Read `AGENTS.md`, `docs/SESSION_HANDOFF.md`, `docs/DEVELOPMENT_STATUS.md`, this 
 Implement the numbered execution order in Section 6. Extend existing event contracts, weapon catalog, match pool, hit resolver, blood scheduler, impact profiles, humanoid rig and audio engine; do not create duplicate systems. Preserve the 35-firearm roster and seeded 15–20 match pool. Do not treat visual specs as final 3D models or audio event IDs as actual sound files. Keep all effects restrained, pooled, surface-aware and mobile-budgeted. Run typecheck, tests and production build after each coherent milestone; inspect CI. Do not claim Preview or Android testing unless performed. Update this status and session handoff after each milestone.
 
 At the very bottom of every future COX'S LAND development prompt, preserve and save the project's GLOBAL ULTRA-DETAIL STANDARD in persistent project instructions (including `AGENTS.md`): the entire game must remain highly detailed, realistic, functional, polished and optimized for low/mid-range Android devices. This standard applies to every system, not just the current task.
+
+
+## Main integration progress — Phase 5 (2026-12-29)
+
+The active integration branch is now `feature/combat-integration-2026-12-29`, created from the latest `feature/body-hit-reaction` head so the newer project work and 35-firearm pool are preserved. Useful hitscan/ADS changes were ported selectively from `feature/combat-architecture-foundation`; the source branches and backups remain separate.
+
+Implemented:
+- 17 anatomical hitscan zones with target-yaw rotation, nearest-target selection, range checks, weapon falloff and body-zone damage multipliers.
+- Solid world AABB obstruction + terrain line-of-sight in the live Army Camp guard shot path.
+- Validated hit, impact and lethal death events for shots against guards; validated player hit/death events for Army Camp guard attacks.
+- Phase 4 hit-reaction runtime connection to local player and Army Camp guard rigs, with per-frame envelope and expiry.
+- Weapon-profile ADS FOV and camera recoil/recovery connected to Scope and weapon switching.
+- Resolver regression tests and a Node 22 GitHub Actions workflow.
+
+Full details: `docs/COMBAT_INTEGRATION_PHASE_5.md`.
+
+**Verification warning:** GitHub workflow-run and commit-status lookups returned no runs/checks for the new CI workflow commits. Typecheck, tests and production build remain unverified. No Preview/Android testing was performed. Impact/blood renderer consumers, directional death/ragdoll, grenade runtime, all-target registry, weapon loot/ammo, continuous fire modes, real weapon assets/audio remain pending.
+
+Do not resume `feature/combat-integration-mainline-2026-12-29`: that was an experimental branch from stale `main`. Continue only on `feature/combat-integration-2026-12-29` after checking its latest HEAD and CI.
