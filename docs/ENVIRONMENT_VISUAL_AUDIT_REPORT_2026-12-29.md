@@ -209,3 +209,24 @@ Effort is relative engineering size, not a guaranteed calendar promise.
 Implement in the order above, one coherent package at a time. Preserve existing public contracts and deterministic placement. Before modifying a shared renderer or world function, inspect every caller and the relevant tests. Do not invent coordinates for the temples/waterfall until the world-layout anchors are selected. Do not add more low-detail tree copies to satisfy density. Keep `AGENTS.md`'s GLOBAL ULTRA-DETAIL STANDARD intact.
 
 **This report records the source audit only. It does not mark the environment corrections as implemented.**
+
+
+---
+
+## 11. Follow-up source verification — latest branch HEAD
+
+**Follow-up HEAD:** `0169fd21014dd7100c2cd4c44d9540b13cf52ea3`  
+**CI:** GitHub Actions run `52485536045` completed successfully. Install dependencies, Type-check, Unit tests and Production build all passed.
+
+The initial audit above was written at the previous HEAD. The following two vegetation changes were committed afterward and supersede the earlier "missing" statements for these exact items:
+
+- `src/engine/render/realisticVegetation.ts` now exports `buildNaturalPalmDeadFronds()`, producing two drooping dry fronds with brown/tan leaflets per geometry.
+- `src/engine/render/islandScene.ts` now instantiates dead-frond geometry on every third palm placement in the aged-palm subset.
+- `buildDetailedFruitTreeGeometry()` now builds branch axes first and attaches alternating species-shaped leaves along the branches. Mango leaves are narrower; jackfruit leaves are broader. Fruit is attached to selected branch tips using stems and modified fruit geometry.
+- `tests/world.test.ts` includes the dead-frond geometry in its finite-geometry set and asserts that the geometry has more than 500 vertices.
+
+**Revised status:** Coconut dead-frond geometry and scene attachment are implemented in code and covered by a passing unit test. Mango/jackfruit branch-attached foliage and fruit geometry have been revised and pass the repository test suite. These are still **visual-unverified**: no current rendered screenshot, device preview or close/medium-distance silhouette review was available. The original owner complaint must not be declared fully fixed until that visual check passes.
+
+No other major environment gap in Sections 3–8 is closed by these commits. In particular, both temple compounds, the full two-stage waterfall, snow/ice, conifer/bear habitat, offshore island bridge, measured 2× vegetation-density increase, complete forest-floor leaf litter, rain-impact system and full earphone spatial audio remain pending or partial as described above.
+
+The successful CI run validates source compilation, automated tests and production build only. It does not validate visual realism, scene placement, Android FPS, audio asset playback or earphone output.
