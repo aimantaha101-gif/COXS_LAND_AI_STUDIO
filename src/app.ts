@@ -149,6 +149,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
   const renderer = createRenderer(canvas, QUALITY[hud.get().quality], (contextLost) => hud.set({ contextLost }), world);
   renderer.setCameraSettings(initialSettings.camera);
   renderer.setCharacterAppearance(initialSettings.character);
+  renderer.setPlayerWeapon(gameplay.getActiveWeapon()?.state.defId ?? null);
   let cameraSettings = { ...initialSettings.camera };
   let aimActive = false;
   let recoilYaw = 0;
@@ -818,6 +819,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
     },
     cycleWeapon(): void {
       gameplay.cycleWeapon();
+      renderer.setPlayerWeapon(gameplay.getActiveWeapon()?.state.defId ?? null);
       applyWeaponAimCamera();
       audio.playEvent('interact.loot', { allowSynthFallback: true });
       pushHud(false);

@@ -8,7 +8,10 @@ import { SurvivalToolsSystem } from './survivalTools.ts';
 import { createWeaponState, findWeapon, type WeaponDef, type WeaponInstanceState } from './weaponCatalog.ts';
 import { selectMatchWeaponPool } from './matchWeaponPool.ts';
 import { VehicleInteractionSystem, type VehicleVisualState } from './vehicleInteraction.ts';
-import type { AbandonedVehicleDef } from '../world/worldStructures.ts';\nimport { addItem, createInventory, getItemCount, type InventoryState } from './survivalInventory.ts';\nimport { ammoFamilyForWeaponClass, ammoItemId, reloadWeaponFromInventory } from './ammunitionSystem.ts';\nimport { dropWeaponFromLoadout, pickupWorldWeapon, type WorldWeaponDrop } from './weaponLootSystem.ts';
+import type { AbandonedVehicleDef } from '../world/worldStructures.ts';
+import { addItem, createInventory, getItemCount, type InventoryState } from './survivalInventory.ts';
+import { ammoFamilyForWeaponClass, ammoItemId, reloadWeaponFromInventory } from './ammunitionSystem.ts';
+import { dropWeaponFromLoadout, pickupWorldWeapon, type WorldWeaponDrop } from './weaponLootSystem.ts';
 
 export type LocalVitals = {
   health: number; // 0..100
@@ -47,7 +50,10 @@ export class GameplayManager implements GameSystem {
   static readonly SUPER_MEDI_EP_RESTORE = 100;
   static readonly EP_RECOVERY_INTERVAL_SECONDS = 2;
 
-  loadout: WeaponInstanceState[] = [];\n  readonly inventory: InventoryState = createInventory(80);\n  readonly worldWeaponDrops: WorldWeaponDrop[] = [];\n  private weaponDropSequence = 0;
+  loadout: WeaponInstanceState[] = [];
+  readonly inventory: InventoryState = createInventory(80);
+  readonly worldWeaponDrops: WorldWeaponDrop[] = [];
+  private weaponDropSequence = 0;
   /** Seeded match-specific firearm selection; loot systems must spawn only from this pool. */
   readonly matchWeaponPool: readonly WeaponDef[];
   activeSlot = 0;
@@ -78,8 +84,16 @@ export class GameplayManager implements GameSystem {
     // Starter loadout uses firearm classes guaranteed to exist in this match's selected pool.
     const starterPistol = this.matchWeaponPool.find((weapon) => weapon.weaponClass === 'pistol');
     const starterRifle = this.matchWeaponPool.find((weapon) => weapon.weaponClass === 'rifle');
-    if (starterPistol) this.loadout.push(createWeaponState(starterPistol));
-    if (starterRifle) this.loadout.push(createWeaponState(starterRifle));
+    if (starterPistol) {
+      this.loadout.push(createWeaponState(starterPistol));
+      const family = ammoFamilyForWeaponClass(starterPistol.weaponClass);
+      if (family) addItem(this.inventory, ammoItemId(family), starterPistol.reserveStart);
+    }
+    if (starterRifle) {
+      this.loadout.push(createWeaponState(starterRifle));
+      const family = ammoFamilyForWeaponClass(starterRifle.weaponClass);
+      if (family) addItem(this.inventory, ammoItemId(family), starterRifle.reserveStart);
+    }
     this.tools.hyenas.push(
       { id: 'hyena-1', x: 60, z: -25, state: 'hidden', targetRemainsId: null },
       { id: 'hyena-2', x: -55, z: -40, state: 'hidden', targetRemainsId: null },
@@ -192,13 +206,25 @@ export class GameplayManager implements GameSystem {
     const item = this.loadout[this.activeSlot];
     if (!item || item.reloadingSec > 0) return false;
     const def = findWeapon(item.defId);
-    if (!def || def.magazineSize <= 0 || item.reserve <= 0 || item.magazine >= def.magazineSize) return false;
+    if (!def || def.magazineSize <= 0 || item.magazine >= def.magazineSize) return false;
+    const family = ammoFamilyForWeaponClass(def.weaponClass);
+    if (!family || getItemCount(this.inventory, ammoItemId(family)) <= 0) return false;
+    item.reserve = getItemCount(this.inventory, ammoItemId(family));
     item.reloadingSec = def.reloadSec;
     this.setFeedback(`Reloading ${def.name}…`);
     return true;
   }
 
-  addAmmo(family: 'pistol' | 'shortRange' | 'longRange', quantity: number): number { return addItem(this.inventory, ammoItemId(family), quantity).added; }\n\n  dropActiveWeapon(position: Vec3): WorldWeaponDrop | null {\n    const result = dropWeaponFromLoadout(this.loadout, this.activeSlot, position, () => `weapon-drop-${++this.weaponDropSequence}`);\n    if (!result.ok || !result.drop) return null; this.worldWeaponDrops.push(result.drop); this.activeSlot = Math.min(this.activeSlot, this.loadout.length - 1); return result.drop;\n  }\n\n  pickupWeaponDrop(drop: WorldWeaponDrop): boolean { if (!this.isWeaponAvailableInMatch(drop.state.defId)) return false; return pickupWorldWeapon(this.loadout, drop, 2).ok; }\n\n  getVehicleVisualStates(): VehicleVisualState[] {
+  addAmmo(family: 'pistol' | 'shortRange' | 'longRange', quantity: number): number { return addItem(this.inventory, ammoItemId(family), quantity).added; }
+
+  dropActiveWeapon(position: Vec3): WorldWeaponDrop | null {
+    const result = dropWeaponFromLoadout(this.loadout, this.activeSlot, position, () => `weapon-drop-${++this.weaponDropSequence}`);
+    if (!result.ok || !result.drop) return null; this.worldWeaponDrops.push(result.drop); this.activeSlot = Math.min(this.activeSlot, this.loadout.length - 1); return result.drop;
+  }
+
+  pickupWeaponDrop(drop: WorldWeaponDrop): boolean { if (!this.isWeaponAvailableInMatch(drop.state.defId)) return false; return pickupWorldWeapon(this.loadout, drop, 2).ok; }
+
+  getVehicleVisualStates(): VehicleVisualState[] {
     return this.vehicles.visualStates();
   }
 
@@ -304,10 +330,7 @@ export class GameplayManager implements GameSystem {
         if (item.reloadingSec === 0) {
           const def = findWeapon(item.defId);
           if (def) {
-            const need = def.magazineSize - item.magazine;
-            const load = Math.min(need, item.reserve);
-            item.magazine += load;
-            item.reserve -= load;
+            reloadWeaponFromInventory(this.inventory, def, item);
           }
         }
       }

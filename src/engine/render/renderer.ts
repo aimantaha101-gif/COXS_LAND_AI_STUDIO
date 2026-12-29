@@ -20,7 +20,8 @@ import { sampleOceanWaveHeight } from './waterSurface.ts';
 import type { HitReactionProfile } from '../../systems/combat/hitReactionProfiles.ts';
 import type { CombatDeathEvent, CombatHitEvent, CombatVfxImpactEvent, CombatVector3 } from '../../core/combatContracts.ts';
 import { CombatParticlePool } from './combatParticles.ts';
-import { getMinimumHdRenderSize } from './displayResolution.ts';\nimport { attachHelmetToHead, attachWeaponToHand, type EquipmentAttachment } from './humanoidEquipment.ts';
+import { getMinimumHdRenderSize } from './displayResolution.ts';
+import { attachHelmetToHead, attachWeaponToHand, type EquipmentAttachment } from './humanoidEquipment.ts';
 
 export const modelLoader: AssetLoader = {
   load: async (url) => (await new GLTFLoader().loadAsync(url)).scene,
@@ -129,7 +130,10 @@ export function createRenderer(
   });
   scene.add(playerRig.group);
   const combatParticles = new CombatParticlePool(scene, world, 240);
-  const latestTargetPositions = new Map<string, CombatVector3>();\n  let helmetAttachment: EquipmentAttachment | null = null;\n  let weaponAttachment: EquipmentAttachment | null = null;\n  let weaponActionSeconds = 0;
+  const latestTargetPositions = new Map<string, CombatVector3>();
+  let helmetAttachment: EquipmentAttachment | null = null;
+  let weaponAttachment: EquipmentAttachment | null = null;
+  let weaponActionSeconds = 0;
 
   let profile = quality;
   let lost = false;
@@ -216,6 +220,21 @@ export function createRenderer(
       islandScene.setVehicleStates(states);
     },
     setQuality,
+    setPlayerHelmet(level: 1 | 2 | 3): void {
+      helmetAttachment?.dispose();
+      helmetAttachment = attachHelmetToHead(playerRig.headPivot, level);
+    },
+    setPlayerWeapon(weaponId: string | null): void {
+      weaponAttachment?.dispose();
+      weaponAttachment = null;
+      const defaultWeapon = playerRig.rightArm.getObjectByName('proceduralRifle');
+      if (defaultWeapon) defaultWeapon.visible = !weaponId;
+      if (weaponId) {
+        const wrist = playerRig.rightArm.userData.wrist as THREE.Object3D | undefined;
+        if (wrist) weaponAttachment = attachWeaponToHand(wrist, weaponId);
+      }
+    },
+    setWeaponReloadPose(): void { weaponActionSeconds = 0.62; },
     setPlayerHitReaction(profile: HitReactionProfile | null): void {
       if (playerDeath) return;
       playerHitReaction = profile;
@@ -304,7 +323,9 @@ export function createRenderer(
           playerRig.setHitReaction(null, 0);
         }
       }
-      playerRig.setMuzzleFlash(playerMuzzleFlash);\n      if (weaponActionSeconds > 0) weaponActionSeconds = Math.max(0, weaponActionSeconds - dt);\n      if (weaponAttachment) { const updatePose = weaponAttachment.root.userData.updatePose; if (typeof updatePose === 'function') updatePose(dt, weaponActionSeconds > 0 ? 'reload' : playerMuzzleFlash ? 'fire' : 'idle'); }
+      playerRig.setMuzzleFlash(playerMuzzleFlash);
+      if (weaponActionSeconds > 0) weaponActionSeconds = Math.max(0, weaponActionSeconds - dt);
+      if (weaponAttachment) { const updatePose = weaponAttachment.root.userData.updatePose; if (typeof updatePose === 'function') updatePose(dt, weaponActionSeconds > 0 ? 'reload' : playerMuzzleFlash ? 'fire' : 'idle'); }
 
       // Apply live height & slight left/right shoulder offset perpendicular to camera yaw.
       const rightX = Math.cos(camYaw);
@@ -401,7 +422,9 @@ export function createRenderer(
       window.removeEventListener('resize', resize);
       islandScene.dispose();
       combatParticles.dispose();
-      weaponAttachment?.dispose();\n      helmetAttachment?.dispose();\n      playerRig.dispose();
+      weaponAttachment?.dispose();
+      helmetAttachment?.dispose();
+      playerRig.dispose();
       envRT?.dispose();
       roomEnv?.dispose();
       pmrem?.dispose();

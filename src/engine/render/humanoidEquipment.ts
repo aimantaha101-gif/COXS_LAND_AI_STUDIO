@@ -10,7 +10,11 @@ export type EquipmentAttachment = {
 
 /** Attach the selected helmet proxy to the humanoid head pivot (not the world root). */
 export function attachHelmetToHead(headPivot: THREE.Object3D, level: 1 | 2 | 3): EquipmentAttachment {
-  const hiddenDefaults: THREE.Object3D[] = [];\n  headPivot.traverse((node) => {\n    if (node.name === 'defaultHelmetShell' || node.name === 'defaultHelmetEar') { node.visible = false; hiddenDefaults.push(node); }\n  });\n  const helmet = createHelmetLootVisual(level);
+  const hiddenDefaults: THREE.Object3D[] = [];
+  headPivot.traverse((node) => {
+    if (node.name === 'defaultHelmetShell' || node.name === 'defaultHelmetEar') { node.visible = false; hiddenDefaults.push(node); }
+  });
+  const helmet = createHelmetLootVisual(level);
   helmet.name = `EquippedHelmet_L${level}`;
   helmet.position.set(0, 0.205, 0.005);
   helmet.rotation.y = Math.PI;
@@ -19,7 +23,8 @@ export function attachHelmetToHead(headPivot: THREE.Object3D, level: 1 | 2 | 3):
     root: helmet,
     dispose: () => {
       helmet.removeFromParent();
-      disposeSurvivalItemVisual(helmet);\n      for (const node of hiddenDefaults) node.visible = true;
+      disposeSurvivalItemVisual(helmet);
+      for (const node of hiddenDefaults) node.visible = true;
     },
   };
 }
