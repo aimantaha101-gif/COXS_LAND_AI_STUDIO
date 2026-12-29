@@ -7,7 +7,7 @@ import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/sys
 import { IslandWorld, OFFSHORE_ISLET, OFFSHORE_ROAD_BRIDGE_DEF, SMALL_OFFSHORE_ISLET, EXPANDED_ISLAND_RADIUS, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedCanopyTreeGeometry, buildDetailedShrubGeometry, buildNaturalPalmDeadFronds, buildNaturalPalmTrunk, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createGroundCoverDetails } from '../src/engine/render/groundCoverDetails.ts';
-import { BANGLADESH_BIRD_POPULATION } from '../src/engine/render/wildlifeAndWreck.ts';
+import { BANGLADESH_BIRD_POPULATION, createWildlifeAndWreck } from '../src/engine/render/wildlifeAndWreck.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 import { createMountainLandmarks, MOUNTAIN_COMPLETION_FEATURES } from '../src/engine/render/mountainLandmarks.ts';
 
@@ -375,4 +375,18 @@ test('vegetation populations include doubled trees and grass, expanded bamboo gr
 test('Bangladesh bird roster preserves the requested five species populations', () => {
   assert.deepEqual(BANGLADESH_BIRD_POPULATION, { parrot: 15, shalik: 15, crow: 10, kite: 10, elaiMyna: 5 });
   assert.equal(Object.values(BANGLADESH_BIRD_POPULATION).reduce((sum, count) => sum + count, 0), 55);
+});
+
+
+test('wildlife scene instantiates the complete 55-bird population and updates flight/perch cycles', () => {
+  const world = new IslandWorld('coxs-land');
+  const parent = new (require('three').Group)();
+  const wildlife = createWildlifeAndWreck(parent, world);
+  const birds = parent.children.filter((child) => child.name.startsWith('wildlife-bird-'));
+  assert.equal(birds.length, 55);
+  wildlife.update(0.25);
+  wildlife.update(8.5);
+  wildlife.update(21.0);
+  assert.ok(birds.every((bird) => Number.isFinite(bird.position.x) && Number.isFinite(bird.position.y) && Number.isFinite(bird.position.z)));
+  wildlife.dispose();
 });
