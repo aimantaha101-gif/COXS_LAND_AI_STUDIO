@@ -305,7 +305,7 @@ export function createRenderer(
     setCharacterAppearance(next: CharacterSettings): void {
       playerRig.bodyMat.color.setHex(getSuitColorHex(next.suitId));
       playerRig.visorMat.color.setHex(getVisorColorHex(next.visorId));
-      const s = Math.max(0.94, Math.min(1.06, next.visualScale));
+      const s = Math.max(1.05, Math.min(1.35, next.visualScale));
       playerRig.group.scale.setScalar(s);
     },
     render(
@@ -344,7 +344,8 @@ export function createRenderer(
       islandScene.update(simTime, lighting, player.position, guards);
       combatParticles.update(dt, simTime, latestTargetPositions);
 
-      playerRig.group.position.set(x, y, z);
+      // Lift the enlarged visual rig slightly so boot soles remain grounded.
+      playerRig.group.position.set(x, y + 0.20, z);
       playerRig.group.rotation.y = player.yaw;
       const speedNorm =
         player.moveState === 'run' ? 1.0 : player.moveState === 'walk' ? 0.55 : player.moveState === 'swim' ? 0.45 : 0;
