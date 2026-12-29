@@ -31,6 +31,7 @@ import type {
   StreetPropDef,
 } from '../../systems/world/worldStructures.ts';
 import { createHumanoidRig, type HumanoidRig } from './humanoidMesh.ts';
+import type { HitReactionProfile } from '../../systems/combat/hitReactionProfiles.ts';
 import { createCommercialAircraft } from './aircraftModels.ts';
 import { createRealisticRoadMaterial } from './realisticRoadSystem.ts';
 import { createWeatherSurfaceSystem } from './weatherSurface.ts';
@@ -77,6 +78,8 @@ export type GuardVisualState = {
   alerted: boolean;
   firing: boolean;
   speedNorm: number;
+  hitReaction?: HitReactionProfile | null;
+  hitReactionElapsedSeconds?: number;
 };
 
 function mergeGeometriesSimple(geos: THREE.BufferGeometry[], includeUv = false, includeColor = false): THREE.BufferGeometry {
@@ -1918,6 +1921,7 @@ export function createIslandScene(
           entry.rig.group.position.set(gs.x, gs.y, gs.z);
           entry.rig.group.rotation.y = gs.yaw;
           entry.rig.setStride(timeSec, gs.speedNorm, gs.alerted);
+          entry.rig.setHitReaction(gs.hitReaction ?? null, gs.hitReactionElapsedSeconds ?? 0);
           entry.rig.setMuzzleFlash(gs.firing);
         }
       }
