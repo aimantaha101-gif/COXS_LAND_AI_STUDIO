@@ -38,18 +38,20 @@ const a = (
   action: string,
   loop: boolean,
   essential = false,
+  verifiedLocalPath?: string,
+  verifiedPresent = false,
 ): LocalAudioAsset => ({
   id,
   filename,
   archive,
   folder,
-  localPath: `./audio/${folder}/${filename}`,
+  localPath: verifiedLocalPath ?? `./audio/${folder}/${filename}`,
   eventKey,
   action,
   loop,
   essential,
   // Flip to 'present' ONLY after the verified WAV file is physically placed in public/audio/.
-  status: 'awaiting_file',
+  status: verifiedPresent ? 'present' : 'awaiting_file',
 });
 
 /** 72 planned WAVs: 37 original audio entries plus 35 combat/medical generated entries. */
@@ -83,16 +85,16 @@ export const LOCAL_AUDIO_ASSETS: readonly LocalAudioAsset[] = [
   a('water_flow_over_stones_01', 'water_flow_over_stones_01.wav', 'Part_4.zip', 'water', 'water.overStones', 'water flowing over stones', true),
 
   // Combat (7 files)
-  a('rifle_single_shot_01', 'rifle_single_shot_01.wav', 'Part_1.zip', 'combat', 'combat.rifleFire', 'rifle single shot', false, true),
-  a('rifle_burst_fire_01', 'rifle_burst_fire_01.wav', 'Part_1.zip', 'combat', 'combat.rifleBurst', 'rifle burst fire', false),
-  a('pistol_gunfire_01', 'pistol_gunfire_01.wav', 'Part_4.zip', 'combat', 'combat.pistolFire', 'pistol gunfire', false, true),
-  a('shotgun_gunfire_01', 'shotgun_gunfire_01.wav', 'Part_3.zip', 'combat', 'combat.shotgunFire', 'shotgun gunfire', false, true),
+  a('rifle_single_shot_01', 'rifle_single_shot_01.wav', 'Part_1.zip', 'combat', 'combat.rifleFire', 'rifle single shot', false, true, './audio/imported/part-1/Combat/rifle_single_shot_01.wav', true),
+  a('rifle_burst_fire_01', 'rifle_burst_fire_01.wav', 'Part_1.zip', 'combat', 'combat.rifleBurst', 'rifle burst fire', false, false, './audio/imported/part-1/Combat/rifle_burst_fire_01.wav', true),
+  a('pistol_gunfire_01', 'pistol_gunfire_01.wav', 'Part_4.zip', 'combat', 'combat.pistolFire', 'pistol gunfire', false, true, './audio/imported/part-4/Combat/pistol_gunfire_01.wav', true),
+  a('shotgun_gunfire_01', 'shotgun_gunfire_01.wav', 'Part_3.zip', 'combat', 'combat.shotgunFire', 'shotgun gunfire', false, true, './audio/imported/part-3/Combat/shotgun_gunfire_01.wav', true),
   a('weapon_reload_01', 'weapon_reload_01.wav', 'Part_4.zip', 'combat', 'combat.reload', 'weapon reload', false, true),
   a('weapon_empty_click_01', 'weapon_empty_click_01.wav', 'Part_3.zip', 'combat', 'combat.emptyClick', 'weapon empty click, no ammo', false, true),
   a('knife_swing_01', 'knife_swing_01.wav', 'Part_2.zip', 'combat', 'combat.knifeSwing', 'knife swing through air, no hit', false),
 
   // Explosions (1 file)
-  a('outdoor_explosion_01', 'outdoor_explosion_01.wav', 'Part_2.zip', 'explosions', 'explosion.default', 'outdoor explosion', false),
+  a('outdoor_explosion_01', 'outdoor_explosion_01.wav', 'Part_2.zip', 'explosions', 'explosion.default', 'outdoor explosion', false, false, './audio/imported/part-2/Explosions/outdoor_explosion_01.wav', true),
 
 
   // Original combat and medical audio production pack (35 additional one-shots).
@@ -134,10 +136,10 @@ export const LOCAL_AUDIO_ASSETS: readonly LocalAudioAsset[] = [
   a('medical_super_medi_complete_01', 'medical_super_medi_complete_01.wav', 'Generated', 'medical', 'medical.superMediUse', 'Super Medi completion cue', false, true),
 
   // Vehicles (5 files)
-  a('jeep_engine_01', 'jeep_engine_01.wav', 'Part_1.zip', 'vehicles', 'vehicle.jeep', 'jeep engine', true),
-  a('private_car_engine_01', 'private_car_engine_01.wav', 'Part_2.zip', 'vehicles', 'vehicle.car', 'private car engine', true),
-  a('heavy_truck_engine_01', 'heavy_truck_engine_01.wav', 'Part_2.zip', 'vehicles', 'vehicle.truck', 'heavy truck engine', true),
-  a('motorcycle_engine_01', 'motorcycle_engine_01.wav', 'Part_3.zip', 'vehicles', 'vehicle.motorcycle', 'motorcycle engine', true),
+  a('jeep_engine_01', 'jeep_engine_01.wav', 'Part_1.zip', 'vehicles', 'vehicle.jeep', 'jeep engine', true, false, './audio/imported/part-1/Vehicles/jeep_engine_01.wav', true),
+  a('private_car_engine_01', 'private_car_engine_01.wav', 'Part_2.zip', 'vehicles', 'vehicle.car', 'private car engine', true, false, './audio/imported/part-2/Vehicles/private_car_engine_01.wav', true),
+  a('heavy_truck_engine_01', 'heavy_truck_engine_01.wav', 'Part_2.zip', 'vehicles', 'vehicle.truck', 'heavy truck engine', true, false, './audio/imported/part-2/Vehicles/heavy_truck_engine_01.wav', true),
+  a('motorcycle_engine_01', 'motorcycle_engine_01.wav', 'Part_3.zip', 'vehicles', 'vehicle.motorcycle', 'motorcycle engine', true, false, './audio/imported/part-3/Vehicles/motorcycle_engine_01.wav', true),
   a('bicycle_movement_01', 'bicycle_movement_01.wav', 'Part_1.zip', 'vehicles', 'vehicle.bicycle', 'bicycle movement on dirt path', true),
 ];
 
