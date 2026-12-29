@@ -7,6 +7,7 @@ import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/sys
 import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
+import { MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
 
 const noopReport = () => {};
 
@@ -48,6 +49,21 @@ test('island has surrounding ocean, dry beach spawn, hills, and rocky high groun
   assert.ok(world.props.trees.length > 40);
   assert.ok(world.props.rocks.length > 20);
   assert.ok(world.props.grass.length > 100);
+});
+
+test('expanded world has a high snowy mountain, lower green mountain, separating valley and two waterfall drops', () => {
+  const world = new IslandWorld('coxs-land');
+  assert.equal(world.radius, 520, 'main island radius should be expanded from the previous 380m footprint');
+  const largePeak = world.terrainHeightAt(110, -205);
+  const smallPeak = world.terrainHeightAt(-110, -200);
+  const valley = world.terrainHeightAt(0, -205);
+  assert.ok(largePeak >= 55, `large mountain plateau should be near 56m, got ${largePeak}`);
+  assert.ok(smallPeak >= 31, `small green mountain bench should be near 32m, got ${smallPeak}`);
+  assert.ok(largePeak > smallPeak && smallPeak > valley, 'the two mountain masses must read as separate elevations with a lower valley');
+  assert.ok(MOUNTAIN_LANDMARK_LAYOUT.waterfall.sourceX < MOUNTAIN_LANDMARK_LAYOUT.waterfall.midX);
+  assert.ok(MOUNTAIN_LANDMARK_LAYOUT.waterfall.midX < MOUNTAIN_LANDMARK_LAYOUT.waterfall.lowerX);
+  assert.equal(MOUNTAIN_LANDMARK_LAYOUT.largeTemple.x > 0, true, 'large temple belongs on the snowy mountain');
+  assert.equal(MOUNTAIN_LANDMARK_LAYOUT.smallTemple.x < 0, true, 'small temple belongs on the green mountain');
 });
 
 test('player spawns safely on island beach and floats at ocean surface when swimming', async () => {
