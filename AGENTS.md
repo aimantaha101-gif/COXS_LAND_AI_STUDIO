@@ -295,6 +295,15 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Preserve the small distant islet and make the large offshore island clearly visible and properly connected by a traversable bridge. Target the owner's latest approximate island-area request (~7% of expanded mainland); update terrain, collision, roads, navigation and minimap together.
 - Target roughly 2× the previous tree population and 2× grass/ground-cover density in the mountain valley and sparse meadow zones, but use measured deterministic biome-aware placement, instancing and LOD rather than random clones or uncontrolled draw calls.
 - Mango leaves must be long/narrow lanceolate; jackfruit leaves broader elliptic and arranged along branches, never radial flower/rosette clusters. Make fruit species-correct and non-toy-like. Add a few naturally dried brown drooping coconut fronds among green fronds. Improve shrub silhouettes and add grounded forest-floor fallen leaves, twigs, moss and roots.
-- Improve rain streaks and tiny irregular ground splashes; remove exaggerated perfect round plastic-looking ground spots. Wet soil, grass, leaves and rocks need physically plausible albedo/roughness response, not uniform glossy plastic.
+- Maintain exactly 1,000 player-relative rain streaks (the current rain layer also uses 1,000 point droplets) and improve tiny irregular ground splashes; remove exaggerated perfect round plastic-looking ground spots. Wet soil, grass, leaves and rocks need physically plausible albedo/roughness response, not uniform glossy plastic.
 - Headphone/earphone audio must build on the existing AudioManager with clear stereo positioning, left/right direction, distance and source-following cues, plus occlusion where supported. Keep swimming splashes distinct from river-current ambience. Every sound candidate must be auditioned and previewed before approval.
 - Do not claim any of these visual/audio corrections are complete until typecheck, tests, build, live preview visual review and relevant Android/headphone device checks are actually completed. Keep this standard project-wide and preserve this file.
+
+
+## Owner-approved island dimensions and sea bridge — 2026-12-29
+
+- Main island nominal radius is 500 m.
+- Large offshore island nominal radius is 150 m, with about 90 m clear water between actual shorelines.
+- Small offshore islet nominal radius is 25 m.
+- The large offshore island must connect to the mainland through a paved, vehicle-capable road bridge above the sea. The bridge is separate from the existing central river bridge and the wooden jetty.
+- Rain uses 1,000 streaks. Preserve the global ultra-detail standard and mobile performance budgets.
