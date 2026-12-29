@@ -106,11 +106,11 @@ export function createHumanoidRig(opts: {
   group.add(headPivot);
   capsule(headPivot, 0.065, 0.075, skin, [0, 0, 0]);
   sphere(headPivot, 0.132, skin, [0, 0.14, 0], 0.9, 1.08, 0.88);
-  sphere(headPivot, 0.151, helmet, [0, 0.185, 0.012], 1.02, 0.62, 0.98);
+  const defaultHelmetShell = sphere(headPivot, 0.151, helmet, [0, 0.185, 0.012], 1.02, 0.62, 0.98);\n  defaultHelmetShell.name = 'defaultHelmetShell';
   box(headPivot, [0.235, 0.068, 0.105], visorMat, [0, 0.14, -0.112]);
   box(headPivot, [0.15, 0.025, 0.035], boot, [0, 0.055, -0.118]);
   for (const side of [-1, 1]) {
-    sphere(headPivot, 0.04, helmet, [side * 0.14, 0.13, 0.005], 0.72, 1.1, 0.8);
+    const defaultHelmetEar = sphere(headPivot, 0.04, helmet, [side * 0.14, 0.13, 0.005], 0.72, 1.1, 0.8);\n    defaultHelmetEar.name = 'defaultHelmetEar';
   }
 
   // Hands: palm, then five independent finger chains with three phalanges and nail plates.

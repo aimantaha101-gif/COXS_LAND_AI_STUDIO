@@ -8,7 +8,7 @@ import { SurvivalToolsSystem } from './survivalTools.ts';
 import { createWeaponState, findWeapon, type WeaponDef, type WeaponInstanceState } from './weaponCatalog.ts';
 import { selectMatchWeaponPool } from './matchWeaponPool.ts';
 import { VehicleInteractionSystem, type VehicleVisualState } from './vehicleInteraction.ts';
-import type { AbandonedVehicleDef } from '../world/worldStructures.ts';
+import type { AbandonedVehicleDef } from '../world/worldStructures.ts';\nimport { addItem, createInventory, getItemCount, type InventoryState } from './survivalInventory.ts';\nimport { ammoFamilyForWeaponClass, ammoItemId, reloadWeaponFromInventory } from './ammunitionSystem.ts';\nimport { dropWeaponFromLoadout, pickupWorldWeapon, type WorldWeaponDrop } from './weaponLootSystem.ts';
 
 export type LocalVitals = {
   health: number; // 0..100
@@ -47,7 +47,7 @@ export class GameplayManager implements GameSystem {
   static readonly SUPER_MEDI_EP_RESTORE = 100;
   static readonly EP_RECOVERY_INTERVAL_SECONDS = 2;
 
-  loadout: WeaponInstanceState[] = [];
+  loadout: WeaponInstanceState[] = [];\n  readonly inventory: InventoryState = createInventory(80);\n  readonly worldWeaponDrops: WorldWeaponDrop[] = [];\n  private weaponDropSequence = 0;
   /** Seeded match-specific firearm selection; loot systems must spawn only from this pool. */
   readonly matchWeaponPool: readonly WeaponDef[];
   activeSlot = 0;
@@ -198,7 +198,7 @@ export class GameplayManager implements GameSystem {
     return true;
   }
 
-  getVehicleVisualStates(): VehicleVisualState[] {
+  addAmmo(family: 'pistol' | 'shortRange' | 'longRange', quantity: number): number { return addItem(this.inventory, ammoItemId(family), quantity).added; }\n\n  dropActiveWeapon(position: Vec3): WorldWeaponDrop | null {\n    const result = dropWeaponFromLoadout(this.loadout, this.activeSlot, position, () => `weapon-drop-${++this.weaponDropSequence}`);\n    if (!result.ok || !result.drop) return null; this.worldWeaponDrops.push(result.drop); this.activeSlot = Math.min(this.activeSlot, this.loadout.length - 1); return result.drop;\n  }\n\n  pickupWeaponDrop(drop: WorldWeaponDrop): boolean { if (!this.isWeaponAvailableInMatch(drop.state.defId)) return false; return pickupWorldWeapon(this.loadout, drop, 2).ok; }\n\n  getVehicleVisualStates(): VehicleVisualState[] {
     return this.vehicles.visualStates();
   }
 

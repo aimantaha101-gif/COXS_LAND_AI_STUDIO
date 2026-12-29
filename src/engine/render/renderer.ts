@@ -20,7 +20,7 @@ import { sampleOceanWaveHeight } from './waterSurface.ts';
 import type { HitReactionProfile } from '../../systems/combat/hitReactionProfiles.ts';
 import type { CombatDeathEvent, CombatHitEvent, CombatVfxImpactEvent, CombatVector3 } from '../../core/combatContracts.ts';
 import { CombatParticlePool } from './combatParticles.ts';
-import { getMinimumHdRenderSize } from './displayResolution.ts';
+import { getMinimumHdRenderSize } from './displayResolution.ts';\nimport { attachHelmetToHead, attachWeaponToHand, type EquipmentAttachment } from './humanoidEquipment.ts';
 
 export const modelLoader: AssetLoader = {
   load: async (url) => (await new GLTFLoader().loadAsync(url)).scene,
@@ -129,7 +129,7 @@ export function createRenderer(
   });
   scene.add(playerRig.group);
   const combatParticles = new CombatParticlePool(scene, world, 240);
-  const latestTargetPositions = new Map<string, CombatVector3>();
+  const latestTargetPositions = new Map<string, CombatVector3>();\n  let helmetAttachment: EquipmentAttachment | null = null;\n  let weaponAttachment: EquipmentAttachment | null = null;\n  let weaponActionSeconds = 0;
 
   let profile = quality;
   let lost = false;
@@ -304,7 +304,7 @@ export function createRenderer(
           playerRig.setHitReaction(null, 0);
         }
       }
-      playerRig.setMuzzleFlash(playerMuzzleFlash);
+      playerRig.setMuzzleFlash(playerMuzzleFlash);\n      if (weaponActionSeconds > 0) weaponActionSeconds = Math.max(0, weaponActionSeconds - dt);\n      if (weaponAttachment) { const updatePose = weaponAttachment.root.userData.updatePose; if (typeof updatePose === 'function') updatePose(dt, weaponActionSeconds > 0 ? 'reload' : playerMuzzleFlash ? 'fire' : 'idle'); }
 
       // Apply live height & slight left/right shoulder offset perpendicular to camera yaw.
       const rightX = Math.cos(camYaw);
@@ -401,7 +401,7 @@ export function createRenderer(
       window.removeEventListener('resize', resize);
       islandScene.dispose();
       combatParticles.dispose();
-      playerRig.dispose();
+      weaponAttachment?.dispose();\n      helmetAttachment?.dispose();\n      playerRig.dispose();
       envRT?.dispose();
       roomEnv?.dispose();
       pmrem?.dispose();
