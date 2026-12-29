@@ -21,6 +21,8 @@ import { loadGameSettings } from './systems/settings/settingsStorage.ts';
 import { footstepKeyForSurface, type SurfaceAudioType } from './data/audioRegistry.ts';
 import { getEssentialAudioAssets, getPresentAudioUrl } from './data/audioAssetMap.ts';
 import { findWeapon } from './systems/gameplay/weaponCatalog.ts';
+import { createCombatHitEvent } from './systems/combat/combatEventFactory.ts';
+import { calculateCombatHitDamage, isHitscanObstructed, resolveHitscanTarget } from './systems/combat/combatResolver.ts';
 import { PlayerSystem } from './systems/player/playerSystem.ts';
 import { TeamSurvivalSystem } from './systems/teamwar/teamSurvivalSystem.ts';
 import { ARMY_CAMP_POI, IslandWorld, RIVER_LEVEL, SEA_LEVEL, riverCenterX } from './systems/world/islandWorld.ts';
@@ -140,6 +142,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
   let lastHud = 0;
   let stopped = false;
   let localPlayerId = '';
+  let combatSequence = 0;
   let stepAccum = 0;
   let playedEndMusic = false;
   let playerFlashTimer = 0;
@@ -465,38 +468,96 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
                 : 'combat.rifleFire';
         audio.playEvent(key, { allowSynthFallback: true });
 
-        // Hit-check live Army Camp guards along camera look direction (or close proximity facing player).
+        // Resolve a 3D anatomical hitscan against the nearest living Army Camp guard.
         if (localPlayerRef) {
-          const px = localPlayerRef.position.x;
-          const pz = localPlayerRef.position.z;
-          const fwdX = -Math.sin(cameraYaw);
-          const fwdZ = -Math.cos(cameraYaw);
-          const maxRange = Math.max(4, Math.min(72, def.rangeMeters));
-          let bestIdx = -1;
-          let bestDist = Infinity;
-          for (let i = 0; i < guards.length; i++) {
-            const g = guards[i];
-            if (!g.alive) continue;
-            const gx = g.x - px;
-            const gz = g.z - pz;
-            const d = Math.hypot(gx, gz);
-            if (d > maxRange || d < 0.01) continue;
-            const dot = (gx / d) * fwdX + (gz / d) * fwdZ;
-            if ((dot > 0.86 || d < 3.6) && d < bestDist) {
-              bestDist = d;
-              bestIdx = i;
-            }
-          }
-          if (bestIdx >= 0) {
-            const target = guards[bestIdx];
-            target.hp -= def.damage;
-            target.alerted = true;
-            if (target.hp <= 0) {
-              target.hp = 0;
-              target.alive = false;
-              hud.set({ feedback: 'Army guard defeated!' });
-            } else {
-              hud.set({ feedback: `Guard hit! (${Math.ceil(target.hp)} HP)` });
+          const origin = {
+            x: localPlayerRef.position.x,
+            y: localPlayerRef.position.y + 1.38,
+            z: localPlayerRef.position.z,
+          };
+          const cosPitch = Math.cos(cameraPitch);
+          const direction = {
+            x: -Math.sin(cameraYaw) * cosPitch,
+            y: -Math.sin(cameraPitch),
+            z: -Math.cos(cameraYaw) * cosPitch,
+          };
+          const hit = resolveHitscanTarget(
+            origin,
+            direction,
+            def.rangeMeters,
+            guards.filter((guard) => guard.alive).map((guard) => ({
+              id: guard.id,
+              position: { x: guard.x, y: guard.y, z: guard.z },
+            })),
+          );
+          if (hit && world.hasLineOfSight(origin, hit.hitPoint) &&
+              !isHitscanObstructed(origin, hit.hitPoint, world.getActiveCollisionBoxes())) {
+            const target = guards.find((guard) => guard.id === hit.target.id);
+            if (target?.alive) {
+              const healthBefore = target.hp;
+              const damage = calculateCombatHitDamage(def, hit.distanceMeters, hit.bodyPart);
+              target.hp = Math.max(0, target.hp - damage);
+              target.alerted = true;
+              const lethal = target.hp <= 0;
+              if (lethal) target.alive = false;
+
+              const hitEvent = createCombatHitEvent({
+                eventId: game.ids.create('combat-hit'),
+                sequence: combatSequence++,
+                matchId: world.seed,
+                occurredAtMs: Date.now(),
+                authority: 'localOnly',
+                attackerId: localPlayerId || null,
+                targetId: target.id,
+                attackKind: def.weaponClass === 'closeRange' && def.magazineSize === 0 ? 'melee' : 'bullet',
+                weaponId: def.id,
+                weaponClass: def.weaponClass,
+                projectileId: null,
+                bodyPart: hit.bodyPart,
+                hitPoint: hit.hitPoint,
+                incomingDirection: direction,
+                targetForward: { x: -Math.sin(target.yaw), y: 0, z: -Math.cos(target.yaw) },
+                sourceDistanceMeters: hit.distanceMeters,
+                damageApplied: healthBefore - target.hp,
+                healthBefore,
+                healthAfter: target.hp,
+                lethal,
+                targetMotionState: target.speedNorm > 0.35 ? 'run' : 'idle',
+              });
+              game.events.emit('combat:hit-resolved', hitEvent);
+              game.events.emit('combat:vfx-impact', {
+                schemaVersion: 1,
+                eventId: game.ids.create('combat-impact'),
+                sequence: combatSequence++,
+                matchId: world.seed,
+                occurredAtMs: Date.now(),
+                targetId: target.id,
+                attackKind: hitEvent.attackKind,
+                position: hit.hitPoint,
+                normal: { x: -direction.x, y: -direction.y, z: -direction.z },
+                surfaceId: 'army-guard-body',
+                materialFamily: 'cloth',
+              });
+              if (lethal) {
+                game.events.emit('combat:death-started', {
+                  schemaVersion: 1,
+                  eventId: game.ids.create('combat-death'),
+                  sequence: combatSequence++,
+                  matchId: world.seed,
+                  occurredAtMs: Date.now(),
+                  authority: 'localOnly',
+                  targetId: target.id,
+                  sourceHitEventId: hitEvent.eventId,
+                  bodyPart: hit.bodyPart,
+                  deathStyle: hit.bodyPart === 'head' ? 'headshotFall' : 'instantDirectionalFall',
+                  fallDirection: direction,
+                  durationSeconds: 0.9,
+                  shouldDropHeldWeapon: true,
+                });
+                hud.set({ feedback: 'Army guard defeated!' });
+              } else {
+                hud.set({ feedback: `Guard ${hit.bodyPart} hit! (${Math.ceil(target.hp)} HP)` });
+              }
             }
           }
         }
