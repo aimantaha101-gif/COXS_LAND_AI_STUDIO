@@ -1,7 +1,7 @@
 import type { AudioEventKey } from './audioRegistry.ts';
 import type { WeaponDef } from '../systems/gameplay/weaponCatalog.ts';
 
-export type WeaponReloadStyle = 'magazine' | 'boltAction' | 'shellByShell' | 'boxBelt' | 'crossbow' | 'none';
+export type WeaponReloadStyle = 'magazine' | 'boltAction' | 'shellByShell' | 'breakAction' | 'boxBelt' | 'crossbow' | 'none';
 export type WeaponAudioProfile = {
   readonly fireEvent: AudioEventKey | null;
   readonly reloadStyle: WeaponReloadStyle;
@@ -25,6 +25,12 @@ const SHELL_RELOAD = [
   'combat.reloadShellInsert',
   'combat.reloadShellInsert',
   'combat.reloadChamber',
+] as const satisfies readonly AudioEventKey[];
+const BREAK_ACTION_RELOAD = [
+  'combat.reloadActionOpen',
+  'combat.reloadShellInsert',
+  'combat.reloadShellInsert',
+  'combat.reloadActionClose',
 ] as const satisfies readonly AudioEventKey[];
 const BOX_RELOAD = [
   'combat.reloadMagazineOut',
@@ -66,10 +72,12 @@ export function getWeaponAudioProfile(weapon: WeaponDef): WeaponAudioProfile {
     };
   }
   if (weapon.weaponClass === 'shotgun') {
+    const detachableMagazine = id === 'wpn-sg2' || id === 'wpn-sg3';
+    const doubleBarrel = id === 'wpn-sg5';
     return {
       fireEvent: 'combat.shotgunFire',
-      reloadStyle: 'shellByShell',
-      reloadEvents: SHELL_RELOAD,
+      reloadStyle: detachableMagazine ? 'magazine' : doubleBarrel ? 'breakAction' : 'shellByShell',
+      reloadEvents: detachableMagazine ? MAGAZINE_RELOAD : doubleBarrel ? BREAK_ACTION_RELOAD : SHELL_RELOAD,
       reloadDurationSec: weapon.reloadSec,
       casingEject: false,
       profileLabel: id === 'wpn-sg5' ? 'double-barrel-shotgun' : 'pump-or-magazine-shotgun',
