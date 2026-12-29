@@ -351,3 +351,22 @@ Verification:
 - Added regression tests for road/bridge/door-path exclusion and grass geometry detail.
 - Permanent handoff/specification: `docs/REALISTIC_GRASS_AND_ROAD_INTEGRATION_MASTER.md`.
 - Status: source implementation and tests authored; automated CI and actual rendered/device verification must be checked for the latest commit. Visible blade-footprint coverage, prone-camera appearance and Android performance remain unverified until Preview/device inspection.
+
+
+## Ultra-detail grass ecosystem — implementation update (2026-12-29)
+
+Implemented on `feature/environment-first-22-2026-12-29`:
+- Added a pure deterministic eight-habitat ecological density field with macro/meso/micro patch noise and coordinate-stable placement.
+- Added habitat-aware response to terrain surface, elevation, slope, forest density, river distance and coastal distance.
+- Added sparse exposed-rock crack growth, wetland/coastal species preferences, tall-grass selection and naturally varied height scaling.
+- Integrated sparse flower and seed-head flags into grass placements; created shared botanical accent geometries and instanced them in the existing vegetation renderer.
+- Added fine longitudinal blade ribbing and restrained edge waviness to the existing curved blade geometry.
+- Grass placement now includes low coastal ground and rare rock-pocket growth while excluding paved roads, bridge, structures, door-access corridors, river water and waterfall stream.
+- Added deterministic ecological and accent geometry regression tests.
+- Added `docs/GRASS_ECOSYSTEM_ULTRA_DETAIL_MASTER.md` and persistent requirements in `AGENTS.md`.
+
+Not yet verified:
+- GitHub Actions for the latest commit must be checked.
+- No actual browser/Preview visual inspection, Android device test, FPS measurement or RAM benchmark has been performed.
+- Code-level geometry tests do not prove that micro-grooves, flowers or seed heads read correctly at gameplay camera distances.
+- Density and species composition still require visual tuning after inspecting close, mid-range, aerial and mountain-cliff views.
