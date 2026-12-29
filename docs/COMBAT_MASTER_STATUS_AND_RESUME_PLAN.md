@@ -143,3 +143,20 @@ Full details: `docs/COMBAT_INTEGRATION_PHASE_5.md`.
 **Verification warning:** GitHub workflow-run and commit-status lookups returned no runs/checks for the new CI workflow commits. Typecheck, tests and production build remain unverified. No Preview/Android testing was performed. Impact/blood renderer consumers, directional death/ragdoll, grenade runtime, all-target registry, weapon loot/ammo, continuous fire modes, real weapon assets/audio remain pending.
 
 Do not resume `feature/combat-integration-mainline-2026-12-29`: that was an experimental branch from stale `main`. Continue only on `feature/combat-integration-2026-12-29` after checking its latest HEAD and CI.
+
+
+## Main integration progress — Phase 6 (2026-12-29)
+
+The active branch remains `feature/combat-integration-2026-12-29`.
+
+Added after Phase 5:
+- Pooled instanced impact/blood particle renderer (`src/engine/render/combatParticles.ts`), capped at 240 particles.
+- Nearest registered structure AABB raycast with normal and conservative material-family mapping; blocked shots now emit material-aware impact events instead of silently disappearing.
+- Renderer consumes surface impact events using existing impact profiles.
+- Positive-damage hits now start the blood wound scheduler; target-following wounds emit gravity-driven drips and can create bounded surface-aware ground marks (maximum 96; water/vegetation rejected by ledger policy).
+- Procedural directional death pose now consumes death events for local player and Army Camp guards; death overrides hit flinch, player input is cleared, and guards remain visible through their fall before being hidden.
+- Details: `docs/COMBAT_INTEGRATION_PHASE_6.md`.
+
+Still pending: full player down/respawn authority and lockout, real inventory weapon drop, other player/bot/animal hit targets and team rules, grenade lifecycle/blast damage/knockback/explosion VFX, terrain raycast impacts and detailed mesh material mapping, full loot/pickup/swap/ammo, continuous fire modes, final weapon assets/animations, remaining real audio files, CI and Preview/Android verification.
+
+**Verification remains unconfirmed:** workflow-run and commit-status queries return empty results for the added Node 22 CI workflow. Do not claim tests/build passed.
