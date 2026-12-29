@@ -57,8 +57,6 @@ export function createHumanoidRig(opts: {
   const canvas = material(0x59634b, 0.9);
   const webbing = material(0x252e28, 0.88);
   const highlight = material(0x879078, 0.82);
-  const eyeMat = material(0x171b1a, 0.38);
-  const mouthMat = material(0x49342b, 0.86);
 
   const mesh = (
     parent: THREE.Object3D,
@@ -88,7 +86,7 @@ export function createHumanoidRig(opts: {
 
   const tube = (p: THREE.Object3D, points: THREE.Vector3[], radius: number, mat: THREE.Material, segments = 8) => {
     const curve = new THREE.CatmullRomCurve3(points);
-    return mesh(p, new THREE.TubeGeometry(curve, Math.max(6, points.length * 3), radius, 5, false), mat, [0, 0, 0]);
+    return mesh(p, new THREE.TubeGeometry(curve, Math.max(segments, points.length * 3), radius, 5, false), mat, [0, 0, 0]);
   };
   const line = (p: THREE.Object3D, a: [number, number, number], b: [number, number, number], radius: number, mat: THREE.Material) =>
     tube(p, [new THREE.Vector3(...a), new THREE.Vector3(...b)], radius, mat, 6);
@@ -121,6 +119,19 @@ export function createHumanoidRig(opts: {
   box(group, [0.42, 0.055, 0.29], webbing, [0, 0.955, -0.012]);
   box(group, [0.075, 0.075, 0.035], metal, [0, 0.955, -0.165]);
   box(group, [0.11, 0.13, 0.08], canvas, [0.255, 0.99, 0.015]);
+  // Fine plate-carrier seams, zipper teeth, bartacks and pocket flap stitching.
+  line(group, [-0.205, 1.37, -0.17], [0.205, 1.37, -0.17], 0.0022, seam);
+  line(group, [0, 1.39, -0.174], [0, 1.02, -0.174], 0.002, metal);
+  for (let tooth = 0; tooth < 12; tooth++) {
+    const yy = 1.36 - tooth * 0.027;
+    box(group, [0.006, 0.008, 0.003], highlight, [0.008, yy, -0.177]);
+  }
+  for (const side of [-1, 1]) {
+    for (let stitch = 0; stitch < 5; stitch++) {
+      box(group, [0.008, 0.0025, 0.002], highlight, [side * 0.115, 1.12 + stitch * 0.018, -0.198]);
+    }
+    line(group, [side * 0.22, 1.04, -0.12], [side * 0.22, 1.29, -0.12], 0.002, seam);
+  }
   if (opts.withBackpack) {
     const defaultBackpack = new THREE.Group();
     defaultBackpack.name = 'defaultBackpack';
@@ -197,6 +208,21 @@ export function createHumanoidRig(opts: {
       new THREE.Vector3(side * 0.124, 0.15, -0.022),
     ], 0.0038, skinShade, 7);
     sphere(headPivot, 0.006, nostril, [side * 0.132, 0.13, -0.027], 0.6, 1.0, 0.55);
+  }
+  // Subtle beard shadow and individual short stubble along jaw/chin.
+  for (let stubble = 0; stubble < 22; stubble++) {
+    const angle = (stubble / 22) * Math.PI;
+    const x = Math.cos(angle) * 0.078;
+    const y = 0.035 + Math.sin(angle) * 0.026;
+    sphere(headPivot, 0.0022, hairHighlight, [x, y, -0.092 - Math.sin(angle) * 0.006], 1, 1, 0.6);
+  }
+  // Subtle skin pores/freckle variation across cheeks; intentionally tiny at game scale.
+  for (const side of [-1, 1]) {
+    for (let pore = 0; pore < 8; pore++) {
+      const px = side * (0.055 + (pore % 4) * 0.008);
+      const py = 0.082 + Math.floor(pore / 4) * 0.012;
+      sphere(headPivot, 0.0017, skinShade, [px, py, -0.112], 1, 1, 0.45);
+    }
   }
   // Nose bridge, tip, alae and philtrum.
   capsule(headPivot, 0.012, 0.045, skin, [0, 0.137, -0.119]);
