@@ -93,6 +93,7 @@ export type AudioEventKey =
   | 'combat.grenadeThrow'
   | 'explosion.default'
   | 'explosion.bomb'
+  | 'explosion.bombFuse'
   // Medical item handling and use
   | 'medical.bottleHandle'
   | 'medical.syringeUncap'
@@ -127,6 +128,7 @@ export type AudioEventKey =
   mk('combat.shieldBreak', 'combat', 'sfx', false, true, 48, 500),
   mk('combat.bombThrow', 'combat', 'sfx', false, true, 34, 320),
   mk('explosion.bomb', 'explosions', 'sfx', false, true, 180, 250),
+  mk('explosion.bombFuse', 'explosions', 'sfx', false, true, 45, 800),
   mk('medical.bottleHandle', 'medical', 'sfx', false, false, 5, 120),
   mk('medical.syringeUncap', 'medical', 'sfx', false, false, 4, 140),
   mk('medical.syringeWithdraw', 'medical', 'sfx', false, false, 4, 140),
