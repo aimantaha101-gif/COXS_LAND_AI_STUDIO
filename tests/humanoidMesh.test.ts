@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import * as THREE from 'three';
 import { createHumanoidRig } from '../src/engine/render/humanoidMesh.ts';
 
 test('local survivor rig builds detailed face, articulated hands, footwear and equipment', () => {
@@ -44,7 +45,7 @@ test('local survivor uses a rounded anatomical torso and pelvis instead of a blo
   assert.ok(torso, 'anatomical tapered torso must exist');
   assert.ok(pelvis, 'anatomical pelvis transition must exist');
   assert.ok(face, 'single named facial base must exist');
-  assert.ok(torso.geometry instanceof (await import('three')).LatheGeometry);
-  assert.ok(pelvis.geometry instanceof (await import('three')).LatheGeometry);
+  assert.ok(torso.geometry instanceof THREE.LatheGeometry);
+  assert.ok(pelvis.geometry instanceof THREE.LatheGeometry);
   rig.dispose();
 });
