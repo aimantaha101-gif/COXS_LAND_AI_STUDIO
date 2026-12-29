@@ -223,7 +223,7 @@ export function createTerrainWetSandMaterial(
     metalness: 0.02,
   });
 
-  mat.customProgramCacheKey = () => 'coxs-terrain-wetsand-rain-v2';
+  mat.customProgramCacheKey = () => 'coxs-terrain-layered-biome-soil-v3';
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRainWetness = weather.uniforms.uRainWetness;
     shader.uniforms.uGroundSaturation = weather.uniforms.uGroundSaturation;
@@ -275,6 +275,29 @@ export function createTerrainWetSandMaterial(
            vec3 dryShift = mix(vec3(1.03, 0.99, 0.93), vec3(0.95, 0.91, 0.84), grainMask * 0.45);
            vec3 wetTint = mix(vec3(0.68, 0.61, 0.52), vec3(0.46, 0.40, 0.34), activeWet);
            diffuseColor.rgb *= mix(dryShift, wetTint, finalWet);
+
+           // Procedural forest-floor strata: organic topsoil, leaf litter and moss.
+           // The green-dominance mask keeps these layers on vegetated terrain instead of beaches/roads.
+           float greenDominance = clamp((diffuseColor.g - diffuseColor.r * 1.06) * 3.8, 0.0, 1.0);
+           float forestGround = greenDominance * (1.0 - isBeachZone);
+           float macroSoil = slNoise(vTerrainWorldPos.xz * 0.075);
+           float midSoil = slNoise(vTerrainWorldPos.xz * 0.31 + vec2(13.7, 4.2));
+           float fineSoil = slNoise(vTerrainWorldPos.xz * 1.35);
+           float organicBreakup = macroSoil * 0.48 + midSoil * 0.37 + fineSoil * 0.15;
+           float leafLitterMask = smoothstep(0.49, 0.76, organicBreakup) * forestGround;
+           float exposedTopsoilMask = (1.0 - smoothstep(0.34, 0.66, organicBreakup)) * forestGround;
+           float mossMask = smoothstep(0.58, 0.82, slNoise(vTerrainWorldPos.xz * 0.16 + vec2(31.4, 9.1)))
+                          * (1.0 - smoothstep(0.22, 0.62, slNoise(vTerrainWorldPos.xz * 0.043)))
+                          * forestGround;
+           vec3 organicSoil = vec3(0.31, 0.235, 0.145);
+           vec3 leafLitter = vec3(0.36, 0.285, 0.17);
+           vec3 mossTint = vec3(0.24, 0.36, 0.15);
+           diffuseColor.rgb = mix(diffuseColor.rgb, organicSoil, exposedTopsoilMask * 0.23);
+           diffuseColor.rgb = mix(diffuseColor.rgb, leafLitter, leafLitterMask * 0.17);
+           diffuseColor.rgb = mix(diffuseColor.rgb, mossTint, mossMask * 0.19);
+           float soilGrain = 0.965 + fineSoil * 0.055;
+           diffuseColor.rgb *= mix(1.0, soilGrain, forestGround * 0.55);
+
            {
              float rainWet = clamp(uRainWetness, 0.0, 1.0);
              float soilSat = clamp(uGroundSaturation, 0.0, 1.0);
@@ -303,6 +326,18 @@ export function createTerrainWetSandMaterial(
            float beachR = smoothstep(1.9, 0.3, elevR);
            float targetRough = mix(0.46, 0.14, activeWetR);
            roughnessFactor = mix(roughnessFactor, targetRough, clamp(max(activeWetR, dampBandR * 0.78), 0.0, 1.0) * beachR);
+
+           // Forest-floor micro-materials use distinct roughness ranges for soil, litter and moss.
+           float greenR = clamp((diffuseColor.g - diffuseColor.r * 1.06) * 3.8, 0.0, 1.0);
+           float forestR = greenR * (1.0 - beachR);
+           float organicR = slNoise(vTerrainWorldPos.xz * 0.075) * 0.48
+                          + slNoise(vTerrainWorldPos.xz * 0.31 + vec2(13.7, 4.2)) * 0.37
+                          + slNoise(vTerrainWorldPos.xz * 1.35) * 0.15;
+           float litterR = smoothstep(0.49, 0.76, organicR) * forestR;
+           float mossR = smoothstep(0.58, 0.82, slNoise(vTerrainWorldPos.xz * 0.16 + vec2(31.4, 9.1))) * forestR;
+           roughnessFactor = mix(roughnessFactor, 0.94, forestR * 0.30);
+           roughnessFactor = mix(roughnessFactor, 0.86, litterR * 0.32);
+           roughnessFactor = mix(roughnessFactor, 0.78, mossR * 0.28);
            {
              float rainWet = clamp(uRainWetness, 0.0, 1.0);
              float soilSat = clamp(uGroundSaturation, 0.0, 1.0);

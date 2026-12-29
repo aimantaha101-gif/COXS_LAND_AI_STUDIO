@@ -100,7 +100,7 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Use physically plausible PBR materials, natural color variation, detailed bark/leaf surfaces, believable wind response, atmospheric depth, grounded contact shadows and coherent sun direction.
 - Keep tree placements deterministic and avoid obvious grids, repeated clones, intersecting trunks, floating roots, trees inside roads/buildings/camp pads, and obstructed critical routes or waterfall sightlines.
 - Do not blindly increase draw calls or per-tree polygon counts. Use shared species geometry/materials, instancing, spatial chunks, frustum/distance culling and appropriate LOD. High detail must remain strongest near the player.
-- Graphics quality tiers must be Medium, High and Ultra/Higher-High; do not add a Low preset. Target stable 60 FPS where hardware allows and accept 40 FPS as the minimum target on supported mobile devices, using scalable settings and performance profiling rather than flattening the visual quality.
+- Preserve the graphics presets that are actually implemented and owner-approved in the current settings/runtime. Do not add, remove, rename or reinterpret a preset based only on documentation; reconcile conflicting docs by inspecting the live settings code and ask for approval before changing the preset set. Use measured device performance rather than promising a fixed FPS.
 - Never claim GTA-V-level visual fidelity from code changes alone. Validate actual gameplay screenshots/video on representative devices and report remaining visual gaps honestly.
 
 
@@ -207,9 +207,9 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 ## Graphics quality settings
 
 - Keep graphics presets inside the in-game Settings panel under the GRAPHICS / FPS tab; do not scatter quality buttons across the gameplay preview.
-- Supported presets are LOW, MEDIUM, HIGH and ULTRA. LOW is a mobile fallback targeting 30 FPS with reduced pixel ratio, draw distance, shadows, vegetation density and active wildlife.
-- The gameplay FPS HUD item opens the Graphics / FPS Settings tab. Respect the saved quality preset on startup and persist changes.
-- Never promise a fixed FPS: show the target preset separately from measured live FPS, which depends on device and scene conditions.
+- The exact supported preset names and behavior must be read from the current settings/runtime implementation. Documentation must not invent a LOW/MEDIUM/HIGH/ULTRA option or conflict with the shipped code. Do not add, remove, rename or reinterpret presets without owner approval.
+- The gameplay FPS HUD item opens the Graphics / FPS Settings tab only if that interaction is implemented and tested. Respect the saved quality preset on startup and persist changes.
+- Never promise a fixed FPS: show the selected target preset separately from measured live FPS, which depends on device and scene conditions.
 
 
 ## Session continuity / handoff requirement
@@ -298,3 +298,23 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Improve rain streaks and tiny irregular ground splashes; remove exaggerated perfect round plastic-looking ground spots. Wet soil, grass, leaves and rocks need physically plausible albedo/roughness response, not uniform glossy plastic.
 - Headphone/earphone audio must build on the existing AudioManager with clear stereo positioning, left/right direction, distance and source-following cues, plus occlusion where supported. Keep swimming splashes distinct from river-current ambience. Every sound candidate must be auditioned and previewed before approval.
 - Do not claim any of these visual/audio corrections are complete until typecheck, tests, build, live preview visual review and relevant Android/headphone device checks are actually completed. Keep this standard project-wide and preserve this file.
+
+## Owner-approved deep rework requirements (2026-12-29)
+
+Read `docs/WATERFALL_CAMP_VEGETATION_JOYSTICK_DEEP_REWORK.md` before modifying the waterfall, Army Camp, vegetation or joystick/auto-run systems. These are binding requirements, not optional visual suggestions.
+
+- The waterfall must be a physically and visually continuous source → upper fall → intermediate pool → lower fall → plunge pool → river system. Prevent water/terrain intersections, disappearing water, disconnected planes and fake impact effects. Validate from far, medium and close views.
+- Move the Army Camp farther from the waterfall/river scenic corridor only after auditing and updating every dependent anchor, building, prop, collision, road, interaction, audio and minimap reference. Never move only the visible mesh.
+- Vegetation must not look cartoon-like, primitive or like generic blobs. Use species-specific trunks, branches, leaf anatomy, irregular silhouettes, layered forest structure and natural ground cover. More instances alone do not equal better quality.
+- Auto-run must immediately cancel on deliberate joystick movement; releasing the joystick must not reactivate it. Explicit user action is required to start it again. Audit the existing controller and Settings integration before rewriting. Settings controls must be real, persisted and tested—not decorative toggles.
+- Follow the owner's preference for fewer but deeper, complete engineering batches. Do not submit tiny superficial geometry-only patches as finished work. Keep visual claims separate from automated test results.
+
+
+## Open-world production quality master plan (2026-12-29)
+
+- Read `docs/OPEN_WORLD_PRODUCTION_QUALITY_MASTER_PLAN_2026-12-29.md` before substantial world, streaming, POI, NPC, traffic, wildlife, rendering, audio, gameplay or mobile-performance work.
+- Treat GTA V only as a quality/experience benchmark; all COX'S LAND content must be original and locally grounded. Do not copy proprietary assets, map layouts, characters, branding or missions.
+- Build a coherent, continuous, reactive and performant open world—not merely a large static map or cinematic screenshot. Integrate world streaming, authoritative terrain/water/POI state, collision, AI, interactions, audio, persistence and UI.
+- Prioritize foundational systems and complete vertical slices. Do not start every expensive feature simultaneously or claim unimplemented crowds, traffic, interiors, diving, multiplayer or systemic gameplay as complete.
+- Resolve contradictory quality-preset documentation by inspecting the current runtime/settings code. Preserve existing owner-approved presets; do not add/remove/rename presets without approval.
+- The master plan is a requirements contract, not proof of implementation. Follow its definition-of-done and report visual/device checks separately from automated tests.

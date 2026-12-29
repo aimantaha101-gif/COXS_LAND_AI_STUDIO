@@ -54,6 +54,8 @@ export function App() {
 
     const shiftHeld = keys.has('ShiftLeft') || keys.has('ShiftRight');
     const resolved = autoRunRef.current.resolve(stickRef.current, { x: kx, z: kz }, shiftHeld);
+    // Keep the RUN button's visual state synchronized when joystick takeover cancels auto-run.
+    setAutoRunActive(resolved.autoRunActive);
     app.current?.setMoveInput(resolved.x, resolved.z, resolved.run);
 
     let orbitRate = 0;

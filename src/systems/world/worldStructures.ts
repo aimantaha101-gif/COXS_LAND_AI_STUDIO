@@ -498,6 +498,30 @@ export function buildWorldStructures(
         { x: ax, z: az + halfSpanZ + 2 },
       ],
     },
+    {
+      id: 'road-saint-martin-approach',
+      width: 8.4,
+      hasSidewalks: false,
+      hasCenterLine: true,
+      points: [
+        { x: 92, z: 86 },
+        { x: 178, z: 62 },
+        { x: 268, z: 38 },
+        { x: 360, z: 16 },
+        { x: 397, z: 0 },
+      ],
+    },
+    {
+      id: 'road-saint-martin-island',
+      width: 6.2,
+      hasSidewalks: false,
+      hasCenterLine: false,
+      points: [
+        { x: isletCenter.x - 62, z: isletCenter.z },
+        { x: isletCenter.x - 42, z: isletCenter.z + 2 },
+        { x: isletCenter.x - 22, z: isletCenter.z + 6 },
+      ],
+    },
   ];
 
   // Armed military-style guards flanking the open Army Camp entrance gate & inner inspection yard.

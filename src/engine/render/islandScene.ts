@@ -15,6 +15,7 @@ import type { LightingSnapshot } from '../../systems/match/matchClock.ts';
 import {
   ARMY_CAMP_POI,
   BRIDGE_DEF,
+  ISLAND_LINK_BRIDGE,
   RIVER_LEVEL,
   SEA_LEVEL,
   riverCenterX,
@@ -226,9 +227,9 @@ function buildTerrainMesh(
   maxAnisotropy: number,
   track: <T extends { dispose: () => void }>(item: T) => T,
 ): THREE.Mesh {
-  const size = 1600;
-  // 400 subdivisions retain ~4m terrain cells after the island footprint expansion,
-  // materially improving ridge silhouettes and foot-contact visual fidelity without an excessive mobile vertex budget.
+  // Covers the full main island, the 500m offshore crossing, Saint Martin island and the small western islet.
+  // Keep a fixed 400x400 vertex grid so the expanded world does not multiply terrain vertex cost.
+  const size = 2600;
   const segments = 400;
   const geo = track(new THREE.PlaneGeometry(size, size, segments, segments));
   geo.rotateX(-Math.PI / 2);
@@ -244,10 +245,12 @@ function buildTerrainMesh(
   const riverBed = new THREE.Color(0x887756);
   const roadShoulder = new THREE.Color(0x7c7465);
   const campPad = new THREE.Color(0x76746c);
-  const coastGrass = new THREE.Color(0x638e43);
-  const lushGrass = new THREE.Color(0x3a6f31);
-  const forestFloor = new THREE.Color(0x2a4e23);
-  const mountainMoss = new THREE.Color(0x425e33);
+  // Natural exposed island earth is warm ochre/laterite, not a uniform green carpet.
+  // Vegetation meshes provide the visible green; terrain remains soil with irregular organic cover.
+  const coastGrass = new THREE.Color(0xb79a65);
+  const lushGrass = new THREE.Color(0x9a8052);
+  const forestFloor = new THREE.Color(0x59432d);
+  const mountainMoss = new THREE.Color(0x786044);
   const rockGray = new THREE.Color(0x726b5f);
   const rockDark = new THREE.Color(0x4e4a43);
 
@@ -279,9 +282,16 @@ function buildTerrainMesh(
     else if (surface === 'rock' || y > 26) {
       const strata = (Math.sin(y * 1.4) * 0.5 + 0.5) * 0.35;
       c.lerpColors(rockGray, rockDark, THREE.MathUtils.clamp((y - 20) / 18 + strata, 0, 1));
-    } else if (surface === 'hill') c.lerpColors(lushGrass, mountainMoss, THREE.MathUtils.clamp((y - 12) / 14, 0, 1));
-    else if (surface === 'forest') c.lerpColors(lushGrass, forestFloor, 0.58);
-    else c.lerpColors(coastGrass, lushGrass, THREE.MathUtils.clamp((y - 2.6) / 9.5, 0, 1));
+    } else if (surface === 'hill') {
+      // Exposed upper slopes show ochre mineral soil with darker weathered bands.
+      c.lerpColors(lushGrass, mountainMoss, THREE.MathUtils.clamp((y - 12) / 42, 0, 1));
+    } else if (surface === 'forest') {
+      // Forest floor is dark humus/leaf litter; canopy and ground plants supply the green.
+      c.copy(forestFloor).lerp(new THREE.Color(0x80603d), 0.18 + macro * 0.6);
+    } else {
+      // Dry tropical grassland: yellow-brown sandy loam, not green-painted terrain.
+      c.lerpColors(coastGrass, lushGrass, THREE.MathUtils.clamp((y - 2.6) / 18.0, 0, 1));
+    }
 
     if (slope > 0.28 && y > 2.0 && surface !== 'road' && surface !== 'campPad') {
       // Exposed convex slopes reveal mineral soil/rock; sheltered slopes retain more vegetation.
@@ -584,6 +594,135 @@ function buildBridgeGroup(track: <T extends { dispose: () => void }>(item: T) =>
       group.add(pier);
     }
   }
+  return group;
+}
+
+function buildSaintMartinLinkGroup(track: <T extends { dispose: () => void }>(item: T) => T): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'saint-martin-scenic-bridge';
+
+  const length = ISLAND_LINK_BRIDGE.endX - ISLAND_LINK_BRIDGE.startX;
+  const centerX = (ISLAND_LINK_BRIDGE.startX + ISLAND_LINK_BRIDGE.endX) * 0.5;
+  const centerZ = ISLAND_LINK_BRIDGE.centerZ;
+  const deckY = ISLAND_LINK_BRIDGE.deckY;
+  const width = ISLAND_LINK_BRIDGE.width;
+
+  const deckMat = track(new THREE.MeshStandardMaterial({ color: 0x77736b, roughness: 0.82 }));
+  const edgeMat = track(new THREE.MeshStandardMaterial({ color: 0x4e5559, roughness: 0.74, metalness: 0.22 }));
+  const pierMat = track(new THREE.MeshStandardMaterial({ color: 0x777b7b, roughness: 0.92 }));
+  const lampMat = track(new THREE.MeshStandardMaterial({ color: 0xffdca0, emissive: 0xffa94d, emissiveIntensity: 1.35, roughness: 0.3 }));
+
+  const deck = new THREE.Mesh(track(new THREE.BoxGeometry(length, 0.62, width)), deckMat);
+  deck.position.set(centerX, deckY - 0.31, centerZ);
+  deck.receiveShadow = true;
+  deck.castShadow = true;
+  group.add(deck);
+
+  // Gradual 38m shore ramps keep the elevated deck reachable from both islands.
+  const rampLength = 38;
+  const rampAngle = Math.atan2(deckY, rampLength);
+  const startRamp = new THREE.Mesh(track(new THREE.BoxGeometry(rampLength, 0.62, width)), deckMat);
+  startRamp.position.set(ISLAND_LINK_BRIDGE.startX - rampLength * 0.5, deckY * 0.5 - 0.15, centerZ);
+  startRamp.rotation.z = rampAngle;
+  startRamp.receiveShadow = true;
+  group.add(startRamp);
+  const endRamp = new THREE.Mesh(track(new THREE.BoxGeometry(rampLength, 0.62, width)), deckMat);
+  endRamp.position.set(ISLAND_LINK_BRIDGE.endX + rampLength * 0.5, deckY * 0.5 - 0.15, centerZ);
+  endRamp.rotation.z = -rampAngle;
+  endRamp.receiveShadow = true;
+  group.add(endRamp);
+
+  const railGeo = track(new THREE.BoxGeometry(length, 0.2, 0.28));
+  const railPostGeo = track(new THREE.BoxGeometry(0.28, 1.15, 0.28));
+  const railPosts: Array<{ x: number; z: number }> = [];
+  for (const side of [-1, 1]) {
+    const edgeZ = centerZ + side * (width * 0.5 - 0.22);
+    const rail = new THREE.Mesh(railGeo, edgeMat);
+    rail.position.set(centerX, deckY + 1.0, edgeZ);
+    group.add(rail);
+    for (let x = ISLAND_LINK_BRIDGE.startX + 4; x < ISLAND_LINK_BRIDGE.endX - 3; x += 8) {
+      railPosts.push({ x, z: edgeZ });
+    }
+  }
+  const railPostMesh = new THREE.InstancedMesh(railPostGeo, edgeMat, railPosts.length);
+  railPosts.forEach((post, index) => {
+    const transform = new THREE.Object3D();
+    transform.position.set(post.x, deckY + 0.48, post.z);
+    transform.updateMatrix();
+    railPostMesh.setMatrixAt(index, transform.matrix);
+  });
+  railPostMesh.castShadow = true;
+  railPostMesh.receiveShadow = true;
+  group.add(railPostMesh);
+
+  // Repeated deep-water piers are instanced to keep the long bridge mobile-friendly.
+  const pierGeo = track(new THREE.CylinderGeometry(1.05, 1.35, deckY + 4.0, 10));
+  const pierXs: number[] = [];
+  for (let x = ISLAND_LINK_BRIDGE.startX + 24; x < ISLAND_LINK_BRIDGE.endX - 12; x += ISLAND_LINK_BRIDGE.pierSpacing) {
+    pierXs.push(x);
+  }
+  const piers = new THREE.InstancedMesh(pierGeo, pierMat, pierXs.length * 2);
+  pierXs.forEach((x, index) => {
+    for (const side of [-1, 1]) {
+      const transform = new THREE.Object3D();
+      transform.position.set(x, (deckY - 4.0) * 0.5, centerZ + side * 3.4);
+      transform.updateMatrix();
+      piers.setMatrixAt(index * 2 + (side === 1 ? 1 : 0), transform.matrix);
+    }
+  });
+  piers.castShadow = true;
+  piers.receiveShadow = true;
+  group.add(piers);
+
+  // Warm low-profile bridge lights: geometry only, avoiding dozens of expensive dynamic light sources.
+  const poleGeo = track(new THREE.CylinderGeometry(0.09, 0.13, 4.2, 6));
+  const lampGeo = track(new THREE.BoxGeometry(0.7, 0.16, 0.28));
+  const lampPositions: Array<{ x: number; z: number }> = [];
+  for (let x = ISLAND_LINK_BRIDGE.startX + 30; x < ISLAND_LINK_BRIDGE.endX - 20; x += 60) {
+    for (const side of [-1, 1]) lampPositions.push({ x, z: centerZ + side * (width * 0.5 - 0.9) });
+  }
+  const poles = new THREE.InstancedMesh(poleGeo, edgeMat, lampPositions.length);
+  const lamps = new THREE.InstancedMesh(lampGeo, lampMat, lampPositions.length);
+  lampPositions.forEach((position, index) => {
+    const poleTransform = new THREE.Object3D();
+    poleTransform.position.set(position.x, deckY + 2.1, position.z);
+    poleTransform.updateMatrix();
+    poles.setMatrixAt(index, poleTransform.matrix);
+    const lampTransform = new THREE.Object3D();
+    lampTransform.position.set(position.x, deckY + 4.2, position.z);
+    lampTransform.updateMatrix();
+    lamps.setMatrixAt(index, lampTransform.matrix);
+  });
+  poles.castShadow = true;
+  lamps.castShadow = true;
+  group.add(poles, lamps);
+
+  // Small anchored fishing boats and speedboats frame the bridge without blocking its navigation channel.
+  const boatHullGeo = track(new THREE.CapsuleGeometry(0.72, 3.0, 3, 8));
+  const boatCabinGeo = track(new THREE.BoxGeometry(1.15, 0.72, 1.25));
+  const boatColors = [0x315d70, 0x8a5534, 0xddd2b4, 0x2e6b55, 0x6d485e];
+  const boats = [
+    [570, -42, -0.12], [635, 48, 0.28], [700, -56, -0.22], [760, 54, 0.16],
+    [825, -48, 0.32], [885, 50, -0.18], [930, -44, 0.12], [945, 42, -0.28],
+    [675, 86, 0.08], [900, -88, 0.2],
+  ] as const;
+  boats.forEach(([x, z, yaw], index) => {
+    const hullMat = track(new THREE.MeshStandardMaterial({ color: boatColors[index % boatColors.length], roughness: 0.72 }));
+    const boat = new THREE.Group();
+    boat.name = `bridge-boat-${index + 1}`;
+    const hull = new THREE.Mesh(boatHullGeo, hullMat);
+    hull.rotation.x = Math.PI * 0.5;
+    hull.scale.set(0.9, 0.8, 1.0);
+    hull.position.y = 0.15;
+    boat.add(hull);
+    const cabin = new THREE.Mesh(boatCabinGeo, hullMat);
+    cabin.position.set(0, 0.72, -0.15);
+    boat.add(cabin);
+    boat.position.set(x, 0.28, z);
+    boat.rotation.y = yaw;
+    group.add(boat);
+  });
+
   return group;
 }
 
@@ -1467,14 +1606,16 @@ export function createIslandScene(
   const sky = buildSkyDome(track);
   group.add(sky.mesh);
 
+  // Larger, smoothly tessellated sun and a broad feather-light halo.
+  // Higher segment counts remove the visibly faceted / polygon-like silhouette.
   const sunDisc = new THREE.Mesh(
-    track(new THREE.SphereGeometry(32, 16, 12)),
+    track(new THREE.SphereGeometry(48, 64, 48)),
     track(new THREE.MeshBasicMaterial({ color: 0xfff5dc, fog: false })),
   );
   group.add(sunDisc);
 
-  const sunHaloMat = track(new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.34, fog: false }));
-  const sunHalo = new THREE.Mesh(track(new THREE.SphereGeometry(66, 16, 12)), sunHaloMat);
+  const sunHaloMat = track(new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.16, fog: false }));
+  const sunHalo = new THREE.Mesh(track(new THREE.SphereGeometry(132, 64, 48)), sunHaloMat);
   group.add(sunHalo);
 
   const clouds = buildSoftCloudCanopy(track);
@@ -1514,6 +1655,7 @@ export function createIslandScene(
   const river = buildRiverRibbon(track);
   group.add(river.mesh);
   group.add(buildBridgeGroup(track));
+  group.add(buildSaintMartinLinkGroup(track));
 
   // Army Camp open gate perimeter + buildings + Saint Martin jetty.
   const armyPerimeter = buildArmyPerimeter(world, track);
@@ -1810,6 +1952,76 @@ export function createIslandScene(
     mesh.computeBoundingSphere();
     group.add(mesh);
     vegMeshes.push({ mesh, total: list.length });
+  }
+
+  // Summit flower meadow: a single intentional clearing on the smaller mountain.
+  // Individual stems, leaves, petals and centres are instanced separately for real 3D silhouettes.
+  {
+    const flowerCount = 156;
+    const meadowX = -110;
+    const meadowZ = -200;
+    const meadowRadius = 25.5;
+    const stemGeo = track(new THREE.CylinderGeometry(0.018, 0.026, 0.42, 5));
+    const leafGeo = track(new THREE.SphereGeometry(0.105, 6, 4));
+    const petalGeo = track(new THREE.SphereGeometry(0.105, 7, 5));
+    const centreGeo = track(new THREE.SphereGeometry(0.075, 7, 5));
+    const stemMat = track(new THREE.MeshStandardMaterial({ color: 0x47743a, roughness: 0.92 }));
+    const leafMat = track(new THREE.MeshStandardMaterial({ color: 0x5f9144, roughness: 0.88 }));
+    const petalMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 }));
+    const centreMat = track(new THREE.MeshStandardMaterial({ color: 0xe5b83e, roughness: 0.72 }));
+    const stems = track(new THREE.InstancedMesh(stemGeo, stemMat, flowerCount));
+    const leaves = track(new THREE.InstancedMesh(leafGeo, leafMat, flowerCount * 2));
+    const petals = track(new THREE.InstancedMesh(petalGeo, petalMat, flowerCount * 5));
+    const centres = track(new THREE.InstancedMesh(centreGeo, centreMat, flowerCount));
+    const transform = new THREE.Object3D();
+    const petalColors = [0xf0d9e8, 0xffe7a1, 0xe8edf4, 0xe9b7a5, 0xc9d9f1];
+    let leafIndex = 0;
+    let petalIndex = 0;
+    for (let i = 0; i < flowerCount; i++) {
+      const angle = i * 2.399963229728653;
+      const radius = meadowRadius * Math.sqrt((i + 0.5) / flowerCount) * (0.82 + 0.18 * Math.sin(i * 7.13));
+      const x = meadowX + Math.cos(angle) * radius;
+      const z = meadowZ + Math.sin(angle) * radius;
+      const y = world.terrainHeightAt(x, z);
+      const height = 0.34 + (i % 5) * 0.045;
+      transform.position.set(x, y + height * 0.5, z);
+      transform.rotation.set(0, angle * 0.23, 0);
+      transform.scale.set(1, height / 0.42, 1);
+      transform.updateMatrix();
+      stems.setMatrixAt(i, transform.matrix);
+
+      for (let side = 0; side < 2; side++) {
+        transform.position.set(x + (side === 0 ? -0.075 : 0.075), y + height * (side === 0 ? 0.38 : 0.58), z);
+        transform.rotation.set(0.18 * (side === 0 ? -1 : 1), angle + side * Math.PI, 0.72 * (side === 0 ? -1 : 1));
+        transform.scale.set(1.35, 0.42, 0.72);
+        transform.updateMatrix();
+        leaves.setMatrixAt(leafIndex++, transform.matrix);
+      }
+
+      const headY = y + height + 0.015;
+      const color = new THREE.Color(petalColors[i % petalColors.length]);
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2 + angle;
+        transform.position.set(x + Math.cos(a) * 0.105, headY, z + Math.sin(a) * 0.105);
+        transform.rotation.set(0, -a, 0.18);
+        transform.scale.set(1.0, 0.62, 1.65);
+        transform.updateMatrix();
+        petals.setMatrixAt(petalIndex, transform.matrix);
+        petals.setColorAt(petalIndex, color);
+        petalIndex++;
+      }
+      transform.position.set(x, headY + 0.018, z);
+      transform.rotation.set(0, 0, 0);
+      transform.scale.setScalar(1);
+      transform.updateMatrix();
+      centres.setMatrixAt(i, transform.matrix);
+    }
+    stems.instanceMatrix.needsUpdate = true;
+    leaves.instanceMatrix.needsUpdate = true;
+    petals.instanceMatrix.needsUpdate = true;
+    centres.instanceMatrix.needsUpdate = true;
+    if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
+    group.add(stems, leaves, petals, centres);
   }
 
   if (world.props.reeds.length > 0) {

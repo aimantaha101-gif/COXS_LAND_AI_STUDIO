@@ -32,8 +32,21 @@ import {
 export type WorldObstacle = { x: number; z: number; radius: number };
 
 export const SEA_LEVEL = 0;
-export const EXPANDED_ISLAND_RADIUS = 520;
-export const OCEAN_SWIM_BOUND = 900;
+/** Main island target: approximately 1,000m coast-to-coast (500m nominal radius). */
+export const MAIN_ISLAND_DIAMETER_METERS = 1000;
+export const EXPANDED_ISLAND_RADIUS = MAIN_ISLAND_DIAMETER_METERS * 0.5;
+/** Includes the Saint Martin island, its bridge approaches, and the playable surrounding sea. */
+export const OCEAN_SWIM_BOUND = 1500;
+
+/** Scenic road bridge from the main island's eastern coast to the Saint Martin island. */
+export const ISLAND_LINK_BRIDGE = {
+  startX: 435,
+  endX: 940,
+  centerZ: 0,
+  deckY: 6.5,
+  width: 12,
+  pierSpacing: 45,
+} as const;
 
 export const RIVER_LEVEL = 0.65;
 
@@ -46,9 +59,9 @@ export const BRIDGE_DEF = {
 } as const;
 
 export const OFFSHORE_ISLET = {
-  x: 620,
-  z: 330,
-  // Preserved offshore island; the dedicated bridge/island correction is scheduled for a later pass.
+  // Saint Martin-inspired second island: its west shore is ~500m beyond the main island's east coast.
+  x: 1030,
+  z: 0,
   radius: 90,
 } as const;
 
@@ -356,6 +369,28 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     );
   }
 
+  /** True on the long road bridge connecting the main island to Saint Martin. */
+  isOnIslandLinkBridge(x: number, z: number): boolean {
+    return x >= ISLAND_LINK_BRIDGE.startX && x <= ISLAND_LINK_BRIDGE.endX &&
+      Math.abs(z - ISLAND_LINK_BRIDGE.centerZ) <= ISLAND_LINK_BRIDGE.width * 0.5;
+  }
+
+  /** Smooth, walkable shore ramps at both ends of the Saint Martin bridge. */
+  private islandLinkApproachHeightAt(x: number, z: number): number | null {
+    if (Math.abs(z - ISLAND_LINK_BRIDGE.centerZ) > ISLAND_LINK_BRIDGE.width * 0.5 + 2.0) return null;
+    const rampLength = 38;
+    const terrainY = this.terrainHeightAt(x, z);
+    if (x >= ISLAND_LINK_BRIDGE.startX - rampLength && x < ISLAND_LINK_BRIDGE.startX) {
+      const t = smoothstep(ISLAND_LINK_BRIDGE.startX - rampLength, ISLAND_LINK_BRIDGE.startX, x);
+      return terrainY * (1 - t) + ISLAND_LINK_BRIDGE.deckY * t;
+    }
+    if (x > ISLAND_LINK_BRIDGE.endX && x <= ISLAND_LINK_BRIDGE.endX + rampLength) {
+      const t = 1 - smoothstep(ISLAND_LINK_BRIDGE.endX, ISLAND_LINK_BRIDGE.endX + rampLength, x);
+      return terrainY * (1 - t) + ISLAND_LINK_BRIDGE.deckY * t;
+    }
+    return null;
+  }
+
   /** True inside the carved central freshwater river channel & sea estuary (excluding bridge deck). */
   isRiverWater(x: number, z: number): boolean {
     if (this.isOnBridge(x, z)) return false;
@@ -416,8 +451,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   /** Raw terrain before the waterfall runout channel is carved. */
   private baseTerrainHeightAt(x: number, z: number): number {
     // Main island silhouette.
-    const wx = x * 0.92;
-    const wz = z * 0.86;
+    const wx = x;
+    const wz = z * 0.96;
     const baseDist = Math.hypot(wx, wz) / this.radius;
     const coastNoise = (fbm(x * 0.0045, z * 0.0045, this.seedNum + 17, 3) - 0.5) * 0.28;
     // Curved Cox's Bazar-inspired Bay of Bengal coastline (asymmetric natural bay, not a straight line).
@@ -556,12 +591,11 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     return h;
   }
 
-  /** Walkable height including bridge deck so PlayerSystem walks smoothly across the river. */
+  /** Walkable height includes both bridge decks and smooth approaches at their shore ends. */
   heightAt(x: number, z: number): number {
-    if (this.isOnBridge(x, z)) {
-      return Math.max(BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
-    }
-    return this.terrainHeightAt(x, z);
+    if (this.isOnBridge(x, z)) return Math.max(BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
+    if (this.isOnIslandLinkBridge(x, z)) return Math.max(ISLAND_LINK_BRIDGE.deckY, this.terrainHeightAt(x, z));
+    return this.islandLinkApproachHeightAt(x, z) ?? this.terrainHeightAt(x, z);
   }
 
   slopeAt(x: number, z: number): number {
@@ -590,7 +624,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   }
 
   isWater(x: number, z: number): boolean {
-    if (this.isOnBridge(x, z)) return false;
+    if (this.isOnBridge(x, z) || this.isOnIslandLinkBridge(x, z) || this.islandLinkApproachHeightAt(x, z) !== null) return false;
     if (this.isRiverWater(x, z)) return true;
     return this.terrainHeightAt(x, z) < SEA_LEVEL - 0.04;
   }
@@ -785,6 +819,26 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       broadleaf.push(prop);
       trees.push(prop);
       obstacles.push({ x, z, radius: 0.62 * prop.scale });
+    }
+
+    // 4b. Upper mountain canopy: the summit plateau is forested too, not left bare.
+    // Keep one deliberately open flower-meadow around the smaller temple summit at (-110, -200).
+    const flowerMeadowCenter = { x: -110, z: -200 };
+    const flowerMeadowRadius = 29;
+    for (let i = 0; i < 18000 && broadleaf.length < 1320; i++) {
+      const x = 108 + (rand() * 2 - 1) * 178;
+      const z = -205 + (rand() * 2 - 1) * 142;
+      if (!clearOfZones(x, z)) continue;
+      if (Math.hypot(x - flowerMeadowCenter.x, z - flowerMeadowCenter.z) < flowerMeadowRadius) continue;
+      const h = this.terrainHeightAt(x, z);
+      const slope = this.slopeAt(x, z);
+      const density = mountainForestDensityAt(x, z);
+      if (h < 18.0 || h > 59.0 || slope > 0.58 || density < 0.32) continue;
+      if (!hasSpacing(x, z, density > 0.72 ? 3.35 : 4.2)) continue;
+      const prop = makeProp(x, h - 0.24, z, rand, 1.05, 1.72, 0.075);
+      broadleaf.push(prop);
+      trees.push(prop);
+      obstacles.push({ x, z, radius: 0.68 * prop.scale });
     }
 
     // 5. Lush riverbank jungle grove lining BOTH sides of the central river (keeping bridge visible!).

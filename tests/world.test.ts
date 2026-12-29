@@ -4,7 +4,7 @@ import { Game } from '../src/core/game.ts';
 import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
-import { IslandWorld, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
+import { IslandWorld, EXPANDED_ISLAND_RADIUS, ISLAND_LINK_BRIDGE, MAIN_ISLAND_DIAMETER_METERS, OFFSHORE_ISLET, SMALL_OFFSHORE_ISLET, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
 import { buildDetailedFruitTreeGeometry, buildDetailedShrubGeometry, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
 import { createMountainLandmarks, getWaterfallCascadeProfile, MOUNTAIN_LANDMARK_LAYOUT } from '../src/engine/render/mountainLandmarks.ts';
@@ -24,9 +24,9 @@ test('island generation is deterministic for the same seed', () => {
 test('island has surrounding ocean, dry beach spawn, hills, and rocky high ground', () => {
   const world = new IslandWorld('coxs-land');
   // Outer ocean is submerged.
-  assert.equal(world.isWater(650, 0), true);
+  assert.equal(world.isWater(650, 100), true);
   assert.equal(world.isWater(0, -700), true);
-  assert.ok(world.heightAt(650, 0) < SEA_LEVEL);
+  assert.ok(world.heightAt(650, 100) < SEA_LEVEL);
 
   // Spawn is dry, on gentle terrain, and clear of obstacles.
   assert.equal(world.isWater(world.spawnPoint.x, world.spawnPoint.z), false);
@@ -53,7 +53,7 @@ test('island has surrounding ocean, dry beach spawn, hills, and rocky high groun
 
 test('expanded world has a high snowy mountain, lower green mountain, separating valley and two waterfall drops', () => {
   const world = new IslandWorld('coxs-land');
-  assert.equal(world.radius, 520, 'main island radius should be expanded from the previous 380m footprint');
+  assert.equal(world.radius, 500, 'main island should be approximately 1,000m coast-to-coast');
   const largePeak = world.terrainHeightAt(110, -205);
   const smallPeak = world.terrainHeightAt(-110, -200);
   const valley = world.terrainHeightAt(0, -205);
@@ -159,7 +159,7 @@ test('player spawns safely on island beach and floats at ocean surface when swim
 
   // Place player into deep ocean inside world bounds and confirm they float near sea level.
   player.position.x = 700;
-  player.position.z = 0;
+  player.position.z = 200;
   player.position.y = 0;
   for (let i = 0; i < 60; i++) game.tick(STEP);
   assert.equal(player.moveState, 'swim');
@@ -219,7 +219,7 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
 
   const game = new Game(new MemoryStore(), noopReport);
   const playerSystem = new PlayerSystem(game, world, [], {
-    position: { x: 540, y: 0, z: 340 },
+    position: { x: 900, y: 0, z: 60 },
     worldBound: world.oceanBound,
   });
   game.add(world);
@@ -246,6 +246,32 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
 });
 
 
+
+
+test('main island is approximately 1km wide and Saint Martin is separated by a 500m sea crossing', () => {
+  const world = new IslandWorld('coxs-land');
+  assert.equal(MAIN_ISLAND_DIAMETER_METERS, 1000);
+  assert.equal(EXPANDED_ISLAND_RADIUS, 500);
+  assert.equal(world.radius, 500);
+
+  const nominalSeaGap = OFFSHORE_ISLET.x - OFFSHORE_ISLET.radius - ISLAND_LINK_BRIDGE.startX;
+  assert.ok(nominalSeaGap >= 450 && nominalSeaGap <= 550,
+    `Saint Martin should sit about 500m beyond the main island coast, got ${nominalSeaGap}m`);
+
+  const bridgeLength = ISLAND_LINK_BRIDGE.endX - ISLAND_LINK_BRIDGE.startX;
+  assert.ok(bridgeLength >= 500 && bridgeLength <= 550,
+    `scenic bridge should span the offshore gap, got ${bridgeLength}m`);
+  assert.equal(ISLAND_LINK_BRIDGE.width, 12);
+  assert.ok(world.oceanBound > OFFSHORE_ISLET.x + OFFSHORE_ISLET.radius);
+  assert.equal(world.isWater(OFFSHORE_ISLET.x, OFFSHORE_ISLET.z), false);
+
+  const bridgeMidX = (ISLAND_LINK_BRIDGE.startX + ISLAND_LINK_BRIDGE.endX) * 0.5;
+  assert.equal(world.isOnIslandLinkBridge(bridgeMidX, ISLAND_LINK_BRIDGE.centerZ), true);
+  assert.equal(world.isWater(bridgeMidX, ISLAND_LINK_BRIDGE.centerZ), false);
+  assert.equal(world.heightAt(bridgeMidX, ISLAND_LINK_BRIDGE.centerZ), ISLAND_LINK_BRIDGE.deckY);
+  assert.ok(world.heightAt(ISLAND_LINK_BRIDGE.startX - 19, 0) > world.terrainHeightAt(ISLAND_LINK_BRIDGE.startX - 19, 0),
+    'main-island bridge approach should rise smoothly above the shore terrain');
+});
 
 test('two offshore islands are generated within the playable ocean boundary', () => {
   const world = new IslandWorld('coxs-land');
