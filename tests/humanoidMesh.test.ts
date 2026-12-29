@@ -49,3 +49,23 @@ test('local survivor uses a rounded anatomical torso and pelvis instead of a blo
   assert.ok(pelvis.geometry instanceof THREE.LatheGeometry);
   rig.dispose();
 });
+
+test('local survivor materials include subtle procedural skin and fabric micro-surface maps', () => {
+  const rig = createHumanoidRig({
+    suitHex: 0x2f6f4e,
+    vestHex: 0x3b4437,
+    skinHex: 0xb98263,
+    helmetHex: 0x343b32,
+    visorHex: 0x1e293b,
+    withRifle: true,
+    withBackpack: true,
+  });
+  const skinMesh = rig.headPivot.getObjectByName('faceBase') as THREE.Mesh;
+  assert.ok(skinMesh.material instanceof THREE.MeshStandardMaterial);
+  assert.ok(skinMesh.material.map instanceof THREE.DataTexture);
+  const torso = rig.group.getObjectByName('anatomicalTorso') as THREE.Mesh;
+  assert.ok(torso.material instanceof THREE.MeshStandardMaterial);
+  assert.ok(torso.material.map instanceof THREE.DataTexture);
+  assert.ok(torso.material.roughnessMap instanceof THREE.DataTexture);
+  rig.dispose();
+});
