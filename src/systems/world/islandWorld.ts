@@ -369,6 +369,28 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     );
   }
 
+  /** True on the long road bridge connecting the main island to Saint Martin. */
+  isOnIslandLinkBridge(x: number, z: number): boolean {
+    return x >= ISLAND_LINK_BRIDGE.startX && x <= ISLAND_LINK_BRIDGE.endX &&
+      Math.abs(z - ISLAND_LINK_BRIDGE.centerZ) <= ISLAND_LINK_BRIDGE.width * 0.5;
+  }
+
+  /** Smooth, walkable shore ramps at both ends of the Saint Martin bridge. */
+  private islandLinkApproachHeightAt(x: number, z: number): number | null {
+    if (Math.abs(z - ISLAND_LINK_BRIDGE.centerZ) > ISLAND_LINK_BRIDGE.width * 0.5 + 2.0) return null;
+    const rampLength = 38;
+    const terrainY = this.terrainHeightAt(x, z);
+    if (x >= ISLAND_LINK_BRIDGE.startX - rampLength && x < ISLAND_LINK_BRIDGE.startX) {
+      const t = smoothstep(ISLAND_LINK_BRIDGE.startX - rampLength, ISLAND_LINK_BRIDGE.startX, x);
+      return terrainY * (1 - t) + ISLAND_LINK_BRIDGE.deckY * t;
+    }
+    if (x > ISLAND_LINK_BRIDGE.endX && x <= ISLAND_LINK_BRIDGE.endX + rampLength) {
+      const t = 1 - smoothstep(ISLAND_LINK_BRIDGE.endX, ISLAND_LINK_BRIDGE.endX + rampLength, x);
+      return terrainY * (1 - t) + ISLAND_LINK_BRIDGE.deckY * t;
+    }
+    return null;
+  }
+
   /** True inside the carved central freshwater river channel & sea estuary (excluding bridge deck). */
   isRiverWater(x: number, z: number): boolean {
     if (this.isOnBridge(x, z)) return false;
@@ -569,12 +591,11 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     return h;
   }
 
-  /** Walkable height including bridge deck so PlayerSystem walks smoothly across the river. */
+  /** Walkable height includes both bridge decks and smooth approaches at their shore ends. */
   heightAt(x: number, z: number): number {
-    if (this.isOnBridge(x, z)) {
-      return Math.max(BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
-    }
-    return this.terrainHeightAt(x, z);
+    if (this.isOnBridge(x, z)) return Math.max(BRIDGE_DEF.deckY, this.terrainHeightAt(x, z));
+    if (this.isOnIslandLinkBridge(x, z)) return Math.max(ISLAND_LINK_BRIDGE.deckY, this.terrainHeightAt(x, z));
+    return this.islandLinkApproachHeightAt(x, z) ?? this.terrainHeightAt(x, z);
   }
 
   slopeAt(x: number, z: number): number {
@@ -603,7 +624,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   }
 
   isWater(x: number, z: number): boolean {
-    if (this.isOnBridge(x, z)) return false;
+    if (this.isOnBridge(x, z) || this.isOnIslandLinkBridge(x, z) || this.islandLinkApproachHeightAt(x, z) !== null) return false;
     if (this.isRiverWater(x, z)) return true;
     return this.terrainHeightAt(x, z) < SEA_LEVEL - 0.04;
   }
