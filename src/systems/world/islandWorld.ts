@@ -867,7 +867,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 8. Shrubs / bushes (dense natural jungle understory & riverbank edges).
-    for (let i = 0; i < 22000 && bushes.length < 1500; i++) {
+    for (let i = 0; i < 52000 && bushes.length < 3000; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -880,8 +880,8 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 9. Biome-accurate Bangladesh 54-species ground vegetation (denser grass blades, runners, sedges, ferns).
-    const targetVeg = 10800;
-    for (let i = 0; i < 72000 && vegetation.length < targetVeg; i++) {
+    const targetVeg = 21600;
+    for (let i = 0; i < 180000 && vegetation.length < targetVeg; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (this.isRoad(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) continue;
@@ -891,7 +891,12 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
 
       const surface = this.surfaceAt(x, z);
       const forestDensity = mountainForestDensityAt(x, z);
-      if (forestDensity < 0.18 && rand() > 0.12) continue;
+      // Bias the doubled population toward the two mountain faces and connecting valley.
+      // Open coastal/roadside areas still retain vegetation, but the northern jungle gets
+      // much denser layered ground cover and naturally irregular hunting/traversal gaps.
+      if (forestDensity < 0.18 && rand() > 0.08) continue;
+      const mountainCoverageChance = 0.28 + forestDensity * 0.72;
+      if (rand() > mountainCoverageChance) continue;
       const nearRiver = Math.abs(x - riverCenterX(z)) < 24 && z > -165 && z < 265;
       const biome: VegetationBiome =
         surface === 'beach' ? 'beach' : surface === 'forest' || nearRiver || forestDensity > 0.24 ? 'jungle' : 'roadside';
@@ -911,6 +916,12 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
         width,
         colorHex: entry.colorHex,
       });
+    }
+
+    // Waterfall spring mouth: a short rock-barrier collision line beneath the source lip.
+    // It blocks traversal through the narrow spring opening while leaving the downstream cascade clear.
+    for (const z of [-210.0, -207.5, -205.0, -202.5, -200.0]) {
+      obstacles.push({ x: 252.0, z, radius: 1.55 });
     }
 
     // 10. Riverbank reeds & submerged riverbed stones resting solidly on terrainHeightAt (all the way to estuary!).
