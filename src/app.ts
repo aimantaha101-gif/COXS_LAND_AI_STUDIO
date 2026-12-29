@@ -25,6 +25,7 @@ import { getWeaponAudioProfile, getWeaponReloadTimeline, NORMAL_MEDI_AUDIO, SUPE
 import { getEssentialAudioAssets, getPresentAudioUrl } from './data/audioAssetMap.ts';
 import { findWeapon } from './systems/gameplay/weaponCatalog.ts';
 import { getWeaponHandlingProfile } from './systems/gameplay/weaponHandlingProfiles.ts';
+import { calculateWeaponShotDirection } from './systems/gameplay/weaponBallistics.ts';
 import { createCombatHitEvent } from './systems/combat/combatEventFactory.ts';
 import { calculateCombatHitDamage, isHitscanObstructed, resolveHitscanOccluder, resolveHitscanTarget } from './systems/combat/combatResolver.ts';
 import { resolveHitReactionProfile } from './systems/combat/hitReactionProfiles.ts';
@@ -303,7 +304,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       return definition ? [{ itemId, name: definition.name, category: definition.category, quantity, weight: definition.weight, rarity: definition.rarity, equipped: equippedIds.has(itemId) }] : [];
     });
     const weaponLabel = activeWpn
-      ? `${activeWpn.name}${activeWpn.state.magazine > 0 || activeWpn.state.reserve > 0 ? ` ${activeWpn.state.magazine}/${activeWpn.state.reserve}` : ''}`
+      ? `${activeWpn.name}${activeWpn.state.magazine > 0 || activeWpn.reserve > 0 ? ` ${activeWpn.state.magazine}/${activeWpn.reserve}` : ''}`
       : '';
     hud.set({
       ...(includePerf ? { ...perf.read(), ...renderer.stats() } : {}),
@@ -717,11 +718,20 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
             z: localPlayerRef.position.z,
           };
           const cosPitch = Math.cos(cameraPitch);
-          const direction = {
+          const baseDirection = {
             x: -Math.sin(cameraYaw) * cosPitch,
             y: -Math.sin(cameraPitch),
             z: -Math.cos(cameraYaw) * cosPitch,
           };
+          const handling = getWeaponHandlingProfile(def.id);
+          const spreadMultiplier = aimActive
+            ? (handling?.adsSpreadMultiplier ?? 0.7)
+            : (handling?.hipSpreadMultiplier ?? 1.35);
+          const direction = calculateWeaponShotDirection(
+            baseDirection,
+            def.spreadRad * spreadMultiplier,
+            combatSequence + 1,
+          );
           const activeCollisionBoxes = world.getActiveCollisionBoxes();
           const obstruction = resolveHitscanOccluder(origin, direction, def.rangeMeters, activeCollisionBoxes);
           const hit = resolveHitscanTarget(

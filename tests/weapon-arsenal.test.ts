@@ -63,3 +63,22 @@ test('all 35 firearms have individual ADS, recoil, animation and audio event con
     assert.equal(profile.audioAssetStatus, 'event-id-defined-audio-file-pending');
   }
 });
+
+import { calculateWeaponShotDirection } from '../src/systems/gameplay/weaponBallistics.ts';
+
+test('weapon shot spread is deterministic, normalized and bounded', () => {
+  const forward = { x: 0, y: 0, z: -1 };
+  const first = calculateWeaponShotDirection(forward, 0.04, 12345);
+  const repeated = calculateWeaponShotDirection(forward, 0.04, 12345);
+  assert.deepEqual(first, repeated);
+  assert.ok(Math.abs(Math.hypot(first.x, first.y, first.z) - 1) < 1e-10);
+  assert.ok(Math.acos(Math.max(-1, Math.min(1, first.z * -1))) <= 0.040001);
+  assert.deepEqual(calculateWeaponShotDirection(forward, 0, 99), forward);
+});
+
+test('weapon shot spread handles vertical aim and invalid inputs safely', () => {
+  const vertical = calculateWeaponShotDirection({ x: 0, y: 1, z: 0 }, 0.08, 8);
+  assert.ok(Math.abs(Math.hypot(vertical.x, vertical.y, vertical.z) - 1) < 1e-10);
+  const invalid = calculateWeaponShotDirection({ x: 0, y: 0, z: 0 }, Number.NaN, 1);
+  assert.deepEqual(invalid, { x: 0, y: 0, z: -1 });
+});

@@ -114,6 +114,13 @@ export class GameplayManager implements GameSystem {
       const family = ammoFamilyForWeaponClass(starterRifle.weaponClass);
       if (family) addItem(this.inventory, ammoItemId(family), starterRifle.reserveStart);
     }
+    // Reserve ammunition lives only in inventory stacks. WeaponInstanceState.reserve
+    // remains a compatibility cache and is never used as the authoritative HUD value.
+    for (const weapon of this.loadout) {
+      const definition = findWeapon(weapon.defId);
+      const family = definition ? ammoFamilyForWeaponClass(definition.weaponClass) : null;
+      weapon.reserve = family ? getItemCount(this.inventory, ammoItemId(family)) : 0;
+    }
     this.tools.hyenas.push(
       { id: 'hyena-1', x: 60, z: -25, state: 'hidden', targetRemainsId: null },
       { id: 'hyena-2', x: -55, z: -40, state: 'hidden', targetRemainsId: null },
@@ -189,11 +196,16 @@ export class GameplayManager implements GameSystem {
     return this.matchWeaponPool.some((weapon) => weapon.id === defId);
   }
 
-  getActiveWeapon(): { state: WeaponInstanceState; name: string } | null {
+  getActiveWeapon(): { state: WeaponInstanceState; name: string; reserve: number } | null {
     const state = this.loadout[this.activeSlot];
     if (!state) return null;
     const def = findWeapon(state.defId);
-    return { state, name: def?.name ?? state.defId };
+    const family = def ? ammoFamilyForWeaponClass(def.weaponClass) : null;
+    const reserve = family ? getItemCount(this.inventory, ammoItemId(family)) : 0;
+    // Keep the legacy field synchronized for world-drop serialization, while reads
+    // always derive from the authoritative inventory stack.
+    state.reserve = reserve;
+    return { state, name: def?.name ?? state.defId, reserve };
   }
 
   cycleWeapon(): void {
