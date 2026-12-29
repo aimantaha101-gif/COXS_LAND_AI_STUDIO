@@ -24,6 +24,7 @@ import { findWeapon } from './systems/gameplay/weaponCatalog.ts';
 import { getWeaponHandlingProfile } from './systems/gameplay/weaponHandlingProfiles.ts';
 import { createCombatHitEvent } from './systems/combat/combatEventFactory.ts';
 import { calculateCombatHitDamage, isHitscanObstructed, resolveHitscanTarget } from './systems/combat/combatResolver.ts';
+import { resolveHitReactionProfile } from './systems/combat/hitReactionProfiles.ts';
 import { PlayerSystem } from './systems/player/playerSystem.ts';
 import { TeamSurvivalSystem } from './systems/teamwar/teamSurvivalSystem.ts';
 import { ARMY_CAMP_POI, IslandWorld, RIVER_LEVEL, SEA_LEVEL, riverCenterX } from './systems/world/islandWorld.ts';
@@ -196,6 +197,14 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
     firing: false,
     speedNorm: 0,
   }));
+  const offCombatHit = game.events.on('combat:hit-resolved', (hit) => {
+    const profile = resolveHitReactionProfile(hit);
+    if (!profile) return;
+    const visual = guardVisuals.find((entry) => entry.id === hit.targetId);
+    if (!visual) return;
+    visual.hitReaction = profile;
+    visual.hitReactionElapsedSeconds = 0;
+  });
 
   let cameraYaw = 0;
   let cameraPitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, initialSettings.camera.verticalAngle ?? DEFAULT_CAMERA_SETTINGS.verticalAngle));
@@ -323,6 +332,16 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
 
         // Update Army Camp armed guard patrol, detection & defensive fire.
         guardClock += elapsed;
+        for (const visual of guardVisuals) {
+          if (!visual.hitReaction) continue;
+          const nextElapsed = (visual.hitReactionElapsedSeconds ?? 0) + elapsed;
+          if (nextElapsed >= visual.hitReaction.durationSeconds) {
+            visual.hitReaction = null;
+            visual.hitReactionElapsedSeconds = 0;
+          } else {
+            visual.hitReactionElapsedSeconds = nextElapsed;
+          }
+        }
         if (playerFlashTimer > 0) playerFlashTimer = Math.max(0, playerFlashTimer - elapsed);
         for (let i = 0; i < guards.length; i++) {
           const g = guards[i];
@@ -330,6 +349,8 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
           if (!g.alive) {
             v.alive = false;
             v.firing = false;
+            v.hitReaction = null;
+            v.hitReactionElapsedSeconds = 0;
             continue;
           }
           const dx = player.position.x - g.x;
@@ -699,6 +720,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       stopped = true;
       cancelAnimationFrame(frame);
       offMoveState();
+      offCombatHit();
       window.removeEventListener('pointerdown', unlock);
       stopWatching();
       audio.dispose();
