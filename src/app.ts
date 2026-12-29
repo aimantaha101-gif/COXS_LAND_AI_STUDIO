@@ -66,6 +66,8 @@ export const hud = createStore({
   health: 100,
   ep: 0,
   epInjectionCount: 1,
+  syringeInjectionCount: 1,
+  antidoteBottleCount: 1,
   vehicleLootSummary: '',
   hunger: 100,
   thirst: 100,
@@ -287,6 +289,8 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       health: Math.round(gameplay.vitals.health),
       ep: Math.round(gameplay.vitals.ep),
       epInjectionCount: gameplay.epInjectionCount,
+      syringeInjectionCount: gameplay.syringeInjectionCount,
+      antidoteBottleCount: gameplay.antidoteBottleCount,
       vehicleLootSummary: gameplay.getVehicleLootSummary(),
       hunger: Math.round(gameplay.vitals.hunger),
       thirst: Math.round(gameplay.vitals.thirst),
@@ -796,7 +800,16 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       pushHud(false);
     },
     useEPInjection(): void {
-      if (gameplay.useEPInjection()) pushHud(false);
+      if (gameplay.useAntidoteBottle()) pushHud(false);
+    },
+    useSyringeInjection(): void {
+      if (gameplay.useSyringeInjection()) pushHud(false);
+    },
+    useAntidoteBottle(): void {
+      if (gameplay.useAntidoteBottle()) pushHud(false);
+    },
+    useSuperMedi(): void {
+      if (gameplay.useSuperMedi()) pushHud(false);
     },
     contextAction(): void {
       gameplay.performContextAction();
