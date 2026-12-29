@@ -62,7 +62,9 @@ function addTemple(
 
   // Broad stepped stone footing, with the floor slab as a clean, continuous datum.
   addBox(root, track, materials.stone, [width + 2.0 * s, 0.34 * s, depth + 2.0 * s], [0, 0.17 * s, 0]);
-  addBox(root, track, materials.trim, [width + 1.2 * s, 0.30 * s, depth + 1.2 * s], [0, 0.49 * s, 0]);
+  // The raised plinth fills the full interval between the footing top and the slab underside.
+  const plinthRise = floorY - 0.34 * s;
+  addBox(root, track, materials.trim, [width + 1.2 * s, plinthRise, depth + 1.2 * s], [0, 0.34 * s + plinthRise * 0.5, 0]);
   addBox(root, track, materials.stone, [width, slabT, depth], [0, floorY + slabT * 0.5, 0]);
 
   // Rear sanctum walls sit on the slab, leaving a readable open pillared veranda.
@@ -117,10 +119,10 @@ function addTemple(
 
   // Front approach steps; each tread overlaps the next by a small safe amount.
   const steps = 5;
+  const stepRise = floorY / steps;
   for (let i = 0; i < steps; i++) {
-    const rise = (i + 1) * (plinthH / steps);
-    const tread = new THREE.Mesh(track(new THREE.BoxGeometry(width * 0.34, rise / steps + 0.035 * s, 0.72 * s)), materials.stone);
-    tread.position.set(0, rise * 0.5, depth * 0.5 + (steps - i - 0.5) * 0.62 * s);
+    const tread = new THREE.Mesh(track(new THREE.BoxGeometry(width * 0.34, stepRise + 0.025 * s, 0.72 * s)), materials.stone);
+    tread.position.set(0, (i + 0.5) * stepRise, depth * 0.5 + (steps - i - 0.5) * 0.62 * s);
     tread.castShadow = true;
     tread.receiveShadow = true;
     root.add(tread);
