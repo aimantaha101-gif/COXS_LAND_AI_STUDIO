@@ -153,3 +153,20 @@ Latest known code commit: `4ec12e2c5e2314c67bddda3d54d091498cdc4c3e`.
 CI run `52401050953` for code commit `4ec12e2c5e2314c67bddda3d54d091498cdc4c3e` passed Type Check, Unit Tests and Production Build. Later documentation commits have separate Actions runs and must be checked independently.
 
 Next: complete Phase 4 runtime integration, then phases 5–10 in order. Only after Phase 10, implement the saved audio/menu/TESLA AIR BANGLADESH aircraft/rear-ramp/jump/altitude/manual Bangladesh-flag parachute/no-auto-deploy hard-landing specification in SESSION_HANDOFF.md.
+
+
+## Humanoid Character 3D Asset Pipeline — foundation (2026-12-29)
+
+Branch: feature/character-3d-asset-pipeline
+Base: feature/body-hit-reaction at 573ad3b54416d724ae261ca0a4fc861392620e9a
+
+Added:
+- src/engine/render/characterAssetRuntime.ts: GLTF humanoid cloning, semantic animation-clip resolution, humanoid bone inspection, AnimationMixer playback/fades, bounded delta updates, playback-rate control and safe runtime teardown.
+- tests/character-asset-runtime.test.ts: tests for animation name normalization/resolution, semantic bone inspection and runtime lifecycle.
+- docs/design/characters/CHARACTER_3D_MODEL_MASTER_SPEC.md: anatomy, skeleton, clip naming, PBR, mobile budgets, asset deliverables and integration/verification gates.
+
+Important boundary:
+- The existing live player still uses the procedural rig in src/engine/render/humanoidMesh.ts. The new GLB runtime helper is not yet connected to renderer.ts.
+- No final GLB mesh, PBR texture set, animation clips, Blender source or visual/device verification has been created.
+- Preserve procedural rig as fallback until a reviewed asset is loaded and verified.
+- Next: inspect CI for this branch, fix any issues, then prepare a consistent character reference sheet and generate/obtain the first licensed GLB asset. Integrate only after model/rig/animation validation.
