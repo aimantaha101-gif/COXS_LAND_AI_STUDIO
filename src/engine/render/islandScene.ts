@@ -1790,30 +1790,52 @@ export function createIslandScene(
   }
 
   if (world.props.broadleaf.length > 0) {
-    // Separate Mango and Jackfruit silhouettes instead of reusing one generic blob canopy.
-    const mangoTrees = world.props.broadleaf.filter((_, i) => i % 2 === 0);
-    const jackfruitTrees = world.props.broadleaf.filter((_, i) => i % 2 === 1);
-    const addFruitTree = (kind: 'mango' | 'jackfruit', placements: readonly PropPlacement[]) => {
-      if (placements.length === 0) return;
-      const geo = buildDetailedFruitTreeGeometry(kind);
-      const trunkMat = track(new THREE.MeshStandardMaterial({ color: kind === 'mango' ? 0x73563c : 0x684d36, roughness: 0.94 }));
-      const leafMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.86 }));
-      const fruitMat = track(new THREE.MeshStandardMaterial({
-        color: kind === 'mango' ? 0xc5a33c : 0x668d32,
-        roughness: 0.72,
+    // Five real Bangladesh tree archetypes share the population budget: mango, jackfruit,
+    // rain tree, koroi and arjun. They no longer all inherit a fruit-tree silhouette.
+    const species = [
+      { kind: 'mango' as const, list: world.props.broadleaf.filter((_, i) => i % 5 === 0) },
+      { kind: 'jackfruit' as const, list: world.props.broadleaf.filter((_, i) => i % 5 === 1) },
+      { kind: 'rainTree' as const, list: world.props.broadleaf.filter((_, i) => i % 5 === 2) },
+      { kind: 'koroi' as const, list: world.props.broadleaf.filter((_, i) => i % 5 === 3) },
+      { kind: 'arjun' as const, list: world.props.broadleaf.filter((_, i) => i % 5 === 4) },
+    ];
+    for (const entry of species) {
+      if (entry.list.length === 0) continue;
+      const trunkMat = track(new THREE.MeshStandardMaterial({
+        color: entry.kind === 'arjun' ? 0x827768 : entry.kind === 'rainTree' ? 0x594735 : 0x6a5038,
+        roughness: 0.95,
       }));
-      const trunks = track(new THREE.InstancedMesh(track(geo.trunkGeo), trunkMat, placements.length));
-      const leaves = track(new THREE.InstancedMesh(track(geo.leafGeo), leafMat, placements.length));
-      const fruits = track(new THREE.InstancedMesh(track(geo.fruitGeo), fruitMat, placements.length));
+      const leafMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.88 }));
+      let trunkGeo: THREE.BufferGeometry;
+      let leafGeo: THREE.BufferGeometry;
+      if (entry.kind === 'mango' || entry.kind === 'jackfruit') {
+        const fruitTree = buildDetailedFruitTreeGeometry(entry.kind);
+        trunkGeo = fruitTree.trunkGeo;
+        leafGeo = fruitTree.leafGeo;
+        const fruitMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }));
+        const fruits = track(new THREE.InstancedMesh(track(fruitTree.fruitGeo), fruitMat, entry.list.length));
+        applyInstances(fruits, entry.list, entry.kind === 'mango'
+          ? [0xffffff, 0xe9d28a, 0xd5e4a0]
+          : [0xffffff, 0xd6e7a0, 0xb9d17b]);
+        group.add(fruits);
+      } else {
+        const canopy = buildDetailedCanopyTreeGeometry(entry.kind);
+        trunkGeo = canopy.trunkGeo;
+        leafGeo = canopy.leafGeo;
+      }
+      const trunks = track(new THREE.InstancedMesh(track(trunkGeo), trunkMat, entry.list.length));
+      const leaves = track(new THREE.InstancedMesh(track(leafGeo), leafMat, entry.list.length));
       trunks.castShadow = true;
       leaves.castShadow = true;
-      applyInstances(trunks, placements, []);
-      applyInstances(leaves, placements, kind === 'mango' ? [0xffffff, 0xe3f0d4, 0xd4e8c6] : [0xffffff, 0xe5f0d7, 0xcfe4c2]);
-      applyInstances(fruits, placements, kind === 'mango' ? [0xffffff, 0xe9d28a, 0xd5e4a0] : [0xffffff, 0xd6e7a0, 0xb9d17b]);
-      group.add(trunks, leaves, fruits);
-    };
-    addFruitTree('mango', mangoTrees);
-    addFruitTree('jackfruit', jackfruitTrees);
+      applyInstances(trunks, entry.list, []);
+      const palette = entry.kind === 'mango' ? [0xffffff, 0xe3f0d4, 0xd4e8c6]
+        : entry.kind === 'jackfruit' ? [0xffffff, 0xe5f0d7, 0xcfe4c2]
+        : entry.kind === 'rainTree' ? [0xffffff, 0xc9e0bb, 0xb8d5a8]
+        : entry.kind === 'koroi' ? [0xffffff, 0xd7e9c7, 0xc6dfb7]
+        : [0xffffff, 0xd0e3c4, 0xbcd7b0];
+      applyInstances(leaves, entry.list, palette);
+      group.add(trunks, leaves);
+    }
   }
 
   // 4 Distinct weathered multi-octave eroded boulder geometries with normal/roughness PBR maps
