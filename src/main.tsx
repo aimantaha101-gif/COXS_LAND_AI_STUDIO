@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { reportError } from './app.ts';
-import { App } from './ui/App.tsx';
+import { GameShell } from './ui/GameShell.tsx';
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx';
 import './ui/styles.css';
 
@@ -9,6 +9,6 @@ window.addEventListener('unhandledrejection', (e) => reportError('promise', e.re
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
-    <App />
+    <GameShell />
   </ErrorBoundary>,
 );
