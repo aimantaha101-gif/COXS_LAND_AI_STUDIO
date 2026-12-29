@@ -163,14 +163,10 @@ export function buildDetailedBambooTree(): { culmGeo: THREE.BufferGeometry; leaf
     for (let node = 1; node <= 6; node++) {
       const t = node / 7;
       const p = curve.getPointAt(t);
-      const tangent = curve.getTangentAt(t);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.012, 4, 8), new THREE.MeshBasicMaterial());
-      ring.geometry.rotateX(Math.PI / 2);
-      ring.position.copy(p);
-      // Extract only the lightweight ring geometry; material is intentionally disposed immediately.
-      culms.push(ring.geometry.clone());
-      ring.geometry.dispose();
-      ring.material.dispose();
+      const ring = new THREE.TorusGeometry(0.078, 0.012, 4, 8);
+      ring.rotateX(Math.PI / 2);
+      ring.translate(p.x, p.y, p.z);
+      culms.push(ring);
 
       if (node >= 4) {
         for (let spray = 0; spray < 3; spray++) {
