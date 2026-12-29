@@ -70,7 +70,7 @@ Not yet verified:
 
 The complete roster, approximate populations, habitat placement, behavior requirements, signature hyena/corpse/burial mechanic, architecture/performance requirements, acceptance criteria and copy-ready Google AI Studio/Gemini master prompt are saved in `docs/WILDLIFE_ANIMAL_AI_MASTER_PLAN.md`.
 
-**No wildlife AI code has been implemented or tested yet.** This entry records the planned package only. Do not describe animals as already functional in-game.
+**Full mammal wildlife AI is not implemented.** The environment renderer now has a 55-bird visual/flight/perch population, but no complete mammal AI, horse system, or corpse-attraction-to-attack loop. Do not describe the full animal roster as functional in-game.
 
 Requested population: deer ~50; monkeys ~15; elephants 6 adult + 4 calves + 2–3 medium; foxes ~15; hyenas ~10; bears 4–5; tiger 1 and tigress 1; parrots 15; shalik/myna 15; crows 10; kites 10; “Elai moyna” 5. Bears and monkeys use the upper mountain woodland; localized snow/ice is required on the upper mountain; tiger/tigress inhabit dense jungle. Hyenas must detect and scavenge unburied enemy corpses and may attack the player; burying the corpse suppresses normal attraction. Implement via the real death/burial pipeline, not a fake demo.
 
@@ -275,3 +275,21 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 ## 2026-12-29 — World scale / bridge / rain update
 
 Source updates now target: 500 m main-island radius; 150 m large offshore island radius; approximately 90 m clear shoreline-to-shoreline sea gap; 25 m small islet radius; paved vehicle-capable offshore sea bridge; 1,000 rain streaks. Audio disposal now explicitly cleans procedural ambience nodes. This is not a visual QA sign-off: confirm the generated shoreline gap, bridge landings/collision/vehicle clearance, enlarged ocean/terrain coverage, rain appearance and mobile performance in a running preview. Audio WAV delivery and full positional/occlusion headphone QA remain pending.
+
+
+## 2026-12-29 — Vegetation and bird-life implementation pass
+
+Implemented on `feature/survival-item-systems-2026-12-29`:
+
+- Coconut: mature palm dead-frond geometry now varies from one to three attached drooping dry fronds by crown variant.
+- Fruit trees: mango and jackfruit retain alternate branch-attached leaf placement; fruit now has species-specific shape, fine surface variation, stems and vertex-colour skin variation.
+- Other native trees: added separate rain-tree, koroi and arjun branching/canopy silhouettes; broadleaf placement target remains 1,440 and is split across five species archetypes.
+- Bamboo: 120 clump placements targeted; each rendered clump contains 34 distinct culms, raised internode rings and narrow upper leaves.
+- Shrubs: target increased from 1,500 to 2,100, with additional woody stems and exposed low roots in the shared shrub geometry.
+- Ground cover: 21,600 vegetation placements; tall-grass seed heads; grounded leaf litter, twigs, moss, fine roots and embedded stones.
+- Small-temple meadow: three restrained native flower variants placed around the shrine access ring.
+- Birds: 55 authored birds in five categories (15 parrots, 15 shalik, 10 crows, 10 kites, 5 elai-moyna) with habitat-local flight and perch/landing cycles.
+
+Regression tests were added for five tree archetypes, forest-floor and flower layers, vegetation populations and the five-species bird roster. These are source-level implementations. Preview and Android visual/performance validation remain pending.
+
+**Not completed by this pass:** the separate mammal wildlife AI roster (deer, monkeys, elephants, foxes, hyenas, bears, tiger/tigress), 10–15 rideable/bondable horses, species-specific quadruped rigs/gaits, corpse-scent/hyena attack integration, and wildlife LOD/activation profiling. Keep these explicitly pending; the 55-bird renderer is not proof that the full wildlife master package is complete.
