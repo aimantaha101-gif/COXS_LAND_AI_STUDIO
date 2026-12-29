@@ -81,3 +81,15 @@ All entries below are references only; no new binaries were downloaded or integr
 **Social media rule:** YouTube, Facebook, Instagram, TikTok and other social posts are not licences. Never download/rip and reuse a creator's content in the shipped game unless the exact original asset page grants game/commercial rights or the creator gives written permission.
 
 See `docs/SOUND_VFX_ANIMATION_SOURCE_CATALOG.md` and `docs/RESOURCE_ACQUISITION_LEDGER.md` for full source notes and cumulative accounting.
+
+
+## Second audio/animation/VFX sweep — candidates not imported
+
+| Candidate | Source | Licence / restrictions | Status |
+| --- | --- | --- | --- |
+| Sound design packs | 99Sounds | Publisher states royalty-free commercial use; verify each pack/readme | Research only |
+| Game animation/mocap | KinemIQ | 35 clips CC0; larger library includes CC BY 4.0 and CC BY 3.0 clips | Research only |
+| Motion capture data | CMU Graphics Lab | Commercial products allowed under stated terms; no direct resale of data | Research only |
+| Particle/VFX textures | Brackeys VFX Bundle | Listing states CC0; check included original creator notices | Research only |
+| Three.js water rendering demo | ThreeJS Water | Licence not confirmed; do not copy or ship until verified | Reference only |
+
