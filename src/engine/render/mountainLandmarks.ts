@@ -307,6 +307,18 @@ function createPool(track: Track, x: number, y: number, z: number, rx: number, r
   return group;
 }
 
+export function getWaterfallCascadeProfile(world: IslandWorld): {
+  sourceY: number;
+  intermediateY: number;
+  lowerY: number;
+} {
+  const wf = MOUNTAIN_LANDMARK_LAYOUT.waterfall;
+  const sourceY = world.terrainHeightAt(wf.sourceX, wf.z) + 1.15;
+  const intermediateY = Math.max(world.terrainHeightAt(wf.midX, wf.z) + 0.55, sourceY - 11.5);
+  const lowerY = Math.max(world.terrainHeightAt(wf.lowerX, wf.z) + 0.48, intermediateY - 10.5);
+  return { sourceY, intermediateY, lowerY };
+}
+
 export type MountainLandmarksHandle = {
   group: THREE.Group;
   update: (timeSec: number) => void;
@@ -353,9 +365,10 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
 
   // Two separate falling sheets and two receiving pools. The water is anchored to sampled cliff heights.
   const wf = MOUNTAIN_LANDMARK_LAYOUT.waterfall;
-  const topY = world.terrainHeightAt(wf.sourceX, wf.z) + 1.15;
-  const midY = Math.max(world.terrainHeightAt(wf.midX, wf.z) + 0.55, topY - 11.5);
-  const lowY = Math.max(world.terrainHeightAt(wf.lowerX, wf.z) + 0.48, midY - 10.5);
+  const cascadeProfile = getWaterfallCascadeProfile(world);
+  const topY = cascadeProfile.sourceY;
+  const midY = cascadeProfile.intermediateY;
+  const lowY = cascadeProfile.lowerY;
   const source = new THREE.Vector3(wf.sourceX, topY, wf.z);
   const middle = new THREE.Vector3(wf.midX, midY, wf.z);
   const lower = new THREE.Vector3(wf.lowerX, lowY, wf.z);
