@@ -14,22 +14,24 @@ const createManager = () => new GameplayManager(env, 15, () => [], () => ({
   moveState: 'idle',
 }));
 
-test('EP starts empty with exactly one starter injection', () => {
+test('EP starts empty with one starter antidote bottle and one syringe', () => {
   const manager = createManager();
   assert.equal(manager.vitals.ep, 0);
   assert.equal(manager.epInjectionCount, 1);
+  assert.equal(manager.antidoteBottleCount, 1);
+  assert.equal(manager.syringeInjectionCount, 1);
 });
 
-test('EP injection restores 60 EP once and cannot be duplicated', () => {
+test('Antidote bottle restores 40 EP once and cannot be duplicated', () => {
   const manager = createManager();
   assert.equal(manager.useEPInjection(), true);
-  assert.equal(manager.vitals.ep, 60);
+  assert.equal(manager.vitals.ep, 40);
   assert.equal(manager.epInjectionCount, 0);
   assert.equal(manager.useEPInjection(), false);
-  assert.equal(manager.vitals.ep, 60);
+  assert.equal(manager.vitals.ep, 40);
 });
 
-test('EP injection clamps at 100 and cannot be used while full', () => {
+test('Antidote bottle clamps at 100 and cannot be used while full', () => {
   const manager = createManager();
   manager.addEP(70);
   assert.equal(manager.useEPInjection(), true);
@@ -75,4 +77,37 @@ test('EP and HP values remain clamped', () => {
   manager.update(20);
   assert.equal(manager.vitals.health, 100);
   assert.equal(manager.vitals.ep, 100);
+});
+
+test('syringe injection restores a small amount of HP and does not restore EP', () => {
+  const manager = createManager();
+  manager.vitals.health = 50;
+  assert.equal(manager.useSyringeInjection(), true);
+  assert.equal(manager.vitals.health, 70);
+  assert.equal(manager.vitals.ep, 0);
+  assert.equal(manager.syringeInjectionCount, 0);
+  assert.equal(manager.useSyringeInjection(), false);
+});
+
+test('Super Medi consumes one syringe and one antidote for combined recovery', () => {
+  const manager = createManager();
+  manager.vitals.health = 30;
+  manager.vitals.ep = 10;
+  assert.equal(manager.useSuperMedi(), true);
+  assert.equal(manager.vitals.health, 90);
+  assert.equal(manager.vitals.ep, 70);
+  assert.equal(manager.syringeInjectionCount, 0);
+  assert.equal(manager.antidoteBottleCount, 0);
+  assert.equal(manager.useSuperMedi(), false);
+});
+
+test('medical items are not consumed when their target vital is already full', () => {
+  const manager = createManager();
+  manager.vitals.health = 100;
+  manager.vitals.ep = 100;
+  assert.equal(manager.useSyringeInjection(), false);
+  assert.equal(manager.useAntidoteBottle(), false);
+  assert.equal(manager.useSuperMedi(), false);
+  assert.equal(manager.syringeInjectionCount, 1);
+  assert.equal(manager.antidoteBottleCount, 1);
 });
