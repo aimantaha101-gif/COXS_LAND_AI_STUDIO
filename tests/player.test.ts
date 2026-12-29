@@ -183,6 +183,7 @@ test('player save format stays compatible and rejects invalid data safely', asyn
   p.position.x = 7.5;
   p.position.z = -4.25;
   p.yaw = 1.2;
+  p.stance = 'crouch';
   await first.save();
 
   const second = new Game(store, noopReport);
@@ -193,6 +194,7 @@ test('player save format stays compatible and rejects invalid data safely', asyn
   assert.equal(loaded.position.x, 7.5);
   assert.equal(loaded.position.z, -4.25);
   assert.equal(loaded.yaw, 1.2);
+  assert.equal(loaded.stance, 'crouch');
 
   assert.throws(() => sys2.load('bad'));
   assert.equal(sys2.players[0].position.x, 7.5);
