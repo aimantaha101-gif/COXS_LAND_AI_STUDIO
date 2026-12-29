@@ -289,6 +289,19 @@ function nearestWaterfallStreamPoint(x: number, z: number): { distance: number; 
   return { distance: bestDistance, progress: bestProgress };
 }
 
+
+function pointSegmentDistanceSquared(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const lengthSq = dx * dx + dz * dz;
+  const t = lengthSq > 1e-8 ? clamp(((px - ax) * dx + (pz - az) * dz) / lengthSq, 0, 1) : 0;
+  const qx = ax + dx * t;
+  const qz = az + dz * t;
+  const ox = px - qx;
+  const oz = pz - qz;
+  return ox * ox + oz * oz;
+}
+
 export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   readonly id = 'world.island';
   readonly seed: string;
@@ -302,6 +315,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
   readonly props: IslandProps;
   readonly obstacles: WorldObstacle[];
   private readonly waterfallStreamStartY: number;
+  private readonly grassAccessPaths: Array<{ ax: number; az: number; bx: number; bz: number; halfWidth: number }> = [];
 
   private openGates = new Set<string>();
   private listeners = new Set<ChunkListener>();
@@ -334,6 +348,44 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
         deckY: BRIDGE_DEF.deckY,
       },
     );
+    // Precompute clear pedestrian access corridors from every enterable building door
+    // to its nearest paved-road segment. This keeps grass out of real access routes
+    // without repeatedly searching the road network for every grass placement candidate.
+    for (const building of this.structures.buildings) {
+      if (!building.enterable || building.doorSide === 'none') continue;
+      const halfW = building.width * 0.5;
+      const halfD = building.depth * 0.5;
+      const normal = building.doorSide === 'north' ? { x: 0, z: -1 }
+        : building.doorSide === 'south' ? { x: 0, z: 1 }
+        : building.doorSide === 'east' ? { x: 1, z: 0 }
+        : { x: -1, z: 0 };
+      const doorReach = building.doorSide === 'east' || building.doorSide === 'west' ? halfW : halfD;
+      const ax = building.cx + normal.x * (doorReach + 0.7);
+      const az = building.cz + normal.z * (doorReach + 0.7);
+      let bestDistanceSq = Infinity;
+      let bestPoint: { x: number; z: number } | null = null;
+      for (const road of this.structures.pavedRoads) {
+        for (let i = 0; i < road.points.length - 1; i++) {
+          const a = road.points[i];
+          const b = road.points[i + 1];
+          const d2 = pointSegmentDistanceSquared(ax, az, a.x, a.z, b.x, b.z);
+          if (d2 >= bestDistanceSq) continue;
+          const dx = b.x - a.x;
+          const dz = b.z - a.z;
+          const lenSq = dx * dx + dz * dz;
+          const t = lenSq > 1e-8 ? clamp(((ax - a.x) * dx + (az - a.z) * dz) / lenSq, 0, 1) : 0;
+          bestDistanceSq = d2;
+          bestPoint = { x: a.x + dx * t, z: a.z + dz * t };
+        }
+      }
+      // Do not invent long access paths for isolated offshore huts or remote structures.
+      if (!bestPoint || bestDistanceSq > 55 * 55) continue;
+      this.grassAccessPaths.push({
+        ax, az, bx: bestPoint.x, bz: bestPoint.z,
+        halfWidth: Math.max(1.45, (building.doorWidth ?? 2.4) * 0.62),
+      });
+    }
+
     // Solid AABB barrier matches the waterfall spring boulder lip and is exposed through
     // getActiveCollisionBoxes() for player/world obstruction and compatible enemy navigation.
     const springBarrierY = this.terrainHeightAt(252, -205);
@@ -411,6 +463,37 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     // Coastal loop band.
     const d = Math.hypot(x * 0.94, z * 0.88) / this.radius;
     return d >= 0.71 && d <= 0.745;
+  }
+
+  /**
+   * True when grass must be excluded from a road, bridge, building footprint,
+   * or a clear pedestrian corridor connecting an enterable door to the nearest road.
+   */
+  isGrassExcludedAt(x: number, z: number): boolean {
+    if (this.isRoad(x, z) || this.isOnBridge(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) return true;
+
+    // Follow the actual paved-road polylines and leave a small clean shoulder
+    // beyond the road edge so blades never visibly poke through asphalt/curbs.
+    for (const road of this.structures.pavedRoads) {
+      const halfClearWidth = road.width * 0.5 + (road.hasSidewalks ? 1.0 : 0.85);
+      const halfSq = halfClearWidth * halfClearWidth;
+      for (let i = 0; i < road.points.length - 1; i++) {
+        const a = road.points[i];
+        const b = road.points[i + 1];
+        if (pointSegmentDistanceSquared(x, z, a.x, a.z, b.x, b.z) <= halfSq) return true;
+      }
+    }
+
+    // Door-to-road paths remain free of grass after leaving the building's own footprint.
+    for (const path of this.grassAccessPaths) {
+      const minX = Math.min(path.ax, path.bx) - path.halfWidth;
+      const maxX = Math.max(path.ax, path.bx) + path.halfWidth;
+      const minZ = Math.min(path.az, path.bz) - path.halfWidth;
+      const maxZ = Math.max(path.az, path.bz) + path.halfWidth;
+      if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+      if (pointSegmentDistanceSquared(x, z, path.ax, path.az, path.bx, path.bz) <= path.halfWidth * path.halfWidth) return true;
+    }
+    return false;
   }
 
   /** True inside any building footprint or Army Camp compound exclusion zone. */
@@ -910,7 +993,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     for (let i = 0; i < 600000 && vegetation.length < targetVeg; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
-      if (this.isRoad(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) continue;
+      if (this.isGrassExcludedAt(x, z)) continue;
       if (Math.hypot(x - ARMY_CAMP_POI.x, z - ARMY_CAMP_POI.z) < ARMY_CAMP_POI.plateauRadius) continue;
       const h = this.terrainHeightAt(x, z);
       if (h < 0.85 || h > 29.0 || this.slopeAt(x, z) > 0.64) continue;
