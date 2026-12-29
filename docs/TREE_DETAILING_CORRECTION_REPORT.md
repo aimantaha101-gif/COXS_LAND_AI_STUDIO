@@ -13,11 +13,11 @@ Correct the newest tree models that appeared as smooth, rice-grain-like or blob-
 - Updated `AGENTS.md`, `docs/DEVELOPMENT_STATUS.md` and `docs/SESSION_HANDOFF.md` to preserve the GLOBAL ULTRA-DETAIL STANDARD and tree-specific quality requirements.
 
 ## Population accounting
-The test logs the actual deterministic population for seed `coxs-land` as `TREE_POPULATION_COUNTS`. Read the completed CI test log before publishing exact counts. The total is the sum of palms + casuarinas + broadleaf + banyans + bamboo + keya. The legacy `trees` array is excluded because it overlaps the named groups.
+For seed `coxs-land`, the deterministic population observed in CI is **1,063 tree placements/clumps**: 95 coconut palms, 87 Jhau/Casuarina, 733 broadleaf trees, 20 Banyan trees, 84 Bamboo clumps and 44 Keya/Pandanus. The broadleaf five-species cycle distributes them as 147 Mango, 147 Jackfruit, 147 Rain Tree, 146 Koroi and 146 Arjun. The 84 bamboo clumps contain 9 designed culms each (756 culms at full population). The total counts bamboo clumps as one tree-group placement each, not as 756 separate tree objects. The legacy `trees` array is excluded because it overlaps the named groups.
 
 ## Validation
 - Type-check passed on the first CI run before the mobile-density tuning commit.
-- Final CI run after all documentation and geometry changes: pending/in progress at report creation.
+- An earlier CI run passed type-check, unit tests and production build for the banyan/bamboo pass. The current final CI run for the five-species expansion and final docs is pending/in progress.
 - Preview close/medium/far visual inspection: not performed.
 - Android FPS/memory/thermal checks: not performed.
 - Therefore the source implementation is complete for this focused pass, but visual quality and device performance remain unverified.
