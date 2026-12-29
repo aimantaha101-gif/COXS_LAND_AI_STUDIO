@@ -2,43 +2,42 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AutoRunController } from '../src/ui/autoRunController.ts';
 
-test('auto-run starts forward and remains active when the joystick is untouched', () => {
+test('RUN toggles sprint mode but does not move without a joystick or keyboard direction', () => {
   const controller = new AutoRunController();
   controller.setActive(true);
   const result = controller.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
-  assert.equal(result.run, true);
-  assert.equal(result.z, -1);
+  assert.equal(result.run, false);
+  assert.equal(result.x, 0);
+  assert.equal(result.z, 0);
   assert.equal(result.autoRunActive, true);
 });
 
-test('any deliberate joystick movement cancels auto-run and switches to manual walking', () => {
+test('joystick direction remains fully manual while RUN is enabled', () => {
+  const controller = new AutoRunController();
+  controller.setActive(true);
   for (const stick of [{ x: 0.8, z: 0 }, { x: 0, z: -1 }, { x: -0.65, z: 0.2 }]) {
-    const controller = new AutoRunController();
-    controller.setActive(true);
     const result = controller.resolve(stick, { x: 0, z: 0 }, false);
-    assert.equal(result.run, false);
-    assert.equal(result.autoRunActive, false);
-    assert.equal(controller.isActive(), false);
+    assert.equal(result.run, true);
+    assert.equal(result.autoRunActive, true);
     assert.equal(result.x, stick.x);
     assert.equal(result.z, stick.z);
   }
 });
 
-test('releasing the joystick after manual takeover does not restart auto-run', () => {
+test('releasing joystick stops movement while sprint mode remains selected', () => {
   const controller = new AutoRunController();
   controller.setActive(true);
-  controller.resolve({ x: 0.6, z: 0 }, { x: 0, z: 0 }, false);
   const released = controller.resolve({ x: 0, z: 0 }, { x: 0, z: 0 }, false);
   assert.equal(released.run, false);
   assert.equal(released.x, 0);
   assert.equal(released.z, 0);
-  assert.equal(released.autoRunActive, false);
+  assert.equal(released.autoRunActive, true);
 });
 
-test('manual joystick movement takes precedence over keyboard run input', () => {
+test('keyboard movement and shift sprint remain supported', () => {
   const controller = new AutoRunController();
-  controller.setActive(true);
-  const result = controller.resolve({ x: 0.4, z: -0.3 }, { x: 0, z: -1 }, true);
-  assert.equal(result.run, false);
-  assert.equal(result.autoRunActive, false);
+  const result = controller.resolve({ x: 0, z: 0 }, { x: 0.4, z: -0.3 }, true);
+  assert.equal(result.run, true);
+  assert.equal(result.x, 0.4);
+  assert.equal(result.z, -0.3);
 });
