@@ -7,11 +7,11 @@ import { RIVER_LEVEL, riverCenterX, type IslandWorld } from '../../systems/world
  * Coordinates are shared with IslandWorld's terrain profile.
  */
 export const MOUNTAIN_LANDMARK_LAYOUT = {
-  largeMountain: { x: 110, z: -205, plateauY: 56, plateauRadiusX: 112, plateauRadiusZ: 84 },
+  largeMountain: { x: 110, z: -205, plateauY: 56, plateauRadiusX: 180, plateauRadiusZ: 145 },
   smallMountain: { x: -110, z: -200, plateauY: 32, plateauRadiusX: 52, plateauRadiusZ: 40 },
   largeTemple: { x: 148, z: -218, yaw: -0.42, scale: 1.35 },
   smallTemple: { x: -126, z: -204, yaw: 0.34, scale: 0.82 },
-  waterfall: { sourceX: 184, midX: 211, lowerX: 235, z: -205, width: 8.5 },
+  waterfall: { sourceX: 250, midX: 300, lowerX: 350, z: -205, width: 9.2 },
 } as const;
 
 type Track = <T extends { dispose: () => void }>(item: T) => T;
@@ -283,6 +283,37 @@ function createStreamRibbon(
   return mesh;
 }
 
+function createCliffBackdrop(
+  track: Track,
+  centerX: number,
+  centerZ: number,
+  topY: number,
+  bottomY: number,
+  width: number,
+): THREE.Mesh {
+  const height = Math.max(8, topY - bottomY + 3.5);
+  const geometry = track(new THREE.PlaneGeometry(width, height, 32, 12));
+  const position = geometry.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const strata = Math.sin(x * 0.16 + y * 0.09) * 0.52 + Math.sin(x * 0.37 - y * 0.21) * 0.18;
+    position.setXYZ(i, centerX + x, (topY + bottomY) * 0.5 + y, centerZ + strata);
+  }
+  geometry.computeVertexNormals();
+  const material = track(new THREE.MeshStandardMaterial({
+    color: 0x686a63,
+    roughness: 0.96,
+    metalness: 0.01,
+    side: THREE.DoubleSide,
+  }));
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'waterfall-weathered-cliff-face';
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
 function createPool(track: Track, x: number, y: number, z: number, rx: number, rz: number): THREE.Group {
   const group = new THREE.Group();
   const waterMat = track(new THREE.MeshPhysicalMaterial({
@@ -336,6 +367,7 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
     createSnowPatch(world, track, 110, -205, 78, 58, 1.2),
     createSnowPatch(world, track, 158, -224, 38, 27, 3.4),
     createSnowPatch(world, track, 185, -205, 24, 36, 5.1),
+    createSnowPatch(world, track, 238, -205, 23, 31, 6.2),
     createSnowPatch(world, track, 80, -252, 31, 23, 7.3),
   ];
   for (const patch of snow) group.add(patch);
@@ -370,6 +402,8 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
   const midY = cascadeProfile.intermediateY;
   const lowY = cascadeProfile.lowerY;
   const source = new THREE.Vector3(wf.sourceX, topY, wf.z);
+  const cliffFace = createCliffBackdrop(track, (wf.sourceX + wf.lowerX) * 0.5, wf.z - 1.15, topY + 1.8, lowY - 2.5, wf.lowerX - wf.sourceX + 16);
+  group.add(cliffFace);
   const middle = new THREE.Vector3(wf.midX, midY, wf.z);
   const lower = new THREE.Vector3(wf.lowerX, lowY, wf.z);
 
@@ -400,9 +434,9 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
   const riverJoinX = riverCenterX(-140);
   const runout = createStreamRibbon(world, track, [
     new THREE.Vector3(lower.x + 7, lowY + 0.12, lower.z + 1.2),
-    new THREE.Vector3(210, lowY - 3.8, -185),
-    new THREE.Vector3(150, lowY - 8.0, -166),
-    new THREE.Vector3(78, lowY - 12.2, -151),
+    new THREE.Vector3(300, lowY - 3.8, -185),
+    new THREE.Vector3(210, lowY - 8.0, -166),
+    new THREE.Vector3(110, lowY - 12.2, -151),
     new THREE.Vector3(18, RIVER_LEVEL + 0.22, -143),
     new THREE.Vector3(riverJoinX, RIVER_LEVEL + 0.16, -140),
   ], 3.6);
