@@ -141,3 +141,28 @@ export const SUPER_MEDI_AUDIO: MedicalAudioSequence = {
     { event: 'medical.superMediUse', atSec: 2.82 },
   ],
 };
+
+/** Spreads reload Foley cues across the weapon's authored reload duration. */
+export function getWeaponReloadTimeline(weapon: WeaponDef): MedicalAudioSequence {
+  const profile = getWeaponAudioProfile(weapon);
+  const events = profile.reloadEvents;
+  const durationSec = profile.reloadDurationSec;
+  if (events.length === 0 || durationSec <= 0) return { durationSec: 2, events: [] };
+  const fractionsByStyle: Record<WeaponReloadStyle, readonly number[]> = {
+    magazine: [0.14, 0.62, 0.9],
+    boltAction: [0.34, 0.86],
+    shellByShell: [0.18, 0.42, 0.66, 0.92],
+    breakAction: [0.12, 0.42, 0.62, 0.9],
+    boxBelt: [0.16, 0.66, 0.91],
+    crossbow: [0.55],
+    none: [],
+  };
+  const fractions = fractionsByStyle[profile.reloadStyle];
+  return {
+    durationSec: durationSec as 2 | 3,
+    events: events.map((event, index) => ({
+      event,
+      atSec: Math.min(durationSec, durationSec * (fractions[index] ?? (index + 1) / (events.length + 1))),
+    })),
+  };
+}
