@@ -31,7 +31,7 @@ const VALID_FOLDERS = new Set<AudioFolder>([
 ]);
 
 test('AUDIO_REGISTRY defines 51 unique events with valid metadata and honest missing status', () => {
-  assert.equal(AUDIO_REGISTRY.length, 83);
+  assert.equal(AUDIO_REGISTRY.length, 86);
   const seen = new Set<string>();
   for (const entry of AUDIO_REGISTRY) {
     assert.ok(!seen.has(entry.key), `duplicate key: ${entry.key}`);
