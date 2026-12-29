@@ -288,10 +288,23 @@ export function App() {
         <div className="survival-mini">FOOD {state.hunger}% <span>·</span> WATER {state.thirst}% <span>·</span> STAMINA {state.stamina}%</div>
       </div>
 
-      <div className="weapon-info">
+      <div className="weapon-info medical-items">
         <strong>{state.weaponLabel || 'UNARMED'}</strong>
-        <button type="button" disabled={state.epInjectionCount <= 0 || state.ep >= 100}
-          onClick={() => app.current?.useEPInjection()}>EP + ×{state.epInjectionCount}</button>
+        <button type="button"
+          disabled={state.syringeInjectionCount <= 0 || state.health >= 100}
+          onClick={() => app.current?.useSyringeInjection()}>
+          SYRINGE +HP ×{state.syringeInjectionCount}
+        </button>
+        <button type="button"
+          disabled={state.antidoteBottleCount <= 0 || state.ep >= 100}
+          onClick={() => app.current?.useAntidoteBottle()}>
+          ANTIDOTE +EP ×{state.antidoteBottleCount}
+        </button>
+        <button type="button"
+          disabled={state.syringeInjectionCount <= 0 || state.antidoteBottleCount <= 0 || (state.health >= 100 && state.ep >= 100)}
+          onClick={() => app.current?.useSuperMedi()}>
+          SUPER MEDI
+        </button>
       </div>
 
       {state.feedback && <div className="feedback-toast">{state.feedback}</div>}
