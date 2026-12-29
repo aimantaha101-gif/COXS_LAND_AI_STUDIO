@@ -158,6 +158,54 @@ export function createGroundCoverDetails(world: IslandWorld, track: Track): THRE
   moss.instanceMatrix.needsUpdate = true;
   group.add(moss);
 
+  // Exposed fine roots follow the surface in short branching arcs at mature forest edges.
+  const rootCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.9, 0.02, 0),
+    new THREE.Vector3(-0.35, 0.055, 0.05),
+    new THREE.Vector3(0.2, 0.025, -0.04),
+    new THREE.Vector3(0.85, 0.01, 0.12),
+  ]);
+  const rootGeo = track(new THREE.TubeGeometry(rootCurve, 9, 0.025, 5, false));
+  const rootMat = track(new THREE.MeshStandardMaterial({ color: 0x5b4932, roughness: 0.98 }));
+  const roots = track(new THREE.InstancedMesh(rootGeo, rootMat, 120));
+  roots.name = 'forest-floor-exposed-fine-roots';
+  let rootIndex = 0;
+  for (let i = 0; i < 120 * 5 && rootIndex < 120; i++) {
+    const x = (rand() * 2 - 1) * world.radius * 0.86;
+    const z = (rand() * 2 - 1) * world.radius * 0.86;
+    const h = world.terrainHeightAt(x, z);
+    if (h < 2 || h > 30 || world.slopeAt(x, z) > 0.45 || world.isRoad(x, z) || world.isRiverWater(x, z) || world.isInsideStructureFootprint(x, z)) continue;
+    dummy.position.set(x, h + 0.025, z);
+    dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+    dummy.scale.set(0.55 + rand() * 0.9, 0.7 + rand() * 0.7, 0.6 + rand() * 0.8);
+    dummy.updateMatrix();
+    roots.setMatrixAt(rootIndex++, dummy.matrix);
+  }
+  roots.count = rootIndex;
+  roots.instanceMatrix.needsUpdate = true;
+  group.add(roots);
+
+  // Small, partly embedded stones break up the leaf litter and moss patches.
+  const stoneGeo = track(new THREE.IcosahedronGeometry(0.28, 1));
+  const stoneMat = track(new THREE.MeshStandardMaterial({ color: 0x77776d, roughness: 0.96 }));
+  const stones = track(new THREE.InstancedMesh(stoneGeo, stoneMat, 160));
+  stones.name = 'forest-floor-small-embedded-stones';
+  let stoneIndex = 0;
+  for (let i = 0; i < 160 * 5 && stoneIndex < 160; i++) {
+    const x = (rand() * 2 - 1) * world.radius * 0.86;
+    const z = (rand() * 2 - 1) * world.radius * 0.86;
+    const h = world.terrainHeightAt(x, z);
+    if (h < 1.8 || h > 30 || world.slopeAt(x, z) > 0.56 || world.isRoad(x, z) || world.isRiverWater(x, z) || world.isInsideStructureFootprint(x, z)) continue;
+    dummy.position.set(x, h - 0.025, z);
+    dummy.rotation.set(rand() * 0.4, rand() * Math.PI * 2, rand() * 0.4);
+    dummy.scale.set(0.45 + rand() * 1.0, 0.22 + rand() * 0.25, 0.55 + rand() * 0.9);
+    dummy.updateMatrix();
+    stones.setMatrixAt(stoneIndex++, dummy.matrix);
+  }
+  stones.count = stoneIndex;
+  stones.instanceMatrix.needsUpdate = true;
+  group.add(stones);
+
   // Flower meadow on the green small-temple side; preserve a clear access ring and paths.
   const meadowCenter = { x: -110, z: -200 };
   const flowerSpecs = [
