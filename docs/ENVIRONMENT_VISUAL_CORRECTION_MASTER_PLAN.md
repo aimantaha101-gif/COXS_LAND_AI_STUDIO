@@ -6,8 +6,8 @@
 ## 0. Audit findings from current source
 
 The source audit found:
-- `src/systems/world/islandWorld.ts` currently uses a 380 m main-island radius, an offshore island radius of 90 m (about 5.6% of the main-island footprint), and a separate tiny islet. The large offshore landform is already defined, but its visual prominence/bridge access must be checked; the existing island structures include a wooden jetty, which is not the requested proper bridge.
-- Current broadleaf placement is capped at 720; shrubs at 1,500; ground vegetation at 10,800. The existing counts and deterministic density field do not guarantee readable, convincing foliage.
+- `src/systems/world/islandWorld.ts` now uses the owner-approved 500 m main-island radius, 150 m large offshore island radius, and 25 m small offshore islet. The large offshore landform is already defined, but its visual prominence/bridge access must be checked; the existing wooden jetty is retained as a separate prop; a new paved offshore sea bridge is now implemented in source with collision rails.
+- Current broadleaf placement is capped at 720; shrubs at 1,500; ground vegetation at 10,800. These population targets remain separate from the new island-scale update. The existing counts and deterministic density field do not guarantee readable, convincing foliage.
 - `src/engine/render/realisticVegetation.ts` has procedural palm, fruit-tree, grass and shrub builders. The current mango/jackfruit leaf builder distributes a limited set of curved blades around a radial crown; this can read as flower-like or tiny dotted foliage. The fruit trees are not yet visually convincing enough.
 - `src/engine/render/islandScene.ts` instantiates the vegetation and the ocean, but the audited scene code did not reveal a complete, clearly anchored two-stage mountain waterfall system with source spring, intermediate pool, plunge pool and continuous connection into the river.
 - `src/engine/render/waterSurface.ts` is the Bay of Bengal ocean shader; it is not by itself a mountain waterfall/river cascade solution.
@@ -175,3 +175,16 @@ This is a critical visual and physical correction.
 ## Mandatory persistent project instruction
 
 Preserve and save the project's GLOBAL ULTRA-DETAIL STANDARD in its persistent project instructions/memory (such as `AGENTS.md`), so future coding sessions retain it. This standard applies to the entire game, not only terrain, and requires extremely detailed, realistic, functional quality with mobile performance optimization.
+
+
+## Owner-approved island and rain dimensions — latest update (2026-12-29)
+
+- Main island nominal radius: **500 m**.
+- Large offshore island nominal radius: **150 m**.
+- Target clear-water separation from the mainland shoreline to the large island shoreline: **about 90 m**.
+- Small offshore islet nominal radius: **25 m**.
+- Connect mainland to the large island with a **paved road bridge above the sea**, sized for vehicles, with visible concrete/metal edge protection, lane markings, deep-water supports, walkable deck height and collision.
+- Rain system target: **1,000 streaks**; the current implementation uses 1,000 streaks and 1,000 point droplets.
+- Keep the old central river bridge as a separate structure. Do not confuse it with the new offshore road bridge.
+- Recalculate and test actual shoreline-to-shoreline clearance from generated terrain samples; do not treat nominal radius arithmetic as proof of the visible sea gap.
+- Recheck map bounds, ocean coverage, terrain coverage, spawn/navigation, vehicle pathing, streaming and mobile performance after the scale change.
