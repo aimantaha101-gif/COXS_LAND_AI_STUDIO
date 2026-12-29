@@ -4,7 +4,7 @@ Research snapshot: 2026-12-29. Target engine: Godot 4 / GLB first. Target device
 
 ## Purpose and rules
 
-This is a curated shortlist, not a claim that assets are already downloaded, imported, rigged, or playable. The matching TypeScript registry is `src/systems/gameplay/wildlifeAssetCatalog.ts`.
+This is a curated shortlist, not a claim that assets are already downloaded, imported, rigged, or playable. The exact Mint Red Crab and Spotted Hyena pages were inspected in this research pass; Mint advertises a separate free animated hyena GLB with 11 motion clips. The matching TypeScript registry is `src/systems/gameplay/wildlifeAssetCatalog.ts`.
 
 Before shipping any asset:
 1. Open the exact individual model/download page and verify the license applies to that exact file.
@@ -24,7 +24,7 @@ Priority is CC0, then permissive commercial-use licenses, then CC BY with attrib
 | Deer | [Vinish.Dev Animals](https://vinish.dev/free-3d-models/animals) | Stag, Idle/Walk/Run, about 6.9k triangles | CC BY 4.0; attribution required |
 | Asian elephant | [Mint Jungle/Rainforest](https://mint.gg/free-3d-models/collection/jungle-and-rainforest-animals) | Asian Elephant listed; GLB | CC0 collection claim; verify exact model page |
 | Monkey | [Mint Jungle/Rainforest](https://mint.gg/free-3d-models/collection/jungle-and-rainforest-animals) | Monkey and Capuchin listed; GLB | CC0 collection claim; climbing/branch IK likely custom |
-| Spotted/striped hyena | [Mint Predators](https://mint.gg/free-3d-models/collection/bears-wolves-foxes) | Both Spotted Hyena and Striped Hyena listed | CC0 collection claim; inspect rig and exact model |
+| Spotted hyena | [Exact Mint Hyena model](https://mint.gg/free-3d-models/spotted-hyena) | Static GLB: 19,198 triangles / 2.4 MB; separate free animated GLB advertised with 24-bone rig and 11 clips: Idle, LookAround, Walk, Trot, Run, Eat, Attack, Hit, Call, Jump, Die | CC0 1.0; use the animated file candidate, inspect actual downloaded clips; no claim it is imported yet |\n| Striped hyena | [Mint Predators](https://mint.gg/free-3d-models/collection/bears-wolves-foxes) | Striped Hyena listed as alternate model | CC0 collection claim; exact individual page still to inspect |
 | Fox / bear | [Mint Predators](https://mint.gg/free-3d-models/collection/bears-wolves-foxes) | Red Fox and several bear types listed | CC0 collection claim; choose island-appropriate species |
 | Bengal tiger | [Mint Jungle/Rainforest](https://mint.gg/free-3d-models/collection/jungle-and-rainforest-animals) | Bengal Tiger listed | CC0 collection claim; tigress may be a material/mesh variant |
 | Crow / raven | [Mint Garden Birds](https://mint.gg/free-3d-models/collection/garden-birds) | Crow and Raven listed | CC0 collection claim; verify flying rig/clips |
@@ -32,7 +32,7 @@ Priority is CC0, then permissive commercial-use licenses, then CC BY with attrib
 | Kite / raptor | [Mint Birds & Raptors](https://mint.gg/free-3d-models/collection/birds-eagles-and-owls) | Raptor/eagle/falcon models listed | Exact local kite species not yet verified |
 | Fish, coral, crab, turtle, shells | [Low Poly Underwater Pack](https://reodesuxz.itch.io/low-poly-underwater-pack) | 30 assets; GLB/FBX/OBJ/Blend; clownfish, pufferfish, jellyfish, crab, turtle, shark, shells, coral | Page says free commercial use/no attribution; no resale or redistribution |
 | Animated fish / sea turtle / crab | [Vuena Ocean Sea Life Free Sample](https://vuena.itch.io/ocean-sea-life-free-sample) | GLB/FBX; fish and turtle 13 clips each; crab 12 clips; Godot demo is mentioned for the separate full add-on | Sample files CC0; sample license only covers those 3 animals |
-| Bright red shore crab | [Mint Crab Models](https://mint.gg/free-3d-crab-models) | A model explicitly named Red Crab is listed; Coconut Crab also listed | CC0 collection claim; inspect color and movement; recolor only if license permits |
+| Bright red shore crab | [Exact Mint Red Crab model](https://mint.gg/free-3d-models/red-crab) | Realistic static GLB: 18,912 triangles, 1.7 MB, 3 embedded textures; optional low-poly versions at 800 or 1,998 triangles | CC0 1.0; no rig or animation, so add limb rig/walk cycle; scale down from delivered dimensions before beach placement |
 | Snail | [Grab3D Cute Snail](https://grab3d.com/models/animals/cute-snail/) | GLB/FBX/Blend; approx 11.4k triangles; static pose | CC0 claim; needs crawl/feelers animation and realism pass |
 | Marine species expansion | [Mint Marine Animals](https://mint.gg/free-3d-models/collection/marine-and-aquatic-animals) | Large GLB collection; sea turtles, crabs, fish, octopus, seagulls and more | CC0 collection claim; check each model individually |
 
