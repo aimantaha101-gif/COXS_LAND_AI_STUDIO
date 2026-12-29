@@ -32,6 +32,7 @@ import type {
 } from '../../systems/world/worldStructures.ts';
 import { createHumanoidRig, type HumanoidRig } from './humanoidMesh.ts';
 import type { HitReactionProfile } from '../../systems/combat/hitReactionProfiles.ts';
+import type { CombatDeathStyle, CombatVector3 } from '../../core/combatContracts.ts';
 import { createCommercialAircraft } from './aircraftModels.ts';
 import { createRealisticRoadMaterial } from './realisticRoadSystem.ts';
 import { createWeatherSurfaceSystem } from './weatherSurface.ts';
@@ -80,6 +81,11 @@ export type GuardVisualState = {
   speedNorm: number;
   hitReaction?: HitReactionProfile | null;
   hitReactionElapsedSeconds?: number;
+  dying?: boolean;
+  deathDirection?: CombatVector3;
+  deathElapsedSeconds?: number;
+  deathDurationSeconds?: number;
+  deathStyle?: CombatDeathStyle;
 };
 
 function mergeGeometriesSimple(geos: THREE.BufferGeometry[], includeUv = false, includeColor = false): THREE.BufferGeometry {
@@ -1920,8 +1926,18 @@ export function createIslandScene(
           if (!gs.alive) continue;
           entry.rig.group.position.set(gs.x, gs.y, gs.z);
           entry.rig.group.rotation.y = gs.yaw;
-          entry.rig.setStride(timeSec, gs.speedNorm, gs.alerted);
-          entry.rig.setHitReaction(gs.hitReaction ?? null, gs.hitReactionElapsedSeconds ?? 0);
+          if (gs.dying && gs.deathDirection) {
+            entry.rig.setDeathPose(
+              gs.deathDirection,
+              gs.yaw,
+              gs.deathElapsedSeconds ?? 0,
+              gs.deathDurationSeconds ?? 0.9,
+              gs.deathStyle ?? 'genericFall',
+            );
+          } else {
+            entry.rig.setStride(timeSec, gs.speedNorm, gs.alerted);
+            entry.rig.setHitReaction(gs.hitReaction ?? null, gs.hitReactionElapsedSeconds ?? 0);
+          }
           entry.rig.setMuzzleFlash(gs.firing);
         }
       }
