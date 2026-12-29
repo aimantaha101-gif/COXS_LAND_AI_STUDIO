@@ -274,3 +274,15 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Fire/reload/casing/hit-material audio should be routed from authoritative accepted gameplay events through `getWeaponAudioProfile`, `getWeaponReloadTimeline` and `AudioManager.playEventSequence`; do not play sounds for rejected shots or failed reloads.
 - Do not mark any audio asset present until the real WAV bytes are in the exact public folder, format/duration/peak are verified and playback is auditioned. Event registry or generated prompt alone is not a delivered asset.
 - Keep audio event routing synchronized with authoritative gameplay, positional mix, animation cancellation, mobile voice limits and audio settings.
+
+
+## COX'S LAND licensed audio customization pipeline
+- Use `docs/AUDIO_LIBRARY_ACQUISITION_AND_INTEGRATION_PLAN.md` and `docs/AUDIO_CUSTOMIZATION_WORKFLOW.md` for all external audio sourcing, licensing, processing and integration.
+- Preserve untouched source masters outside the repository. Never download whole sound libraries into `public/audio/`.
+- Use `scripts/master-audio-assets.mjs` only on individually selected, license-verified candidate recordings. Run a dry-run first; never use placeholder provenance as real source data.
+- The mastering presets are conservative starting points, not automatic quality guarantees. Audition every processed clip against its source on headphones and phone speakers; reject processing that damages transients, dynamics, timbre or action identity.
+- Master game-ready clips to 48 kHz / 24-bit PCM WAV where supported; use mono for positional one-shots and stereo only when appropriate for non-positional Foley/ambience.
+- Keep dry weapon reports separate from world reverb/tails; do not use pitch-shifting alone to pretend one weapon is another. Preserve weapon-class identity and multiple authentic variations.
+- Record source URL, exact license, creator, download date, attribution requirements, processing preset and final target path. Reject non-commercial, unclear or incompatible licenses.
+- Never mark an audio event loaded/present until the file exists, metadata is validated, it has been auditioned, and the actual gameplay event is tested.
+- Preserve the GLOBAL ULTRA-DETAIL STANDARD in this file; audio production must remain detailed and realistic while meeting mobile memory/CPU budgets.
