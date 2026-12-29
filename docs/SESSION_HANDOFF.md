@@ -428,3 +428,12 @@ Important verification boundary:
 - Full requirements and the Gemini follow-up instruction are in `docs/SHRUB_REALISM_MASTER_SPEC.md`.
 - Existing biome placement filters, 3,000-instance ceiling and per-instance scale variation are preserved.
 - **Verification boundary:** code and regression tests have been committed; do not call visual realism verified until Preview close/medium/gameplay-distance inspection is completed. Check CI on the latest commit.
+
+## 2026-12-29 — Road-aware micro grass implementation
+- Added `IslandWorld.isGrassExcludedAt(x, z)` and routed grass placement through it.
+- Grass exclusion now covers existing road/bridge/water/building masks, paved-road polyline widths plus a clean shoulder margin, and precomputed corridors from enterable building doors to the nearest paved road (when within 55m).
+- Improved individual grass blade geometry with a more segmented curved profile and edge curl. Roadside tuft geometry now has 18 irregularly spaced blades; jungle clump geometry has 16 staggered blades.
+- Added regression tests for main road, bridge, a building door-to-road corridor, nearby eligible ground, and micro-tuft geometry detail.
+- Permanent specification: `docs/REALISTIC_GRASS_AND_ROAD_INTEGRATION_MASTER.md`.
+- Pending verification: run typecheck/tests/build/manifest verification; inspect actual road edges, building paths, close/prone camera grass and wind in Preview; profile 3–5 GB Android devices. Macro mask ratio is not a measurement of visible rendered blade coverage.
+- Continue from the latest branch HEAD; do not reset or overwrite newer commits. Save, commit and push all follow-up changes to the approved feature branch; never push to main without permission.
