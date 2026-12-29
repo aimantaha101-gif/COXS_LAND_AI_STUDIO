@@ -77,12 +77,12 @@ export function createHumanoidRig(opts: {
   const box = (p: THREE.Object3D, size: [number, number, number], mat: THREE.Material, at: [number, number, number], rotation?: [number, number, number]) =>
     mesh(p, new THREE.BoxGeometry(...size), mat, at, rotation);
   const sphere = (p: THREE.Object3D, radius: number, mat: THREE.Material, at: [number, number, number], sx = 1, sy = 1, sz = 1) => {
-    const m = mesh(p, new THREE.SphereGeometry(radius, 12, 9), mat, at);
+    const m = mesh(p, new THREE.SphereGeometry(radius, 28, 20), mat, at);
     m.scale.set(sx, sy, sz);
     return m;
   };
   const capsule = (p: THREE.Object3D, radius: number, length: number, mat: THREE.Material, at: [number, number, number]) =>
-    mesh(p, new THREE.CapsuleGeometry(radius, length, 4, 8), mat, at);
+    mesh(p, new THREE.CapsuleGeometry(radius, length, 8, 16), mat, at);
 
   const tube = (p: THREE.Object3D, points: THREE.Vector3[], radius: number, mat: THREE.Material, segments = 8) => {
     const curve = new THREE.CatmullRomCurve3(points);
@@ -91,11 +91,26 @@ export function createHumanoidRig(opts: {
   const line = (p: THREE.Object3D, a: [number, number, number], b: [number, number, number], radius: number, mat: THREE.Material) =>
     tube(p, [new THREE.Vector3(...a), new THREE.Vector3(...b)], radius, mat, 6);
 
-  // Torso silhouette: rounded cloth volume under a layered tactical carrier.
-  capsule(group, 0.18, 0.29, suit, [0, 1.18, 0]);
-  box(group, [0.39, 0.17, 0.25], vest, [0, 0.91, 0]);
-  box(group, [0.43, 0.48, 0.25], suit, [0, 1.19, 0]);
-  const defaultVestShell = box(group, [0.455, 0.36, 0.285], vest, [0, 1.19, -0.012]);
+  // Anatomical tapered torso: broad rib cage, narrower waist and natural shoulder transition.
+  // Lathe profiles avoid the rectangular, block-like silhouette of a toy/avatar body.
+  const torsoProfile = [
+    new THREE.Vector2(0.105, 0.91), new THREE.Vector2(0.145, 0.94),
+    new THREE.Vector2(0.158, 1.02), new THREE.Vector2(0.174, 1.13),
+    new THREE.Vector2(0.198, 1.27), new THREE.Vector2(0.205, 1.35),
+    new THREE.Vector2(0.178, 1.405), new THREE.Vector2(0.115, 1.43),
+  ];
+  const torsoMesh = mesh(group, new THREE.LatheGeometry(torsoProfile, 32), suit, [0, 0, 0]);
+  torsoMesh.scale.z = 0.76;
+  torsoMesh.name = 'anatomicalTorso';
+  // Softly contoured plate carrier follows the torso rather than forming a square chest box.
+  const vestProfile = [
+    new THREE.Vector2(0.112, -0.245), new THREE.Vector2(0.151, -0.205),
+    new THREE.Vector2(0.163, -0.09), new THREE.Vector2(0.174, 0.055),
+    new THREE.Vector2(0.18, 0.145), new THREE.Vector2(0.148, 0.205),
+    new THREE.Vector2(0.105, 0.225),
+  ];
+  const defaultVestShell = mesh(group, new THREE.LatheGeometry(vestProfile, 32), vest, [0, 1.19, -0.012]);
+  defaultVestShell.scale.z = 0.79;
   defaultVestShell.name = 'defaultVestShell';
   box(group, [0.25, 0.07, 0.28], clothDark, [0, 1.0, -0.012]);
   // Plate panels, stitching strips, radio and magazine pouches.
@@ -413,7 +428,7 @@ export function createHumanoidRig(opts: {
     gun.name = 'proceduralRifle';
     gun.position.set(0.018, -0.37, -0.16);
     box(gun, [0.07, 0.085, 0.39], metal, [0, 0, -0.07]);
-    mesh(gun, new THREE.CylinderGeometry(0.016, 0.016, 0.46, 8), metal, [0, 0.012, -0.42], [Math.PI / 2, 0, 0]);
+    mesh(gun, new THREE.CylinderGeometry(0.016, 0.016, 0.46, 16), metal, [0, 0.012, -0.42], [Math.PI / 2, 0, 0]);
     box(gun, [0.05, 0.14, 0.075], boot, [0, -0.085, -0.015]);
     box(gun, [0.055, 0.08, 0.18], boot, [0, 0.005, 0.19]);
     box(gun, [0.095, 0.035, 0.11], rubber, [0, -0.005, -0.13]);
