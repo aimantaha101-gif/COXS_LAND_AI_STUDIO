@@ -352,3 +352,14 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Runtime integration added after the initial audio spec: actual weapon profile fire routing, reload acceptance-gated cue timelines, shell casing ejection/landing, local guard flesh hit and obstruction material impacts, and 2s/3s medical cue scheduling. The audio assets are still not delivered, so playback of these new events remains silent until verified WAVs are added. Shield/bomb gameplay triggers and true animation-timed medical commit/cancellation remain pending.
 
 - Current source status: 86 registry events and 72 planned audio files; 0 generated combat/medical WAVs have been delivered. The 16-clip Fal batch failed with 403 balance_exhausted before job acceptance.
+
+
+## Owner environment visual correction handoff — 2026-12-29
+- Detailed owner-approved correction specification: `docs/ENVIRONMENT_VISUAL_CORRECTION_MASTER_PLAN.md`.
+- This is a **prepared coding handoff/specification only**. The visual corrections themselves have not yet been implemented or verified in the running Preview.
+- Source audit: current world uses 380m main-island radius, 90m offshore island (~5.6% area), a tiny islet and an existing jetty; broadleaf cap 720, bushes 1,500 and ground vegetation 10,800. Current fruit-tree leaves are radial curved blades and can read flower-like. Ocean shader is not a two-stage mountain waterfall implementation.
+- Next coding session must implement in the order listed in the master plan: world/mountain/temple/island bridge; snowmelt two-stage waterfall and river continuity; snow/ice; species-correct vegetation and dead coconut fronds; valley/meadow grass and forest-floor litter; rain/wet materials; birds/wildlife habitat; headphone positional audio.
+- Owner's critical layout: large snowy mountain + large temple on waterfall side; smaller green mountain + small temple, flowers and birds on opposite side; waterfall has two clear falls and merges into river; large island is clearly visible and bridge-connected; tree and sparse valley/meadow ground-cover density target roughly doubles.
+- Preserve the small distant islet. Do not create duplicate overlapping islands if the current 90m offshore landform is the intended large island; enlarge/reposition it and add the proper bridge.
+- Keep all work on `feature/survival-item-systems-2026-12-29`; do not merge to main or combat branches without explicit approval.
+- Completion still requires typecheck, tests, build, CI, Google AI Studio Preview inspection and target Android/headphone testing. Do not report visual completion from code/docs alone.
