@@ -474,7 +474,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
    * or a clear pedestrian corridor connecting an enterable door to the nearest road.
    */
   isGrassExcludedAt(x: number, z: number): boolean {
-    if (this.isRoad(x, z) || this.isOnBridge(x, z) || this.isRiverWater(x, z) || this.isInsideStructureFootprint(x, z)) return true;
+    if (this.isRoad(x, z) || this.isOnBridge(x, z) || this.isRiverWater(x, z) || this.isWaterfallStream(x, z) || this.isInsideStructureFootprint(x, z)) return true;
 
     // Follow the actual paved-road polylines and leave a small clean shoulder
     // beyond the road edge so blades never visibly poke through asphalt/curbs.
