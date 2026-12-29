@@ -285,3 +285,12 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Current branch: `feature/tree-detailing-correction-2026-12-29` (based on `feature/environment-first-22-2026-12-29`; not merged).
 - CI run is pending/in progress at time of this note. Exact seeded tree counts must be read from the new test output after CI completes.
 - Google AI Studio Preview and Android visual/FPS checks remain unverified; do not claim visual completion.
+
+
+### Broadleaf species expansion — 2026-12-29
+- Replaced the two-way broadleaf renderer split with a deterministic five-way species cycle: Mango, Jackfruit, Rain Tree, Koroi and Arjun.
+- Rain Tree/Koroi/Arjun now have separate branch-led leaf builders in `treeDetailModels.ts`; Mango and Jackfruit retain their fruit-tree builder.
+- The authoritative population breakdown now reports the five broadleaf species separately. The total remains the sum of the six placement groups, with broadleaf counted once.
+- Exact seeded count from the successful earlier test run: 1,063 tree placements/clumps (95 palms, 87 Casuarina, 733 broadleaf, 20 banyan, 84 bamboo clumps, 44 keya). Species split within broadleaf is expected to be 147 Mango, 147 Jackfruit, 147 Rain Tree, 146 Koroi and 146 Arjun; confirm final test output after current CI.
+- Bamboo's 84 clumps contain 9 designed culms each (756 culms at full placement count); report clumps and culms separately.
+- Current CI for the five-species change is pending/in progress. Visual preview and Android performance checks remain unverified.
