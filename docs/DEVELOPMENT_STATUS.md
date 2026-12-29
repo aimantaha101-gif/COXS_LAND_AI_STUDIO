@@ -222,3 +222,14 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - Knife and fictional throwable are visual-only game props; the throwable is intentionally non-realistic and has no fuse, wiring, chemistry, assembly, or activation mechanism.
 - No renderer/character attachment integration was made. No GLB assets were produced. No TypeScript build, unit tests, Preview, or Android verification has been run for these changes.
 - Preserve the existing active branch and all backup branches; do not merge to main without explicit approval.
+
+
+## 2026-12-29 — Medical loot: syringe, antidote bottle, Super Medi
+
+- Added `src/engine/render/medicalProps.ts`: detailed separate syringe injection visual (transparent barrel, visible fluid, plunger, finger wings, graduations, grip ribs, blunt protective cap) and glass antidote bottle visual (visible medicine, stopper, neck ring, label), plus paired loot preview group.
+- Added `src/systems/gameplay/medicalItems.ts`: pure validated medical-item rules and standalone helper for syringe HP, antidote EP, and combined Super Medi. Values: syringe +20 HP; antidote +40 EP; Super Medi consumes one of each and restores +60 HP/+60 EP. Clamped to 100. Does not consume items when target vitals are full. Downed players require a separate teammate revive interaction.
+- Updated `GameplayManager`: separate starter counts (one syringe and one antidote), `useSyringeInjection()`, `useAntidoteBottle()`, `useSuperMedi()`; legacy `useEPInjection()` remains as an alias to antidote for compatibility.
+- Updated app HUD to show separate SYRINGE +HP, ANTIDOTE +EP and SUPER MEDI actions; updated `tests/gameplay-ep.test.ts` with new medical item expectations and cases.
+- This is initial local gameplay wiring, not yet loot-spawn/pickup/drop integration, multiplayer-authoritative networking, medical use animations, hand attachment, audio/VFX, or a full teammate revive system. Visual props are procedural Three.js meshes, not final GLB assets.
+- Typecheck, automated tests, build, Preview and Android verification have not been run in this session; do not mark verified until those checks are completed.
+- Preserve the Global Ultra-Detail Standard in persistent project instructions (AGENTS.md); continue mobile performance constraints and do not merge to main without explicit approval.
