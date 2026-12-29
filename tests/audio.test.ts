@@ -80,8 +80,8 @@ test('AudioManager.computePan returns left/center/right relative to listener yaw
   assert.ok(Math.abs(AudioManager.computePan(0, 10, 0, 0, Math.PI / 2) - -1) < 1e-6);
 });
 
-test('LOCAL_AUDIO_ASSETS maps all 37 expected WAVs with relative ./audio/ paths and honest status', () => {
-  assert.equal(LOCAL_AUDIO_ASSETS.length, 37);
+test('LOCAL_AUDIO_ASSETS maps all 72 expected WAVs with relative ./audio/ paths and honest status', () => {
+  assert.equal(LOCAL_AUDIO_ASSETS.length, 72);
   const seenIds = new Set<string>();
   for (const asset of LOCAL_AUDIO_ASSETS) {
     assert.ok(!seenIds.has(asset.id), `duplicate asset id: ${asset.id}`);
