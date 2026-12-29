@@ -147,3 +147,14 @@ GitHub Actions run #209 for code/test commit `ccafe0f0a66b582d043ea7cb237ab9501d
 - Full phase detail: `docs/COMBAT_ARCHITECTURE_PHASE_2.md`.
 
 **Not verified / still pending:** GitHub Actions returned no workflow runs for the latest push, so typecheck/unit tests/build are unverified. No Preview or Android device test. Hit/VFX/death events do not yet have renderer or animation consumers; no ragdoll, real weapon drop, player/animal hit-target registry, multiplayer authority, weapon loot/pickup/drop, final 3D weapon assets, weapon-specific clips or recorded sound assets are complete.
+
+
+## Weapon handling integration — 2026-12-29
+
+- Connected each firearm's existing handling profile to temporary weapon-specific ADS FOV through the mobile Scope control.
+- Added per-shot camera recoil kick and recovery using each weapon's abstract vertical/horizontal recoil and recovery profile.
+- ADS remains temporary and does not overwrite the user's saved base camera zoom; switching weapons while ADS updates to the newly equipped weapon profile.
+- Hitscan now checks solid world AABBs as well as terrain line-of-sight, so shots do not pass through registered buildings/walls.
+- Added AABB obstruction regression coverage.
+
+**Still pending:** actual moving weapon mesh/hand IK, authored equip/reload/fire clips, physical optic/reticle models, hold-to-fire mode loop, hit-reaction/VFX consumers, weapon loot/pickup/drop/ammo boxes, final licensed weapon meshes/PBR textures and recorded per-weapon audio. No CI workflow runs/status checks were returned for the latest commits; automated verification is not confirmed.
