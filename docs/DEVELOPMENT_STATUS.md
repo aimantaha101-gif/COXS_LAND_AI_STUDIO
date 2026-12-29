@@ -290,3 +290,13 @@ Pending verification:
 - Latest GitHub Actions run for the current HEAD must be checked. Typecheck, tests and production build are not yet marked passed.
 - Preview and Android checks remain pending: water visibly emerging from under the boulders, enemy pathing exclusion at the spring, shrub visual realism, flower meadow scale, mountain vegetation density, manual joystick direction/rotation and RUN toggle behavior.
 - Do not claim the enemy collision requirement or visual quality is fully verified until runtime pathing and rendered visuals have been inspected.
+
+### Follow-up correction pass — waterfall source, vegetation and manual sprint
+- Added a 15-boulder irregular spring overhang at the upper waterfall source; water sheets are positioned behind the lip so the source reads as emerging beneath rocks.
+- Added five spring-mouth obstacle circles and a solid AABB collision proxy `waterfall-spring-boulder-barrier` to `getActiveCollisionBoxes()`. This prevents traversal through the source opening for systems that consume the shared world collision boxes. Enemy-specific runtime pathing still needs in-game confirmation.
+- Ground vegetation target increased from 10,800 to 21,600 placements, with a stronger deterministic acceptance bias toward both mountain faces and the connecting valley. Shrub population target increased from 1,500 to 3,000.
+- Four shrub variants now use woody branch structures, mixed broad/narrow leaf geometry and additional natural foliage colours.
+- Added a 156-flower instanced meadow around the smaller green-mountain temple.
+- RUN now toggles sprint speed only; it does not move the player by itself. Joystick/keyboard direction controls movement, and releasing the joystick sends zero movement. Regression tests cover sprint semantics and player yaw response.
+- Latest known code/doc commit at the time of this note: `7d5a5ee54896d9ada99d99103e1f36c5c6ff6944`.
+- GitHub Actions run/status lookups for that latest commit returned no workflow runs or status checks. Typecheck, unit tests and production build are therefore unverified for this follow-up pass. No Preview or Android device verification has been performed.
