@@ -59,6 +59,40 @@ export function createHumanoidRig(opts: {
   const webbing = material(0x252e28, 0.88);
   const highlight = material(0x879078, 0.82);
 
+  // Small deterministic tileable micro-surface maps add restrained skin grain and woven cloth variation.
+  // These are procedural detail maps, not a substitute for authored 2K/4K scanned PBR textures.
+  const makeMicroTexture = (base: [number, number, number], amplitude: number, seed: number): THREE.DataTexture => {
+    const size = 96;
+    const data = new Uint8Array(size * size * 4);
+    let state = seed >>> 0;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        const grain = ((state >>> 24) / 255 - 0.5) * amplitude;
+        const index = (y * size + x) * 4;
+        data[index] = THREE.MathUtils.clamp(base[0] + grain, 0, 255);
+        data[index + 1] = THREE.MathUtils.clamp(base[1] + grain, 0, 255);
+        data[index + 2] = THREE.MathUtils.clamp(base[2] + grain, 0, 255);
+        data[index + 3] = 255;
+      }
+    }
+    const texture = own(new THREE.DataTexture(data, size, size, THREE.RGBAFormat));
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    return texture;
+  };
+  const skinGrain = makeMicroTexture([224, 205, 190], 11, 0x51a17);
+  skinGrain.colorSpace = THREE.SRGBColorSpace;
+  skin.map = skinGrain;
+  skin.roughnessMap = makeMicroTexture([224, 224, 224], 34, 0x7b21);
+  suit.map = makeMicroTexture([118, 132, 108], 22, 0x5eed);
+  vest.map = makeMicroTexture([91, 101, 78], 28, 0xade1);
+  suit.map.colorSpace = THREE.SRGBColorSpace;
+  vest.map.colorSpace = THREE.SRGBColorSpace;
+
   const mesh = (
     parent: THREE.Object3D,
     geometry: THREE.BufferGeometry,
