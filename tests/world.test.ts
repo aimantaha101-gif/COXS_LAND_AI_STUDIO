@@ -167,6 +167,18 @@ test('two offshore islands are generated within the playable ocean boundary', ()
   assert.equal(world.isWater(bigX, bigZ), false);
   assert.equal(world.isWater(smallX, smallZ), false);
 
+  // Measure actual generated terrain shorelines along the bridge axis, not nominal radii alone.
+  let mainlandShoreZ = 0;
+  for (let z = 0; z <= 600; z += 1) {
+    if (world.terrainHeightAt(0, z) >= SEA_LEVEL) mainlandShoreZ = z;
+  }
+  let largeIslandShoreZ = OFFSHORE_ISLET.z;
+  for (let z = OFFSHORE_ISLET.z; z >= 500; z -= 1) {
+    if (world.terrainHeightAt(0, z) >= SEA_LEVEL) largeIslandShoreZ = z;
+  }
+  const measuredSeaGap = largeIslandShoreZ - mainlandShoreZ;
+  assert.ok(measuredSeaGap >= 70 && measuredSeaGap <= 110, `expected about 90 m of sea between shorelines, got ${measuredSeaGap} m`);
+
   const bridge = OFFSHORE_ROAD_BRIDGE_DEF;
   assert.equal(bridge.clearSeaGap, 90, 'offshore bridge should span an approximately 90 m sea gap');
   assert.equal(world.isOnOffshoreRoadBridge(bridge.centerX, bridge.centerZ), true);
