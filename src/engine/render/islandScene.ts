@@ -1356,6 +1356,146 @@ function buildRainSystem(track: <T extends { dispose: () => void }>(item: T) => 
 
 
 
+function buildRainImpactSystem(
+  world: IslandWorld,
+  track: <T extends { dispose: () => void }>(item: T) => T,
+): { group: THREE.Group; update: (timeSec: number, playerPos: { x: number; z: number } | undefined, intensity: number) => void } {
+  const ringCount = 42;
+  const segments = 12;
+  const ringPositions = new Float32Array(ringCount * segments * 2 * 3);
+  const ringColors = new Float32Array(ringPositions.length);
+  const ringGeo = track(new THREE.BufferGeometry());
+  ringGeo.setAttribute('position', new THREE.BufferAttribute(ringPositions, 3));
+  ringGeo.setAttribute('color', new THREE.BufferAttribute(ringColors, 3));
+  const ringMat = track(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.58, depthWrite: false }));
+  const rings = new THREE.LineSegments(ringGeo, ringMat);
+
+  const splashCount = 126;
+  const splashPositions = new Float32Array(splashCount * 3);
+  const splashVelocity = new Float32Array(splashCount * 3);
+  const splashAge = new Float32Array(splashCount);
+  const splashLife = new Float32Array(splashCount);
+  const splashGeo = track(new THREE.BufferGeometry());
+  splashGeo.setAttribute('position', new THREE.BufferAttribute(splashPositions, 3));
+  const splashMat = track(new THREE.PointsMaterial({
+    color: 0xb9d9e5, size: 0.075, transparent: true, opacity: 0.62,
+    depthWrite: false, sizeAttenuation: true,
+  }));
+  const droplets = new THREE.Points(splashGeo, splashMat);
+
+  const centersX = new Float32Array(ringCount);
+  const centersZ = new Float32Array(ringCount);
+  const groundY = new Float32Array(ringCount);
+  const ringAge = new Float32Array(ringCount);
+  const ringLife = new Float32Array(ringCount);
+  const ringRadius = new Float32Array(ringCount);
+  const ringPhase = new Float32Array(ringCount);
+  const group = new THREE.Group();
+  group.add(rings, droplets);
+  group.visible = false;
+  let ringCursor = 0;
+  let splashCursor = 0;
+  let lastTime = 0;
+  let accumulator = 0;
+  let seed = 0x72a41d;
+  const random = (): number => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  const spawn = (playerPos: { x: number; z: number }): void => {
+    const a = random() * Math.PI * 2;
+    const r = 4 + Math.sqrt(random()) * 32;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const wx = playerPos.x + x;
+    const wz = playerPos.z + z;
+    if (world.isWater(wx, wz) || world.surfaceAt(wx, wz) === 'road' || world.surfaceAt(wx, wz) === 'campPad') return;
+    const i = ringCursor++ % ringCount;
+    centersX[i] = x;
+    centersZ[i] = z;
+    groundY[i] = world.terrainHeightAt(wx, wz) + 0.028;
+    ringAge[i] = 0;
+    ringLife[i] = 0.48 + random() * 0.42;
+    ringRadius[i] = 0.16 + random() * 0.26;
+    ringPhase[i] = random() * Math.PI * 2;
+
+    for (let n = 0; n < 3; n++) {
+      const pIndex = splashCursor++ % splashCount;
+      const p = pIndex * 3;
+      splashPositions[p] = x + (random() - 0.5) * 0.1;
+      splashPositions[p + 1] = groundY[i] + 0.012;
+      splashPositions[p + 2] = z + (random() - 0.5) * 0.1;
+      splashVelocity[p] = (random() - 0.5) * 1.25;
+      splashVelocity[p + 1] = 0.35 + random() * 0.95;
+      splashVelocity[p + 2] = (random() - 0.5) * 1.25;
+      splashAge[pIndex] = 0;
+      splashLife[pIndex] = 0.16 + random() * 0.16;
+    }
+  };
+
+  return {
+    group,
+    update(timeSec, playerPos, intensity): void {
+      const dt = lastTime > 0 ? THREE.MathUtils.clamp(timeSec - lastTime, 0, 0.06) : 0;
+      lastTime = timeSec;
+      const rain = THREE.MathUtils.clamp(intensity, 0, 1);
+      group.visible = !!playerPos && rain > 0.12;
+      if (!playerPos || !group.visible) return;
+      accumulator += dt;
+      const interval = 0.15 - rain * 0.095;
+      while (accumulator >= interval) {
+        accumulator -= interval;
+        spawn(playerPos);
+      }
+
+      for (let i = 0; i < ringCount; i++) {
+        if (ringAge[i] >= ringLife[i]) continue;
+        ringAge[i] += dt;
+        const t = THREE.MathUtils.clamp(ringAge[i] / ringLife[i], 0, 1);
+        const radius = ringRadius[i] * (0.16 + t * 0.84);
+        const fade = (1 - t) * 0.48;
+        const base = i * segments * 6;
+        for (let s = 0; s < segments; s++) {
+          const a0 = (s / segments) * Math.PI * 2;
+          const a1 = ((s + 1) / segments) * Math.PI * 2;
+          const irregular0 = 1 + 0.13 * Math.sin(a0 * 3 + ringPhase[i]) + 0.07 * Math.sin(a0 * 5 + ringPhase[i] * 1.7);
+          const irregular1 = 1 + 0.13 * Math.sin(a1 * 3 + ringPhase[i]) + 0.07 * Math.sin(a1 * 5 + ringPhase[i] * 1.7);
+          const j = base + s * 6;
+          ringPositions[j] = centersX[i] + Math.cos(a0) * radius * irregular0;
+          ringPositions[j + 1] = groundY[i] + 0.012;
+          ringPositions[j + 2] = centersZ[i] + Math.sin(a0) * radius * irregular0;
+          ringPositions[j + 3] = centersX[i] + Math.cos(a1) * radius * irregular1;
+          ringPositions[j + 4] = groundY[i] + 0.012;
+          ringPositions[j + 5] = centersZ[i] + Math.sin(a1) * radius * irregular1;
+          for (let k = 0; k < 2; k++) {
+            const ci = j + k * 3;
+            ringColors[ci] = 0.58 * fade;
+            ringColors[ci + 1] = 0.72 * fade;
+            ringColors[ci + 2] = 0.78 * fade;
+          }
+        }
+      }
+
+      for (let i = 0; i < splashCount; i++) {
+        if (splashAge[i] >= splashLife[i]) continue;
+        splashAge[i] += dt;
+        const p = i * 3;
+        splashPositions[p] += splashVelocity[p] * dt;
+        splashPositions[p + 1] += splashVelocity[p + 1] * dt;
+        splashPositions[p + 2] += splashVelocity[p + 2] * dt;
+        splashVelocity[p + 1] -= 5.8 * dt;
+        if (splashAge[i] >= splashLife[i]) splashPositions[p + 1] = -1000;
+      }
+      ringGeo.attributes.position.needsUpdate = true;
+      ringGeo.attributes.color.needsUpdate = true;
+      splashGeo.attributes.position.needsUpdate = true;
+      ringMat.opacity = 0.36 + rain * 0.28;
+      splashMat.opacity = 0.32 + rain * 0.38;
+    },
+  };
+}
+
 function buildWetFootstepSplashSystem(
   world: IslandWorld,
   track: <T extends { dispose: () => void }>(item: T) => T,
@@ -1538,6 +1678,8 @@ export function createIslandScene(
 
   const rain = buildRainSystem(track);
   group.add(rain.points);
+  const rainImpacts = buildRainImpactSystem(world, track);
+  group.add(rainImpacts.group);
   const wetFootsteps = buildWetFootstepSplashSystem(world, track);
   group.add(wetFootsteps.group);
 
@@ -2005,6 +2147,8 @@ export function createIslandScene(
       wildlife.update(timeSec);
       rain.update(timeSec, lighting.rainIntensity);
       if (playerPos) rain.points.position.set(playerPos.x, 0, playerPos.z);
+      rainImpacts.update(timeSec, playerPos, lighting.rainIntensity);
+      if (playerPos) rainImpacts.group.position.set(playerPos.x, 0, playerPos.z);
       wetFootsteps.update(timeSec, playerPos, Math.max(weatherSurface.uniforms.uRainWetness.value, weatherSurface.uniforms.uGroundSaturation.value));
 
       river.texture.offset.y = -timeSec * 0.24;
