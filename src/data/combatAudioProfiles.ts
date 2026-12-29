@@ -114,10 +114,12 @@ export function getWeaponAudioProfile(weapon: WeaponDef): WeaponAudioProfile {
   };
 }
 
-export type MedicalAudioSequence = {
-  readonly durationSec: 2 | 3;
+export type AudioCueTimeline = {
+  readonly durationSec: number;
   readonly events: readonly { event: AudioEventKey; atSec: number }[];
 };
+
+export type MedicalAudioSequence = AudioCueTimeline & { readonly durationSec: 2 | 3 };
 
 /** Audio cue timeline is synchronized to the requested item-use animation duration. */
 export const NORMAL_MEDI_AUDIO: MedicalAudioSequence = {
@@ -143,7 +145,7 @@ export const SUPER_MEDI_AUDIO: MedicalAudioSequence = {
 };
 
 /** Spreads reload Foley cues across the weapon's authored reload duration. */
-export function getWeaponReloadTimeline(weapon: WeaponDef): MedicalAudioSequence {
+export function getWeaponReloadTimeline(weapon: WeaponDef): AudioCueTimeline {
   const profile = getWeaponAudioProfile(weapon);
   const events = profile.reloadEvents;
   const durationSec = profile.reloadDurationSec;
@@ -159,7 +161,7 @@ export function getWeaponReloadTimeline(weapon: WeaponDef): MedicalAudioSequence
   };
   const fractions = fractionsByStyle[profile.reloadStyle];
   return {
-    durationSec: durationSec as 2 | 3,
+    durationSec,
     events: events.map((event, index) => ({
       event,
       atSec: Math.min(durationSec, durationSec * (fractions[index] ?? (index + 1) / (events.length + 1))),
