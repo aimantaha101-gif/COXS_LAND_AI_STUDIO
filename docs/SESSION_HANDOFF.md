@@ -158,3 +158,25 @@ New code foundations committed:
 
 ### CI verification — animal/horse data foundation
 GitHub Actions run #209 for code/test commit `ccafe0f0a66b582d043ea7cb237ab9501d236c73` completed successfully: Type-check, Unit tests and Production build passed. This verifies the TypeScript data/profile/test package only; it does not verify in-game animal meshes, skeletal animation, AI, horse riding or mobile visuals.
+
+
+## Combat Architecture Phase 2 — resume point (2026-12-29)
+
+- Working branch: `feature/combat-architecture-foundation`.
+- New resolver: `src/systems/combat/combatResolver.ts`. It ray-tests separate anatomical body zones and selects the nearest valid hit within weapon range.
+- `src/app.ts` now resolves local shots against live Army Camp guard body zones using camera yaw/pitch and `world.hasLineOfSight`. Damage uses existing weapon falloff plus abstract body-zone multipliers.
+- Guard hits emit validated `combat:hit-resolved` and `combat:vfx-impact` events; lethal hits emit `combat:death-started`. Guard fire against the local player emits hit/death events too.
+- Tests added: `tests/combat-resolver.test.ts`.
+- Phase detail: `docs/COMBAT_ARCHITECTURE_PHASE_2.md`.
+
+### First action on resume
+Check GitHub Actions for the latest push. Workflow lookup returned no runs, so do not assume typecheck/tests/build passed. Run all project checks in the real project environment before adding more code.
+
+### Remaining work (do not claim complete)
+1. Event consumers for impact VFX and character hit-reaction animation.
+2. Death state, directional fall/knockback, ragdoll and actual weapon-drop behavior.
+3. Collision/hit-target registry for players, bots and animals; team/friendly-fire rules.
+4. Weapon loot spawn, pickup, swap, drop and ammo collection connected to the seeded match pool.
+5. Weapon-specific ADS/recoil recovery/fire-mode/handling integration.
+6. Final licensed/original weapon meshes, PBR textures, animation clips, audio files and mobile LODs.
+7. Preview and physical Android verification.
