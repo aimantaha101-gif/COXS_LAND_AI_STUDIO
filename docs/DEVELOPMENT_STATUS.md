@@ -310,3 +310,9 @@ Pending verification:
 - Increased GPU grass wind motion and added player-proximity blade bending so nearby grass parts away while roots remain anchored.
 - Added deterministic macro-mask and placement-count regression tests.
 - Pending: run typecheck/tests/build, inspect actual rendered coverage and foot interaction in Preview, and profile all quality presets on target mobile hardware. The requested 40–45% visible blade coverage is not yet confirmed.
+
+
+### CI correction — waterfall spring material reference (2026-12-29)
+- Latest CI run #810 exposed a TypeScript error in `mountainLandmarks.ts`: `springRockMat` was referenced but only `springRockMats` (the four-material palette) existed.
+- Corrected the 15 spring boulders to select their material from the existing palette. No geometry or gameplay behavior was otherwise changed.
+- CI must be rerun on the resulting commit; typecheck, unit tests and production build are not yet confirmed. Preview and Android visual/performance checks remain pending.
