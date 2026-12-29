@@ -298,3 +298,13 @@ Treat audit findings and known limitations as real work items. Distinguish imple
 - Improve rain streaks and tiny irregular ground splashes; remove exaggerated perfect round plastic-looking ground spots. Wet soil, grass, leaves and rocks need physically plausible albedo/roughness response, not uniform glossy plastic.
 - Headphone/earphone audio must build on the existing AudioManager with clear stereo positioning, left/right direction, distance and source-following cues, plus occlusion where supported. Keep swimming splashes distinct from river-current ambience. Every sound candidate must be auditioned and previewed before approval.
 - Do not claim any of these visual/audio corrections are complete until typecheck, tests, build, live preview visual review and relevant Android/headphone device checks are actually completed. Keep this standard project-wide and preserve this file.
+
+
+## Tree-detailing correction — Banyan and Bamboo (2026-12-29)
+
+- Banyan trees must be built from a visible trunk, buttress roots, selected aerial roots, primary limbs, fine twigs and individually readable elliptic leaves. Do not use smooth multi-lobe/icosahedron canopy blobs as the final banyan foliage.
+- Bamboo clumps must show separate segmented culms, readable raised nodes, natural lean variation, fine branchlets and narrow lanceolate leaf sprays. Do not use spherical foliage puffs.
+- Keep foliage geometry shared and instanced. Avoid per-tree unique materials/geometries; keep the high-detail near-field model mobile-budgeted and preserve quality scaling.
+- Tree population reporting must count the authoritative generated arrays exactly once: palms, casuarinas, broadleaf, banyans, bamboo and keya. Do not add the legacy combined `trees` array to the total because it overlaps other categories.
+- Preserve all approved high-detail tree species. New tree species must meet or exceed their species-specific detail standard; never add placeholder trees that look like rice grains, dots or smooth blobs.
+- This correction is not visually verified until the running Google AI Studio preview has been inspected close, medium and far, and representative Android performance has been checked.
