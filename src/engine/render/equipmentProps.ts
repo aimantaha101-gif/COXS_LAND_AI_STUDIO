@@ -198,7 +198,9 @@ export function createVestVisual(options: EquipmentVisualOptions = {}): THREE.Gr
  * Local origin is the head centre; bottom opening faces -Y.
  */
 export function createHelmetVisual(options: EquipmentVisualOptions = {}): THREE.Group {
-  const tier = options.tier ?? 1;
+  // Helmet progression is deliberately capped at Level 3; no Level 4+ variant exists.
+  const requestedTier = options.tier ?? 1;
+  const tier: EquipmentTier = requestedTier === 3 ? 3 : requestedTier === 2 ? 2 : 1;
   const root = new THREE.Group();
   root.name = `COXSLAND_Helmet_L${tier}`;
 
@@ -260,6 +262,21 @@ export function createHelmetVisual(options: EquipmentVisualOptions = {}): THREE.
     addBox(root, [0.19, 0.012, 0.012], trim, [0, 0.025, 0.135]);
     // Rear nape guard, kept within head attachment envelope.
     addBox(root, [0.19, 0.055, 0.035], rim, [0, -0.105, 0.095]);
+
+    // Signature Level 3 crown camera/sensor module matching the approved lobby helmet.
+    // It is a cosmetic game prop only; it does not provide real surveillance or gameplay vision.
+    const sensorHousing = standard(0x1d2927, 0.38, 0.62);
+    const sensorLens = new THREE.MeshPhysicalMaterial({
+      color: 0x263f49, roughness: 0.16, metalness: 0.58,
+      clearcoat: 0.9, clearcoatRoughness: 0.12,
+    });
+    addBox(root, [0.092, 0.042, 0.065], sensorHousing, [0, 0.192, 0.018]);
+    addBox(root, [0.105, 0.009, 0.072], trim, [0, 0.17, 0.018]);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.009, 16), sensorLens);
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(0, 0.193, -0.018);
+    root.add(lens);
+    addSphere(root, 0.004, standard(0xb7c8c4, 0.2, 0.6), [0.026, 0.194, -0.024]);
   }
 
   if (options.showWear) {
