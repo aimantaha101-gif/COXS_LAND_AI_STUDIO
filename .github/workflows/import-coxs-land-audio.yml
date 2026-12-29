@@ -1,0 +1,82 @@
+name: Import COXS_LAND audio archives
+
+on:
+  push:
+    branches:
+      - feature/survival-item-systems-2026-12-29
+    paths:
+      - .github/workflows/import-coxs-land-audio.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import-audio:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target game branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Download and extract the uploaded audio packs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public/audio/imported
+          for part in 1 2 3 4; do
+            archive="Part ${part}.zip"
+            encoded="Part%20${part}.zip"
+            url="https://raw.githubusercontent.com/aimantaha101-gif/COXS_LAND/main/${encoded}"
+            mkdir -p "/tmp/coxs-audio/part-${part}" "public/audio/imported/part-${part}"
+            curl --fail --location --retry 3 --retry-delay 2 "$url" -o "/tmp/coxs-audio/${archive}"
+            unzip -q "/tmp/coxs-audio/${archive}" -d "/tmp/coxs-audio/part-${part}"
+            while IFS= read -r -d '' file; do
+              relative="${file#/tmp/coxs-audio/part-${part}/}"
+              destination="public/audio/imported/part-${part}/${relative}"
+              mkdir -p "$(dirname "$destination")"
+              cp "$file" "$destination"
+            done < <(find "/tmp/coxs-audio/part-${part}" -type f \( -iname '*.wav' -o -iname '*.mp3' -o -iname '*.ogg' -o -iname '*.m4a' -o -iname '*.flac' -o -iname '*.aac' \) -print0)
+          done
+
+      - name: Build verified file inventory
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("public/audio/imported")
+          rows = []
+          for path in sorted(root.rglob("*")):
+              if path.is_file():
+                  data = path.read_bytes()
+                  rows.append({
+                      "path": path.as_posix(),
+                      "bytes": len(data),
+                      "sha256": hashlib.sha256(data).hexdigest(),
+                      "extension": path.suffix.lower()
+                  })
+          Path("public/audio/IMPORTED_AUDIO_INVENTORY.json").write_text(
+              json.dumps({"source_repository":"aimantaha101-gif/COXS_LAND",
+                          "source_branch":"main","archives":["Part 1.zip","Part 2.zip","Part 3.zip","Part 4.zip"],
+                          "file_count":len(rows),"files":rows}, indent=2) + "\n",
+              encoding="utf-8")
+          print(f"Imported {len(rows)} audio files")
+          for row in rows:
+              print(f'{row["path"]} ({row["bytes"]} bytes)')
+          PY
+
+      - name: Commit imported audio files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/audio/imported public/audio/IMPORTED_AUDIO_INVENTORY.json
+          if git diff --cached --quiet; then
+            echo "No new audio files to import."
+            exit 0
+          fi
+          git commit -m "Import uploaded COXS LAND audio packs"
+          git push
