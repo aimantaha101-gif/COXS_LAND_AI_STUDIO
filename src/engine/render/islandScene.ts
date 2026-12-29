@@ -52,6 +52,7 @@ import {
   buildPalmCoconutCluster,
   buildRealisticJhauTree,
   createGroundSpeciesGeometries,
+  createGrassAccentGeometries,
   createWindUniforms,
 } from './realisticVegetation.ts';
 import { createShorelineInteraction, type ShorelineSystem } from './shorelineInteraction.ts';
@@ -1811,6 +1812,51 @@ export function createIslandScene(
     mesh.computeBoundingSphere();
     group.add(mesh);
     vegMeshes.push({ mesh, total: list.length });
+  }
+
+  // Natural flowers and mature seed heads are sparse, independently instanced accents.
+  // The world ecology decides which clumps receive them; no blanket flower carpet is created.
+  const grassAccents = createGrassAccentGeometries();
+  track(grassAccents.flower);
+  track(grassAccents.seedHead);
+  const flowerPlacements = world.props.vegetation.filter((item) => item.flowerAccent);
+  if (flowerPlacements.length > 0) {
+    const flowers = track(new THREE.InstancedMesh(grassAccents.flower, grassWindMat, flowerPlacements.length));
+    for (let i = 0; i < flowerPlacements.length; i++) {
+      const v = flowerPlacements[i];
+      dummy.position.set(v.x, v.y + Math.min(0.5, v.height * 0.62), v.z);
+      dummy.rotation.set(v.leanX * 0.25, v.yaw, v.leanZ * 0.25);
+      dummy.scale.setScalar(0.78 + v.tint * 0.38);
+      dummy.updateMatrix();
+      flowers.setMatrixAt(i, dummy.matrix);
+      vColor.setHex(v.tint > 0.62 ? 0xf0dfad : v.tint > 0.28 ? 0xe8e3c8 : 0xe8c8b7);
+      flowers.setColorAt(i, vColor);
+    }
+    flowers.instanceMatrix.needsUpdate = true;
+    if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
+    flowers.computeBoundingSphere();
+    group.add(flowers);
+    vegMeshes.push({ mesh: flowers, total: flowerPlacements.length });
+  }
+
+  const seedPlacements = world.props.vegetation.filter((item) => item.seedHeadAccent);
+  if (seedPlacements.length > 0) {
+    const seedHeads = track(new THREE.InstancedMesh(grassAccents.seedHead, grassWindMat, seedPlacements.length));
+    for (let i = 0; i < seedPlacements.length; i++) {
+      const v = seedPlacements[i];
+      dummy.position.set(v.x, v.y + v.height * 0.34, v.z);
+      dummy.rotation.set(v.leanX * 0.35, v.yaw, v.leanZ * 0.35);
+      dummy.scale.setScalar(0.72 + v.tint * 0.48);
+      dummy.updateMatrix();
+      seedHeads.setMatrixAt(i, dummy.matrix);
+      vColor.setHex(v.tint > 0.5 ? 0xa89a6b : 0x8f8059);
+      seedHeads.setColorAt(i, vColor);
+    }
+    seedHeads.instanceMatrix.needsUpdate = true;
+    if (seedHeads.instanceColor) seedHeads.instanceColor.needsUpdate = true;
+    seedHeads.computeBoundingSphere();
+    group.add(seedHeads);
+    vegMeshes.push({ mesh: seedHeads, total: seedPlacements.length });
   }
 
   if (world.props.reeds.length > 0) {
