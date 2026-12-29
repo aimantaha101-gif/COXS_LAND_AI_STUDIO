@@ -880,10 +880,14 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       pushHud(false);
     },
     useEPInjection(): void {
-      if (gameplay.useAntidoteBottle()) pushHud(false);
+      if (gameplay.useAntidoteBottle()) {
+        renderer.playMedicalFeedback('antidote');
+        pushHud(false);
+      }
     },
     useSyringeInjection(): void {
       if (gameplay.useSyringeInjection()) {
+        renderer.playMedicalFeedback('heal');
         audio.playEventSequence(NORMAL_MEDI_AUDIO.events);
         pushHud(false);
       }
@@ -893,6 +897,7 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
     },
     useSuperMedi(): void {
       if (gameplay.useSuperMedi()) {
+        renderer.playMedicalFeedback('super');
         audio.playEventSequence(SUPER_MEDI_AUDIO.events);
         pushHud(false);
       }
@@ -948,7 +953,11 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       else if (itemId === 'medical.antidote') used = gameplay.useAntidote();
       else if (itemId === 'medical.medkit') used = gameplay.useMedkit();
       else if (itemId === 'medical.bandage') used = gameplay.useBandage();
-      if (used) { audio.playEventSequence(NORMAL_MEDI_AUDIO.events); pushHud(false); }
+      if (used) {
+        renderer.playMedicalFeedback(itemId === 'medical.antidote' ? 'antidote' : 'heal');
+        audio.playEventSequence(NORMAL_MEDI_AUDIO.events);
+        pushHud(false);
+      }
       return used;
     },
     equipHelmet(level: 1 | 2 | 3): boolean {
@@ -963,8 +972,19 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
       if(!gameplay.equipBackpackItem(level)) return false;
       renderer.setPlayerBackpack(level); pushHud(false); return true;
     },
-    useAntidote(): void { if(gameplay.useAntidote()) pushHud(false); },
-    useMedkit(): void { if(gameplay.useMedkit()) { audio.playEventSequence(NORMAL_MEDI_AUDIO.events); pushHud(false); } },
+    useAntidote(): void {
+      if (gameplay.useAntidote()) {
+        renderer.playMedicalFeedback('antidote');
+        pushHud(false);
+      }
+    },
+    useMedkit(): void {
+      if (gameplay.useMedkit()) {
+        renderer.playMedicalFeedback('heal');
+        audio.playEventSequence(NORMAL_MEDI_AUDIO.events);
+        pushHud(false);
+      }
+    },
     setAim(active: boolean): void {
       aimActive = active;
       applyWeaponAimCamera();
