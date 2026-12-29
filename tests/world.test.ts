@@ -356,6 +356,8 @@ test('ground cover adds grounded forest-floor litter, twigs, moss and the small-
   const names = group.children.map((child) => child.name);
   assert.ok(names.some((name) => name === 'forest-floor-fallen-twigs'));
   assert.ok(names.some((name) => name === 'forest-floor-moss-cushions'));
+  assert.ok(names.some((name) => name === 'forest-floor-exposed-fine-roots'));
+  assert.ok(names.some((name) => name === 'forest-floor-small-embedded-stones'));
   assert.ok(names.some((name) => name.startsWith('forest-floor-leaf-litter-variant-')));
   assert.ok(names.some((name) => name.startsWith('small-temple-native-flower-meadow-')));
   assert.ok(group.children.length >= 7, 'multiple ground-cover layers should be present');
