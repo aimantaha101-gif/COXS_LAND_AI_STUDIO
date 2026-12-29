@@ -30,9 +30,10 @@ Maintain a dense, natural, individually readable ground-grass system while keepi
 8. Preserve natural soil/humus colour. Green must come from vegetation geometry, not painted ground.
 
 ## Coverage and performance
-- Existing macro grass mask targets approximately 43% of eligible island grid cells. This is a macro placement mask statistic, not measured visible blade-footprint coverage.
-- Final coverage must be measured after road, structure, water and rock exclusions. Do not force grass onto unsuitable surfaces to hit a percentage.
-- Current world vegetation placement target is 48,000 accepted placements with a 600,000 candidate budget. Preserve this unless profiling justifies a measured change.
+- The former 43% macro mask remains exported for legacy regression diagnostics only; it is no longer the active grass placement gate.
+- Active placement uses deterministic macro/meso/micro ecological probability fields and habitat-specific surface, slope, elevation, forest, river and coast inputs. It is intentionally not a single island-wide percentage target.
+- Current world vegetation placement target remains 48,000 accepted placements; candidate budget is now 720,000 to allow low-density mountain cracks and coastal/wetland habitats to be sampled without forcing unsuitable placements.
+- Final visible coverage must be inspected after road, structure, water and terrain exclusions. Do not force grass onto unsuitable surfaces to hit a percentage.
 - Keep shared geometry/materials, instancing and quality-scaled vegetation rendering.
 - LOW/MEDIUM/HIGH/ULTRA must remain supported. Actual device performance is not verified by source changes alone.
 
@@ -56,3 +57,15 @@ Maintain a dense, natural, individually readable ground-grass system while keepi
 5. Measure rendered blade coverage separately from the macro mask ratio.
 6. Profile all graphics presets on target Android hardware.
 7. Save all source, test and documentation changes; commit and push only to the approved feature branch. Never force-push or merge into main without explicit approval.
+
+
+## Eight-habitat ultra-detail ecosystem update (2026-12-29)
+- See `docs/GRASS_ECOSYSTEM_ULTRA_DETAIL_MASTER.md` for the full approved design and acceptance requirements.
+- Added deterministic ecological profiles for dense tropical grassland, sparse open ground, tall/flowering grass, coastal mountain, rocky mountain, jungle floor, riverbank/wetland and sandy coast.
+- Multi-scale coordinate noise produces irregular patches, bare pockets and small density transitions instead of a hard repeating 8m mask.
+- Grass species are selected with habitat-aware weighted pools; slope, elevation, forest density, river distance and coast distance affect placement and height.
+- Rocky mountain density is deliberately very low; only crack/soil-pocket samples may host small tufts. Cliff faces remain predominantly exposed.
+- Flower and seed-head accents use separate shared geometries and InstancedMesh batches. Per-placement ecology flags keep them naturally sparse.
+- Blade geometry now includes subtle longitudinal ribbing and fine edge waviness.
+- Waterfall stream is included in grass exclusion alongside river water, roads, bridges, structures and door-access corridors.
+- No actual visual/Android/FPS/RAM verification has yet been performed for this update.
