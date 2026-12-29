@@ -245,3 +245,28 @@ The following source changes have now been committed to this branch after the or
 - Audio lifecycle: `AudioManager.dispose()` now explicitly stops and disconnects procedural ambience nodes as well as loaded audio loops, avoiding retained Web Audio nodes on scene teardown.
 
 **Verification boundary:** these are source-level changes and regression assertions, not a visual/device sign-off. In particular, inspect both bridge landings, the actual shore-to-shore water gap, island silhouettes, ocean coverage, vehicle clearance, and the 1,000-streak rain density on low/medium/high quality profiles. Audio disposal has source-level correction; imported WAV delivery, spatial occlusion/HRTF and real headphone listening tests remain outstanding. Do not mark those items complete until the relevant CI, preview and device checks pass.
+
+
+## 12. Fifteen mountain/environment completion items — source implementation (2026-12-29)
+
+Implemented in source on this branch:
+
+1. Large mountain temple: stone sanctum, foundation, front entrance and layered roof.
+2. Smaller mountain shrine with scaled architectural detail.
+3. Covered veranda on both temple structures.
+4. Structural veranda pillars and capitals.
+5. Broad stepped temple approaches.
+6. Upper waterfall cascade.
+7. Lower waterfall cascade.
+8. Snowmelt source spring.
+9. Intermediate waterfall pool.
+10. Lower plunge pool.
+11. Downstream outlet channel toward the central river.
+12. Terrain-sampled high-altitude snow cover and selected ice features.
+13. Highland conifer grove.
+14. Bear habitat rock den and mossy habitat dressing.
+15. Increased broadleaf tree placement cap from 720 to 1,440 and ground vegetation target from 10,800 to 21,600, with twice the candidate attempts.
+
+Implementation files: `src/engine/render/mountainLandmarks.ts`, `src/engine/render/islandScene.ts`, `src/systems/world/islandWorld.ts`, and `tests/world.test.ts`.
+
+**Completion boundary:** the procedural source systems and regression tests have been added. A bear animal/AI is not included by the habitat-den item; waterfall flow animation, terrain-following snow coverage at all ridge faces, visual realism, temple/player collision, and mobile FPS still require running-scene/device QA. Do not describe those as visually signed off until inspected in preview and on target Android hardware.
