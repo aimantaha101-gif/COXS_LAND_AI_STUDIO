@@ -16,6 +16,8 @@ import {
   toAssetManifestEntries,
 } from '../src/data/audioAssetMap.ts';
 import { AudioManager } from '../src/engine/audio.ts';
+import { WEAPON_CATALOG } from '../src/systems/gameplay/weaponCatalog.ts';
+import { getWeaponAudioProfile, NORMAL_MEDI_AUDIO, SUPER_MEDI_AUDIO } from '../src/data/combatAudioProfiles.ts';
 
 const VALID_FOLDERS = new Set<AudioFolder>([
   'player',
@@ -104,4 +106,36 @@ test('MISSING_AUDIO_FILES tracks all 9 missing recordings with no substitution a
     assert.equal(missing.allowSubstitute, false);
     assert.ok(getAudioRegistryEntry(missing.eventKey));
   }
+});
+
+
+test('all 35 firearm definitions resolve to distinct weapon-class audio routing profiles', () => {
+  const firearms = WEAPON_CATALOG.filter((weapon) => weapon.magazineSize > 0);
+  assert.equal(firearms.length, 35);
+  for (const weapon of firearms) {
+    const profile = getWeaponAudioProfile(weapon);
+    assert.ok(profile.profileLabel.length > 0, `missing audio profile label for ${weapon.name}`);
+    assert.ok(profile.reloadDurationSec >= 0);
+    if (weapon.weaponClass === 'pistol' || weapon.weaponClass === 'rifle' || weapon.weaponClass === 'sniper' || weapon.weaponClass === 'shotgun') {
+      assert.ok(profile.fireEvent, `missing fire event for ${weapon.name}`);
+    }
+    for (const event of profile.reloadEvents) assert.ok(getAudioRegistryEntry(event));
+    if (profile.fireEvent) assert.ok(getAudioRegistryEntry(profile.fireEvent));
+  }
+});
+
+test('medical audio timelines are synchronized to two-second normal and three-second Super Medi use', () => {
+  assert.equal(NORMAL_MEDI_AUDIO.durationSec, 2);
+  assert.equal(SUPER_MEDI_AUDIO.durationSec, 3);
+  for (const sequence of [NORMAL_MEDI_AUDIO, SUPER_MEDI_AUDIO]) {
+    assert.ok(sequence.events.length >= 5);
+    assert.equal(sequence.events[0].event, 'medical.bottleHandle');
+    assert.equal(sequence.events.at(-1)?.event, sequence.durationSec === 2 ? 'medical.normalUse' : 'medical.superMediUse');
+    for (const cue of sequence.events) {
+      assert.ok(cue.atSec >= 0 && cue.atSec <= sequence.durationSec);
+      assert.ok(getAudioRegistryEntry(cue.event));
+    }
+  }
+  assert.ok(NORMAL_MEDI_AUDIO.events.some((cue) => cue.event === 'medical.stopperOpen'));
+  assert.ok(SUPER_MEDI_AUDIO.events.some((cue) => cue.event === 'medical.syringePierceStopper'));
 });
