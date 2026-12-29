@@ -24,9 +24,9 @@ test('island generation is deterministic for the same seed', () => {
 test('island has surrounding ocean, dry beach spawn, hills, and rocky high ground', () => {
   const world = new IslandWorld('coxs-land');
   // Outer ocean is submerged.
-  assert.equal(world.isWater(650, 0), true);
+  assert.equal(world.isWater(650, 100), true);
   assert.equal(world.isWater(0, -700), true);
-  assert.ok(world.heightAt(650, 0) < SEA_LEVEL);
+  assert.ok(world.heightAt(650, 100) < SEA_LEVEL);
 
   // Spawn is dry, on gentle terrain, and clear of obstacles.
   assert.equal(world.isWater(world.spawnPoint.x, world.spawnPoint.z), false);
@@ -159,7 +159,7 @@ test('player spawns safely on island beach and floats at ocean surface when swim
 
   // Place player into deep ocean inside world bounds and confirm they float near sea level.
   player.position.x = 700;
-  player.position.z = 0;
+  player.position.z = 200;
   player.position.y = 0;
   for (let i = 0; i < 60; i++) game.tick(STEP);
   assert.equal(player.moveState, 'swim');
@@ -219,7 +219,7 @@ test('swimming allows reaching Saint Martin offshore islet unobstructed with buo
 
   const game = new Game(new MemoryStore(), noopReport);
   const playerSystem = new PlayerSystem(game, world, [], {
-    position: { x: 880, y: 0, z: 0 },
+    position: { x: 880, y: 0, z: 100 },
     worldBound: world.oceanBound,
   });
   game.add(world);
