@@ -1725,7 +1725,11 @@ export function createIslandScene(
         color: entry.kind === 'arjun' ? 0x827768 : entry.kind === 'rainTree' ? 0x594735 : 0x6a5038,
         roughness: 0.95,
       }));
-      const leafMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.88 }));
+      const leafMat = track(applyWindSway(
+        new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.88 }),
+        wind,
+        { heightRef: 10.0, amplitude: 0.14, speed: 0.92, key: `coxs-${entry.kind}-canopy-wind-v2` },
+      ));
       let trunkGeo: THREE.BufferGeometry;
       let leafGeo: THREE.BufferGeometry;
       if (entry.kind === 'mango' || entry.kind === 'jackfruit') {
