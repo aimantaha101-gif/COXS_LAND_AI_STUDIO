@@ -40,8 +40,8 @@ export const OCEAN_SWIM_BOUND = 1500;
 
 /** Scenic road bridge from the main island's eastern coast to the Saint Martin island. */
 export const ISLAND_LINK_BRIDGE = {
-  startX: 500,
-  endX: 1025,
+  startX: 435,
+  endX: 940,
   centerZ: 0,
   deckY: 6.5,
   width: 12,
@@ -60,7 +60,7 @@ export const BRIDGE_DEF = {
 
 export const OFFSHORE_ISLET = {
   // Saint Martin-inspired second island: its west shore is ~500m beyond the main island's east coast.
-  x: 1120,
+  x: 1030,
   z: 0,
   radius: 90,
 } as const;
