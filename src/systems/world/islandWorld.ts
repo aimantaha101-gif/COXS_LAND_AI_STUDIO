@@ -759,7 +759,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
       obstacles.push({ x, z, radius: 1.05 * prop.scale });
     }
 
-    for (let i = 0; i < 1400 && bamboo.length < 84; i++) {
+    for (let i = 0; i < 2400 && bamboo.length < 120; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
@@ -805,7 +805,7 @@ export class IslandWorld implements GameSystem, WorldQuery, ChunkProvider {
     }
 
     // 8. Shrubs / bushes (dense natural jungle understory & riverbank edges).
-    for (let i = 0; i < 22000 && bushes.length < 1500; i++) {
+    for (let i = 0; i < 32000 && bushes.length < 2100; i++) {
       const x = (rand() * 2 - 1) * span;
       const z = (rand() * 2 - 1) * span;
       if (!clearOfZones(x, z)) continue;
