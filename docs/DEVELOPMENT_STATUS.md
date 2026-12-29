@@ -293,4 +293,4 @@ No new weapon/ammo/equipment gameplay code was implemented during this audit. It
 - The authoritative population breakdown now reports the five broadleaf species separately. The total remains the sum of the six placement groups, with broadleaf counted once.
 - Exact seeded count from the successful earlier test run: 1,063 tree placements/clumps (95 palms, 87 Casuarina, 733 broadleaf, 20 banyan, 84 bamboo clumps, 44 keya). Species split within broadleaf is expected to be 147 Mango, 147 Jackfruit, 147 Rain Tree, 146 Koroi and 146 Arjun; confirm final test output after current CI.
 - Bamboo's 84 clumps contain 9 designed culms each (756 culms at full placement count); report clumps and culms separately.
-- Current CI for the five-species change is pending/in progress. Visual preview and Android performance checks remain unverified.
+- Final CI passed on commit `76d54e4aff082ed856dba39d21b949fa4a232c63`: dependency installation, type-check, all 165 unit tests and production build succeeded. Visual preview and Android performance checks remain unverified.
