@@ -44,6 +44,13 @@ export function applyWindSway(
   opts: { heightRef: number; amplitude: number; speed: number; key: string; playerInteraction?: boolean },
 ): THREE.MeshStandardMaterial {
   material.customProgramCacheKey = () => opts.key;
+  const playerInteractionCode = opts.playerInteraction ? `
+           vec2 playerDelta = wSeed.xz - uPlayerXZ;
+           float playerDistance = length(playerDelta);
+           float playerFalloff = 1.0 - smoothstep(0.22, 1.35, playerDistance);
+           vec2 pushDir = playerDelta / max(0.001, playerDistance);
+           transformed.xz += pushDir * playerFalloff * uPlayerStrength * bend * 0.48;
+` : '';
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uWindTime = wind.uWindTime;
     shader.uniforms.uWindPower = wind.uWindPower;
@@ -83,13 +90,7 @@ export function applyWindSway(
            transformed.x += gust * bend * uWindAmp * (0.45 + uWindPower * 0.9);
            transformed.z += cos(uWindTime * (uWindSpeed * 0.87) + phase * 1.3) * bend * uWindAmp * 0.55 * (0.45 + uWindPower * 0.9);
 
-           #if 1
-             vec2 playerDelta = wSeed.xz - uPlayerXZ;
-             float playerDistance = length(playerDelta);
-             float playerFalloff = 1.0 - smoothstep(0.22, 1.35, playerDistance);
-             vec2 pushDir = playerDelta / max(0.001, playerDistance);
-             transformed.xz += pushDir * playerFalloff * uPlayerStrength * bend * 0.48;
-           #endif
+${playerInteractionCode}
          }`,
       )
       .replace(
