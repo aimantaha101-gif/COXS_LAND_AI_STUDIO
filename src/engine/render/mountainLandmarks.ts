@@ -484,8 +484,8 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
   const lower = new THREE.Vector3(wf.lowerX, lowY, wf.z);
 
   const sourceSpring = new THREE.Group();
-  const springRockMat = makeStandard(track, 0x777e7a, 0.9);
   const springRockColors = [0x777e7a, 0x666e6c, 0x89877e, 0x59625f];
+  const springRockMats = springRockColors.map((color) => makeStandard(track, color, 0.9));
   // Layered, irregular boulders form a natural overhang across the spring mouth.
   // The cascade begins behind this lip so water visibly emerges from the dark gaps underneath.
   for (let i = 0; i < 15; i++) {
