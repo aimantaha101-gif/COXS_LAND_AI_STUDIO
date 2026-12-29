@@ -6,7 +6,7 @@ import { STEP } from '../src/core/loop.ts';
 import { MemoryStore } from '../src/core/save.ts';
 import { PLAYER_CONFIG, PlayerSystem, sampleFootContactHeight } from '../src/systems/player/playerSystem.ts';
 import { IslandWorld, OFFSHORE_ISLET, OFFSHORE_ROAD_BRIDGE_DEF, SMALL_OFFSHORE_ISLET, EXPANDED_ISLAND_RADIUS, SEA_LEVEL, mountainForestDensityAt, riverCenterX } from '../src/systems/world/islandWorld.ts';
-import { buildDetailedFruitTreeGeometry, buildDetailedCanopyTreeGeometry, buildDetailedShrubGeometry, buildNaturalPalmDeadFronds, buildNaturalPalmTrunk, buildRealisticJhauTree } from '../src/engine/render/realisticVegetation.ts';
+import { buildDetailedFruitTreeGeometry, buildDetailedCanopyTreeGeometry, buildDetailedShrubGeometry, buildNaturalPalmDeadFronds, buildNaturalPalmTrunk, buildRealisticJhauTree, createGroundSpeciesGeometries } from '../src/engine/render/realisticVegetation.ts';
 import { createGroundCoverDetails } from '../src/engine/render/groundCoverDetails.ts';
 import { BANGLADESH_BIRD_POPULATION, createWildlifeAndWreck } from '../src/engine/render/wildlifeAndWreck.ts';
 import { createWeatherSurfaceSystem } from '../src/engine/render/weatherSurface.ts';
@@ -351,6 +351,18 @@ test('five Bangladesh broadleaf archetypes generate distinct detailed branch and
       for (let i = 0; i < values.length; i++) assert.ok(Number.isFinite(values[i]));
       geometry.dispose();
     }
+  }
+});
+
+test('grass species use detailed 3D blade silhouettes rather than flat carpet cards', () => {
+  const geometries = createGroundSpeciesGeometries();
+  assert.ok(geometries.tuft.attributes.position.count > 500, 'tuft must contain many individually shaped blades');
+  assert.ok(geometries.clump.attributes.position.count > 500, 'jungle clump must contain layered curved blades');
+  assert.ok(geometries.tallGrass.attributes.position.count > 900, 'tall grass must include varied blades and seed-head details');
+  for (const geometry of Object.values(geometries)) {
+    const positions = geometry.attributes.position.array as ArrayLike<number>;
+    for (let i = 0; i < positions.length; i++) assert.ok(Number.isFinite(positions[i]));
+    geometry.dispose();
   }
 });
 
