@@ -115,11 +115,8 @@ export type MedicalAudioSequence = {
 export const NORMAL_MEDI_AUDIO: MedicalAudioSequence = {
   durationSec: 2,
   events: [
-    { event: 'medical.bottleHandle', atSec: 0.0 },
-    { event: 'medical.stopperOpen', atSec: 0.18 },
-    { event: 'medical.syringePierceStopper', atSec: 0.48 },
-    { event: 'medical.drawMedicine', atSec: 0.72 },
-    { event: 'medical.injection', atSec: 1.35 },
+    { event: 'medical.syringeUncap', atSec: 0.12 },
+    { event: 'medical.injection', atSec: 1.24 },
     { event: 'medical.normalUse', atSec: 1.86 },
   ],
 };
@@ -131,6 +128,7 @@ export const SUPER_MEDI_AUDIO: MedicalAudioSequence = {
     { event: 'medical.stopperOpen', atSec: 0.24 },
     { event: 'medical.syringePierceStopper', atSec: 0.62 },
     { event: 'medical.drawMedicine', atSec: 0.96 },
+    { event: 'medical.syringeWithdraw', atSec: 1.42 },
     { event: 'medical.injection', atSec: 2.05 },
     { event: 'medical.superMediUse', atSec: 2.82 },
   ],
