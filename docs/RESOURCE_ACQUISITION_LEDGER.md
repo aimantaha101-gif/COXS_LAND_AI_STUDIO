@@ -8,15 +8,15 @@ This is the running, dated count of external game-development resources research
 
 | Metric | Total |
 | --- | ---: |
-| Distinct source/library entries catalogued | 26 |
-| New source entries added on 2026-12-29 in this expansion | 16 |
-| Previously catalogued source entries carried forward | 10 |
+| Distinct source/library entries catalogued | 40 |
+| New source entries added in the audio/VFX/animation expansion | 14 |
+| Previously catalogued source entries carried forward before the two 2026-12-29 expansions | 10 |
 | Code/tool source groups in the catalogue | 12 |
-| Asset/model/texture/animation/audio source groups | 14 |
+| Asset/model/texture/animation/audio source groups | 28 |
 | New third-party binary assets downloaded into this repository in this expansion | 0 |
 | New third-party assets integrated into the live game in this expansion | 0 |
 | New documentation files created in this expansion | 1 |
-| Existing documentation files updated in this expansion | 2 |
+| Existing documentation files updated in this expansion | 3 |
 | Backup branches created for this work | 1 |
 
 **Counting rule:** A source/library entry is one distinct provider or project family in the developer catalogue. A code/tool source group may contain more than one repository (for example Basis Universal and KTX Software). This is a research/reference count, not a count of downloaded files, models, textures, sound clips, or completed integrations.
@@ -125,3 +125,18 @@ Whenever a new source is found, append it once and update the counts. When an ac
 - `docs/SOUND_VFX_ANIMATION_SOURCE_CATALOG.md` — detailed audio-first source list, VFX/animation targets, social-media copyright rules and import priorities.
 - Existing `docs/THIRD_PARTY_ASSET_AND_CODE_REGISTER.md`, `docs/RESOURCE_ACQUISITION_LEDGER.md` and `ASSET_LICENSES.md` updated.
 - Backup branch created before the documentation writes: `backup/pre-audio-vfx-animation-expansion-2026-12-29`.
+
+
+## Corrected cumulative totals after audio/VFX/animation expansion
+
+The cumulative source count is now **40**: 10 initial entries + 16 previous expansion entries + 14 entries added in this audio/VFX/animation expansion. The source catalogue includes 12 code/tool groups and 28 asset/provider groups. The 14 new entries are numbered 27–40 in the table above.
+
+For this latest expansion specifically:
+- New source entries: 14.
+- New detailed source-catalog document: 1.
+- Existing documents updated: 3 (source register, this ledger, root asset licence summary).
+- Backup branch created before changes: 1.
+- Third-party binary assets downloaded: 0.
+- Third-party runtime assets integrated: 0.
+- Third-party code dependencies added: 0.
+- Automated CI: not yet verified for the latest documentation commits.
