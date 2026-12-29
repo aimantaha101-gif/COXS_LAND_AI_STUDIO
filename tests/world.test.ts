@@ -82,6 +82,13 @@ test('procedural temples have slab-aligned veranda supports and waterfall has ex
     const smallTemple = landmarks.group.getObjectByName('small-green-mountain-temple');
     assert.ok(largeTemple, 'large snowy-side temple must be present');
     assert.ok(smallTemple, 'small green-side temple must be present');
+    const flowerPatch = smallTemple.getObjectByName('small-temple-meadow-flower-cluster');
+    assert.ok(flowerPatch, 'small temple meadow must contain a dedicated flower cluster');
+    let flowerStemCount = 0;
+    flowerPatch.traverse((object) => {
+      if (object instanceof THREE.InstancedMesh && object.count === 18) flowerStemCount++;
+    });
+    assert.ok(flowerStemCount >= 2, 'flower cluster should use instanced, individually scaled plant geometry');
 
     for (const temple of [largeTemple, smallTemple]) {
       const slab = temple.getObjectByName('temple-floor-slab') as unknown as {
