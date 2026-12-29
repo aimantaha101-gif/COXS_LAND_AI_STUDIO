@@ -200,6 +200,10 @@ export function startApp(canvas: HTMLCanvasElement, onResetInput?: () => void) {
   const offCombatHit = game.events.on('combat:hit-resolved', (hit) => {
     const profile = resolveHitReactionProfile(hit);
     if (!profile) return;
+    if (hit.targetId === localPlayerId) {
+      renderer.setPlayerHitReaction(profile);
+      return;
+    }
     const visual = guardVisuals.find((entry) => entry.id === hit.targetId);
     if (!visual) return;
     visual.hitReaction = profile;
