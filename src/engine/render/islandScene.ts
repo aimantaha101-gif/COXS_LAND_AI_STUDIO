@@ -48,6 +48,7 @@ import {
   applyWindSway,
   buildErodedCoastalRock,
   buildDetailedFruitTreeGeometry,
+  buildDetailedCanopyTreeGeometry,
   buildDetailedShrubGeometry,
   buildNaturalPalmCrown,
   buildNaturalPalmDeadFronds,
@@ -70,6 +71,7 @@ import {
 } from './textures.ts';
 import { createWaterSurface } from './waterSurface.ts';
 import { createWildlifeAndWreck } from './wildlifeAndWreck.ts';
+import { createGroundCoverDetails } from './groundCoverDetails.ts';
 import type { VegetationForm } from '../../systems/world/bangladeshGroundVegetation.ts';
 
 export type GuardVisualState = {
@@ -157,15 +159,43 @@ function buildOrganicCanopyGeometry(lobes: Array<[number, number, number, number
 
 function buildBambooCulmsGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    const h = 6.8 + (i % 3) * 0.9;
-    const culm = new THREE.CylinderGeometry(0.075, 0.13, h, 6);
+  // A true clump contains 30–40 separate culms, not a handful of oversized stems.
+  for (let i = 0; i < 34; i++) {
+    const a = i * 2.399963;
+    const ring = Math.sqrt((i + 0.5) / 34) * 1.08;
+    const h = 6.1 + ((i * 17) % 9) * 0.43;
+    const lean = Math.sin(i * 1.71) * 0.075;
+    const culm = new THREE.CylinderGeometry(0.052 + (i % 3) * 0.006, 0.085 + (i % 4) * 0.008, h, 7, 1);
     culm.translate(0, h * 0.5, 0);
-    culm.rotateZ((i % 2 === 0 ? 1 : -1) * 0.085);
+    culm.rotateZ(lean);
     culm.rotateY(a);
-    culm.translate(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5);
+    culm.translate(Math.cos(a) * ring, 0, Math.sin(a) * ring);
     parts.push(culm);
+    // Raised node rings at natural internode intervals.
+    for (let node = 1; node <= 4; node++) {
+      const y = h * node / 5;
+      const ringGeo = new THREE.TorusGeometry(0.065 + (i % 3) * 0.006, 0.012, 4, 7);
+      ringGeo.rotation.x = Math.PI * 0.5;
+      ringGeo.rotateY(a);
+      ringGeo.translate(Math.cos(a) * ring, y, Math.sin(a) * ring);
+      parts.push(ringGeo);
+    }
+    // Narrow upper leaves, grouped around alternating upper nodes.
+    for (let leaf = 0; leaf < 3; leaf++) {
+      const yaw = a + (leaf - 1) * 0.7;
+      const blade = new THREE.PlaneGeometry(0.12, 0.78 + (leaf % 2) * 0.16, 1, 3);
+      const pos = blade.attributes.position;
+      for (let v = 0; v < pos.count; v++) {
+        const t = (pos.getY(v) + 0.5) / 1.0;
+        pos.setX(v, pos.getX(v) * (1 - t * 0.88));
+        pos.setZ(v, t * t * 0.16);
+      }
+      blade.computeVertexNormals();
+      blade.rotateX(0.88 + leaf * 0.12);
+      blade.rotateY(yaw);
+      blade.translate(Math.cos(a) * ring, h * 0.78 + leaf * 0.12, Math.sin(a) * ring);
+      parts.push(blade);
+    }
   }
   return mergeGeometriesSimple(parts);
 }
@@ -1741,18 +1771,10 @@ export function createIslandScene(
   }
 
   if (world.props.bamboo.length > 0) {
-    const culms = track(new THREE.InstancedMesh(track(buildBambooCulmsGeometry()), track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68 })), world.props.bamboo.length));
+    const culms = track(new THREE.InstancedMesh(track(buildBambooCulmsGeometry()), track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 })), world.props.bamboo.length));
+    culms.castShadow = true;
     applyInstances(culms, world.props.bamboo, [0x798f46, 0x899f50, 0x6a7e3d]);
     group.add(culms);
-    const puffs = track(
-      new THREE.InstancedMesh(
-        track(buildOrganicCanopyGeometry([[1.2, 1.3, 0.55, 1.2, 0.9, 6.7], [1.1, 1.2, 0.58, 1.1, -0.9, 6.4], [1.0, 1.25, 0.55, 1.1, 0, 7.2]])),
-        track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 })),
-        world.props.bamboo.length,
-      ),
-    );
-    applyInstances(puffs, world.props.bamboo, [0x598f3f, 0x679d47, 0x4a7b34]);
-    group.add(puffs);
   }
 
   if (world.props.keya.length > 0) {
@@ -1909,6 +1931,9 @@ export function createIslandScene(
     applyInstances(reeds, world.props.reeds, [0x6e8c45, 0x86a352, 0x5c7a3a]);
     group.add(reeds);
   }
+
+  // Grounded organic litter and a restrained native flowering meadow near the small shrine.
+  group.add(createGroundCoverDetails(world, track));
 
   scene.add(group);
   let previousWeatherTime = 0;
