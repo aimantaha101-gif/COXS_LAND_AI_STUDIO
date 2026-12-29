@@ -16,7 +16,7 @@ test('local survivor rig builds detailed face, articulated hands, footwear and e
   const names = new Set<string>();
   rig.group.traverse((node) => {
     names.add(node.name);
-    if ((node as THREE.Mesh).isMesh) meshCount += 1;
+    if (node.type === 'Mesh') meshCount += 1;
   });
   assert.ok(meshCount >= 150, `expected detailed local-player geometry, got ${meshCount} meshes`);
   assert.ok(names.has('COXSLAND_ArticulatedHumanoid'));
