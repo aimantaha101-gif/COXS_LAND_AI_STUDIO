@@ -36,13 +36,13 @@ function makeFlowerGeometry(track: Track, variant: number): THREE.BufferGeometry
   for (let i = 0; i < petalCount; i++) {
     const a = (i / petalCount) * Math.PI * 2;
     const petal = track(new THREE.SphereGeometry(0.1, 7, 5));
-    petal.scale.set(0.72, 0.32, 1.0);
-    petal.position.set(Math.cos(a) * petalLength, 0.34 + variant * 0.035, Math.sin(a) * petalLength);
-    petal.rotation.y = -a;
+    petal.scale(0.72, 0.32, 1.0);
+    petal.rotateY(-a);
+    petal.translate(Math.cos(a) * petalLength, 0.34 + variant * 0.035, Math.sin(a) * petalLength);
     parts.push(petal);
   }
   const center = track(new THREE.SphereGeometry(0.065, 7, 5));
-  center.position.y = 0.35 + variant * 0.035;
+  center.translate(0, 0.35 + variant * 0.035, 0);
   parts.push(center);
   const geo = new THREE.BufferGeometry();
   const geometries = parts.map((part) => part.toNonIndexed());
