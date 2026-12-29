@@ -2,20 +2,28 @@ import type { CombatBodyPart, CombatVector3 } from '../../core/combatContracts.t
 import type { WeaponDef } from '../gameplay/weaponCatalog.ts';
 import { computeFalloffDamage } from '../gameplay/weaponCatalog.ts';
 
-export type CombatHitTarget = { id: string; position: CombatVector3; radiusScale?: number };
+export type CombatHitTarget = { id: string; position: CombatVector3; yaw?: number; radiusScale?: number };
 export type CombatOccluder = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number };
 export type ResolvedHitscan = { target: CombatHitTarget; bodyPart: CombatBodyPart; hitPoint: CombatVector3; distanceMeters: number };
 
-const HIT_ZONES: readonly { bodyPart: CombatBodyPart; centerY: number; radius: number }[] = [
-  { bodyPart: 'head', centerY: 1.61, radius: 0.17 },
-  { bodyPart: 'neck', centerY: 1.43, radius: 0.13 },
-  { bodyPart: 'chest', centerY: 1.16, radius: 0.29 },
-  { bodyPart: 'abdomen', centerY: 0.88, radius: 0.24 },
-  { bodyPart: 'pelvis', centerY: 0.61, radius: 0.25 },
-  { bodyPart: 'leftThigh', centerY: 0.36, radius: 0.17 },
-  { bodyPart: 'rightThigh', centerY: 0.36, radius: 0.17 },
-  { bodyPart: 'leftCalf', centerY: 0.13, radius: 0.13 },
-  { bodyPart: 'rightCalf', centerY: 0.13, radius: 0.13 },
+const HIT_ZONES: readonly { bodyPart: CombatBodyPart; x: number; y: number; z: number; radius: number }[] = [
+  { bodyPart: 'head', x: 0, y: 1.61, z: 0, radius: 0.17 },
+  { bodyPart: 'neck', x: 0, y: 1.43, z: 0, radius: 0.13 },
+  { bodyPart: 'chest', x: 0, y: 1.16, z: 0, radius: 0.29 },
+  { bodyPart: 'abdomen', x: 0, y: 0.88, z: 0, radius: 0.24 },
+  { bodyPart: 'pelvis', x: 0, y: 0.61, z: 0, radius: 0.25 },
+  { bodyPart: 'leftUpperArm', x: -0.31, y: 1.22, z: 0, radius: 0.115 },
+  { bodyPart: 'rightUpperArm', x: 0.31, y: 1.22, z: 0, radius: 0.115 },
+  { bodyPart: 'leftLowerArm', x: -0.39, y: 0.96, z: -0.01, radius: 0.105 },
+  { bodyPart: 'rightLowerArm', x: 0.39, y: 0.96, z: -0.01, radius: 0.105 },
+  { bodyPart: 'leftHand', x: -0.42, y: 0.72, z: -0.035, radius: 0.09 },
+  { bodyPart: 'rightHand', x: 0.42, y: 0.72, z: -0.035, radius: 0.09 },
+  { bodyPart: 'leftThigh', x: -0.14, y: 0.36, z: 0, radius: 0.17 },
+  { bodyPart: 'rightThigh', x: 0.14, y: 0.36, z: 0, radius: 0.17 },
+  { bodyPart: 'leftCalf', x: -0.14, y: 0.13, z: 0, radius: 0.13 },
+  { bodyPart: 'rightCalf', x: 0.14, y: 0.13, z: 0, radius: 0.13 },
+  { bodyPart: 'leftFoot', x: -0.14, y: 0.055, z: -0.12, radius: 0.12 },
+  { bodyPart: 'rightFoot', x: 0.14, y: 0.055, z: -0.12, radius: 0.12 },
 ];
 
 function raySphereDistance(origin: CombatVector3, direction: CombatVector3, center: CombatVector3, radius: number): number | null {
@@ -67,9 +75,12 @@ export function resolveHitscanTarget(origin: CombatVector3, direction: CombatVec
     const scale = target.radiusScale ?? 1;
     if (!Number.isFinite(scale) || scale <= 0) continue;
     for (const zone of HIT_ZONES) {
+      const yaw = target.yaw ?? 0;
+      const offsetX = zone.x * Math.cos(yaw) + zone.z * Math.sin(yaw);
+      const offsetZ = -zone.x * Math.sin(yaw) + zone.z * Math.cos(yaw);
       const distance = raySphereDistance(
         origin, ray,
-        { x: target.position.x, y: target.position.y + zone.centerY, z: target.position.z },
+        { x: target.position.x + offsetX, y: target.position.y + zone.y, z: target.position.z + offsetZ },
         zone.radius * scale,
       );
       if (distance === null || distance > maxRangeMeters || (best && distance >= best.distanceMeters)) continue;
