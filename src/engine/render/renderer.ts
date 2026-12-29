@@ -142,6 +142,7 @@ export function createRenderer(
   let backpackAttachment: EquipmentAttachment | null = null;
   let weaponAttachment: EquipmentAttachment | null = null;
   let weaponActionSeconds = 0;
+  let playerAiming = false;
   const worldWeaponVisuals = new Map<string, THREE.Group>();
   const worldLootBoxVisuals = new Map<string, THREE.Group>();
 
@@ -253,6 +254,7 @@ export function createRenderer(
       }
     },
     setWeaponReloadPose(): void { weaponActionSeconds = 0.62; },
+    setPlayerAimPose(aiming: boolean): void { playerAiming = aiming; },
     setPlayerStance(stance: 'stand' | 'crouch' | 'prone' | 'getUp', progress = 1): void { playerRig.setStance(stance, progress); },
     setWorldLootBoxes(boxes: readonly LootBox[]): void {
       const activeIds = new Set(boxes.filter((box) => !box.opened).map((box) => box.id));
@@ -360,8 +362,8 @@ export function createRenderer(
           playerDeath.deathStyle,
         );
       } else {
-        playerRig.setStride(simTime, speedNorm, playerMuzzleFlash);
-        playerRig.setActionPose(weaponActionSeconds > 0 ? 'reload' : playerMuzzleFlash ? 'aim' : 'none', weaponActionSeconds > 0 ? 1 - weaponActionSeconds / 0.62 : 1);
+        playerRig.setStride(simTime, speedNorm, playerAiming || playerMuzzleFlash);
+        playerRig.setActionPose(weaponActionSeconds > 0 ? 'reload' : playerAiming || playerMuzzleFlash ? 'aim' : 'none', weaponActionSeconds > 0 ? 1 - weaponActionSeconds / 0.62 : 1);
         if (playerHitReaction) {
           playerHitReactionElapsed += dt;
           if (playerHitReactionElapsed >= playerHitReaction.durationSeconds) {
