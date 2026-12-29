@@ -274,3 +274,19 @@ Added after Phase 5:
 Still pending: full player down/respawn authority and lockout, real inventory weapon drop, other player/bot/animal hit targets and team rules, grenade lifecycle/blast damage/knockback/explosion VFX, terrain raycast impacts and detailed mesh material mapping, full loot/pickup/swap/ammo, continuous fire modes, final weapon assets/animations, remaining real audio files, CI and Preview/Android verification.
 
 **Verification remains unconfirmed:** workflow-run and commit-status queries return empty results for the added Node 22 CI workflow. Do not claim tests/build passed.
+
+
+## Weapons, ammunition, gear and shield audit — 2026-12-29
+
+A full source audit was recorded in `docs/WEAPON_AMMO_GEAR_SHIELD_AUDIT.md`. The current 35-firearm catalog, seeded 15–20 match pool, basic magazine/reload/cooldown, handling profiles and guard hitscan are present. The complete weapon/inventory/equipment system is not complete.
+
+Missing: three-family inventory-backed ammo and weapon mapping; real ammo pickups/boxes; loot/pickup/drop/swap; continuous semi/burst/auto fire-mode runtime; final distinct weapon models/PBR/animations/per-weapon sounds; full target registry; backpack/vest/helmet tier catalogs and authoritative capacity/protection/durability; equipment HUD.
+
+Design to preserve:
+- Exactly three primary ammo families: Pistol Ammo, Short-Range Ammo (SMG + shotgun as the agreed three-family abstraction), Long-Range Ammo (rifle/DMR/sniper/support).
+- Every character starts with a Level 1 backpack; Level 2/3 increase capacity.
+- Vest Level 1/2/3 and Helmet Level 1/2/3 provide authoritative, durability-based protection.
+- No Gloo Wall. Add a round held shield with front-facing coverage and 50 durability against base 100 HP; show a compact shield bar; blocked hits play steel impact audio and create localized damage marks. Keep the shield physically limited, not a full-body invisible barrier.
+- New-account asset production should save versioned original/licensed weapon, ammo, gear, shield, animation, sound and icon files before integration.
+
+No new weapon/ammo/equipment gameplay code was implemented during this audit. It is a verified gap list and production plan only. See the audit document for detailed acceptance criteria and asset checklist.
