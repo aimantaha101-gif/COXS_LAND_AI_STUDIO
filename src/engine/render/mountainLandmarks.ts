@@ -438,10 +438,15 @@ export function createMountainLandmarks(world: IslandWorld, track: Track): Mount
   const riverJoinX = riverCenterX(-140);
   const runout = createStreamRibbon(world, track, [
     new THREE.Vector3(lower.x + 7, lowY + 0.12, lower.z + 1.2),
-    new THREE.Vector3(300, lowY - 3.8, -185),
-    new THREE.Vector3(210, lowY - 8.0, -166),
-    new THREE.Vector3(110, lowY - 12.2, -151),
-    new THREE.Vector3(18, RIVER_LEVEL + 0.22, -143),
+    new THREE.Vector3(410, lowY - 0.7, -170),
+    new THREE.Vector3(430, lowY - 1.5, -100),
+    new THREE.Vector3(430, lowY - 2.0, -60),
+    new THREE.Vector3(350, lowY - 3.0, -20),
+    new THREE.Vector3(250, lowY - 4.0, -20),
+    new THREE.Vector3(150, lowY - 5.0, -20),
+    new THREE.Vector3(60, lowY - 6.0, -30),
+    new THREE.Vector3(-20, lowY - 6.5, -60),
+    new THREE.Vector3(-40, lowY - 6.8, -90),
     new THREE.Vector3(riverJoinX, RIVER_LEVEL + 0.16, -140),
   ], 3.6);
   runout.name = 'waterfall-river-runout';
