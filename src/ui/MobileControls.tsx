@@ -241,7 +241,7 @@ export function MobileControls({
         className={`action-btn run-btn${runActive ? ' active' : ''}${editClass('run')}`}
         style={placeStyle('run')}
         aria-pressed={runActive}
-        aria-label={runActive ? 'Auto-running (tap to stop)' : 'Tap to auto-run'}
+        aria-label={runActive ? 'Sprint mode active (tap to stop sprint)' : 'Tap to toggle sprint mode'}
         {...buttonProps('run', onToggleRun)}
       >
         RUN
