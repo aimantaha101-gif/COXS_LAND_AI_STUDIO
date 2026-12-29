@@ -76,8 +76,8 @@ export function createHumanoidRig(opts: {
     parent.add(m);
     return m;
   };
-  const box = (p: THREE.Object3D, size: [number, number, number], mat: THREE.Material, at: [number, number, number]) =>
-    mesh(p, new THREE.BoxGeometry(...size), mat, at);
+  const box = (p: THREE.Object3D, size: [number, number, number], mat: THREE.Material, at: [number, number, number], rotation?: [number, number, number]) =>
+    mesh(p, new THREE.BoxGeometry(...size), mat, at, rotation);
   const sphere = (p: THREE.Object3D, radius: number, mat: THREE.Material, at: [number, number, number], sx = 1, sy = 1, sz = 1) => {
     const m = mesh(p, new THREE.SphereGeometry(radius, 12, 9), mat, at);
     m.scale.set(sx, sy, sz);
