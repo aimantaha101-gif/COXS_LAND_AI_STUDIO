@@ -244,10 +244,11 @@ function buildTerrainMesh(
   const riverBed = new THREE.Color(0x887756);
   const roadShoulder = new THREE.Color(0x7c7465);
   const campPad = new THREE.Color(0x76746c);
-  const coastGrass = new THREE.Color(0x638e43);
-  const lushGrass = new THREE.Color(0x3a6f31);
-  const forestFloor = new THREE.Color(0x2a4e23);
-  const mountainMoss = new THREE.Color(0x425e33);
+  // Ground is exposed mineral soil/humus; green comes from actual grass geometry, never a green terrain paint.
+  const coastSoil = new THREE.Color(0x88704d);
+  const lushSoil = new THREE.Color(0x594733);
+  const forestHumus = new THREE.Color(0x3f3328);
+  const mountainSoil = new THREE.Color(0x74634b);
   const rockGray = new THREE.Color(0x726b5f);
   const rockDark = new THREE.Color(0x4e4a43);
 
@@ -279,9 +280,9 @@ function buildTerrainMesh(
     else if (surface === 'rock' || y > 26) {
       const strata = (Math.sin(y * 1.4) * 0.5 + 0.5) * 0.35;
       c.lerpColors(rockGray, rockDark, THREE.MathUtils.clamp((y - 20) / 18 + strata, 0, 1));
-    } else if (surface === 'hill') c.lerpColors(lushGrass, mountainMoss, THREE.MathUtils.clamp((y - 12) / 14, 0, 1));
-    else if (surface === 'forest') c.lerpColors(lushGrass, forestFloor, 0.58);
-    else c.lerpColors(coastGrass, lushGrass, THREE.MathUtils.clamp((y - 2.6) / 9.5, 0, 1));
+    } else if (surface === 'hill') c.lerpColors(mountainSoil, lushSoil, THREE.MathUtils.clamp((y - 12) / 14, 0, 1) * 0.28);
+    else if (surface === 'forest') c.lerpColors(lushSoil, forestHumus, 0.58);
+    else c.lerpColors(coastSoil, lushSoil, THREE.MathUtils.clamp((y - 2.6) / 9.5, 0, 1) * 0.34);
 
     if (slope > 0.28 && y > 2.0 && surface !== 'road' && surface !== 'campPad') {
       // Exposed convex slopes reveal mineral soil/rock; sheltered slopes retain more vegetation.
